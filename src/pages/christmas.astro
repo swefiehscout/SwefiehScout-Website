@@ -33,7 +33,13 @@ function clip(file: string): Clip {
 const allClips: Clip[] = videoFiles.map((f: string) => clip(f));
 // Five clips playing silently across the hero (the lightest night-time ones).
 const HERO_CLIPS = ['18150646-4c71-4ce6-89c4-ee5b8db94dc9', '2f1bf546-856f-4516-b368-35f4813abb28', '78cfc74c392840908cd35932f419e83f', '883057df-dda9-44ec-aaee-ad110f174140', '6840610da314424f88ec9474e47634f5'];
-const heroClips = HERO_CLIPS.map((b) => allClips.find((c) => c.src.includes(b))).filter(Boolean) as Clip[];
+// The hero uses small silent copies (scripts/make-hero-clips.sh) when they exist,
+// so it starts moving straight away; the band player keeps the full videos.
+const heroClips = (HERO_CLIPS.map((b) => allClips.find((c) => c.src.includes(b))).filter(Boolean) as Clip[]).map((c) => {
+  const base = decodeURIComponent(c.src.split('/').pop() || '').replace(/\.mp4$/i, '');
+  const small = path.join(process.cwd(), 'public', VIDEO_DIR, 'hero', `${base}.mp4`);
+  return fs.existsSync(small) ? { ...c, src: `/${VIDEO_DIR}/hero/${encodeURIComponent(base)}.mp4` } : c;
+});
 
 
 const places = [
@@ -64,7 +70,7 @@ const WHATSAPP = `https://wa.me/962791502705?text=${encodeURIComponent(
     <section class="xm-hero" aria-labelledby="xm-title">
       <div class="xm-reels" aria-hidden="true">
         {heroClips.map((c) => (
-          <video src={c.src} poster={c.poster} muted autoplay loop playsinline preload="metadata"></video>
+          <video src={c.src} poster={c.poster} muted autoplay loop playsinline preload="auto"></video>
         ))}
       </div>
       <div class="wrap hero-body xm-body">
@@ -491,13 +497,18 @@ const WHATSAPP = `https://wa.me/962791502705?text=${encodeURIComponent(
   }
 
   function init() {
-    if (!document.querySelector('.cp')) return;
+    const root = document.querySelector<HTMLElement>('.cp');
+    if (!root || root.dataset.ready) return; // once per visit
+    root.dataset.ready = '1';
     initCountdown();
     initRail();
     initLightbox();
     initHeroReels();
   }
   document.addEventListener('astro:page-load', init);
+  // Arriving from another page of the site, this script can load after
+  // astro:page-load has already fired, so also start right away.
+  init();
   document.addEventListener('astro:before-swap', () => {
     cleanup.forEach((fn) => fn());
     cleanup = [];
