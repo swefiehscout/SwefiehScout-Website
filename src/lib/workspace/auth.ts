@@ -2,9 +2,9 @@
 // Supabase client from curriculum/supabase.ts, creating a second
 // `createClient()` call anywhere else in the app would spin up a second
 // GoTrueClient and cause auth state to fall out of sync between them.
-import { supabase, supabaseConfigured } from '../curriculum/supabase';
+import { supabase, supabaseConfigured, authLanding } from '../curriculum/supabase';
 
-export { supabase, supabaseConfigured };
+export { supabase, supabaseConfigured, authLanding };
 
 export type Role = 'pending' | 'leader' | 'admin';
 
@@ -295,7 +295,9 @@ export function formatRelativeTime(iso: string): string {
 export async function resetPassword(email: string) {
   if (!supabase) throw new Error('Not connected to the workspace database.');
   const redirectTo = window.location.origin + '/leaders';
-  return supabase.auth.resetPasswordForEmail(email, { redirectTo });
+  const result = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+  if (result.error) throw result.error;
+  return result;
 }
 
 export async function updatePassword(password: string) {

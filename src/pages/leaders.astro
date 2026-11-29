@@ -87,7 +87,7 @@ import PageHead from '../components/site/PageHead.astro';
   </div>
 
   <script>
-    import { supabase, supabaseConfigured, signIn, signUp, resetPassword, updatePassword, getSession, isSessionExpired, signOut } from '../lib/workspace/auth';
+    import { supabase, supabaseConfigured, signIn, signUp, resetPassword, updatePassword, getSession, isSessionExpired, signOut, authLanding } from '../lib/workspace/auth';
 
     let mode = 'signin';
 
@@ -279,17 +279,28 @@ import PageHead from '../components/site/PageHead.astro';
       }
 
       if (supabaseConfigured && supabase) {
+        // A password reset link (from "Forgot password?" or sent from the
+        // Supabase dashboard) lands here signed in for that one purpose:
+        // ask for the new password instead of opening the workspace.
+        // An invite from the dashboard works the same way: choose a password.
+        const isRecovery = authLanding.type === 'recovery' || authLanding.type === 'invite';
+        const showRecovery = () => {
+          el('[data-auth-recovery]').hidden = false;
+          (el('[data-recovery-password]') as HTMLInputElement).focus();
+        };
+        if (isRecovery) showRecovery();
+        else if (authLanding.error) showError(/expired|invalid/i.test(authLanding.error)
+          ? 'That link has expired or was already used. Enter your email and tap "Forgot password?" for a new one.'
+          : authLanding.error.replace(/\+/g, ' '));
         supabase.auth.onAuthStateChange((event) => {
-          if (event === 'PASSWORD_RECOVERY') {
-            el('[data-auth-recovery]').hidden = false;
-          }
+          if (event === 'PASSWORD_RECOVERY') showRecovery();
         });
         // Clicking the emailed verification link lands back here with the
         // session Supabase just auto-established from it (type=signup in
         // the hash), sign that straight back out and show the sign-in
         // form instead of continuing into the app, so "verify, then sign
         // in" is an explicit, deliberate step rather than an implicit one.
-        const isSignupLanding = window.location.hash.includes('type=signup');
+        const isSignupLanding = authLanding.type === 'signup';
         getSession().then(async (session) => {
           if (!session) return;
           if (isSignupLanding) {
@@ -304,7 +315,7 @@ import PageHead from '../components/site/PageHead.astro';
           // skip straight to the workspace, unless our own 3-hour cap has
           // already passed (Supabase's refresh token would otherwise keep
           // this session alive for much longer than that).
-          if (!window.location.hash.includes('type=recovery')) {
+          if (!isRecovery) {
             if (isSessionExpired()) { await signOut(); return; }
             window.location.replace('/leaders/app');
           }

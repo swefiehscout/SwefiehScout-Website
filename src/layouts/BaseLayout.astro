@@ -38,6 +38,15 @@ const metaDescription = description || 'The Greek Orthodox Scouts & Guides of Sw
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Markazi+Text:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap"
     />
+    <script is:inline>
+      // Emailed links sent from the Supabase dashboard (password reset, invite,
+      // magic link, email change) open the home page; hand them to the
+      // Leaders sign-in page, which handles each one.
+      (function () {
+        var h = location.hash;
+        if (location.pathname !== '/leaders' && /(^|[#&])(type=(recovery|invite|magiclink|signup|email_change)|error_code=)/.test(h)) location.replace('/leaders' + h);
+      })();
+    </script>
     <ClientRouter />
   </head>
   <body class={bodyClass}>
