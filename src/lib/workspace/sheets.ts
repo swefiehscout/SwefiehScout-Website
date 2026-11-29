@@ -89,9 +89,12 @@ function setup(form: HTMLFormElement) {
   btn.innerHTML = `<span aria-hidden="true">+</span> ${(title!.textContent || 'Add').trim()}`;
   btn.addEventListener('click', () => open(form));
   bar.append(btn);
-  form.before(bar);
+  // data-launch-in="<selector>" puts the button in a control bar of the
+  // same section instead of where the form sits.
+  const host = form.dataset.launchIn ? form.parentElement?.querySelector(form.dataset.launchIn) : null;
+  if (host) host.append(bar); else form.before(bar);
   // The explanation just above becomes the left side of the same row.
-  const intro = bar.previousElementSibling;
+  const intro = host ? null : bar.previousElementSibling;
   if (intro?.matches('p.ws-att-hint:not([hidden])')) {
     const row = document.createElement('div');
     row.className = 'ws-intro-row';

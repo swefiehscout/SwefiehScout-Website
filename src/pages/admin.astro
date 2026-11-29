@@ -167,7 +167,7 @@ import Icon from '../components/Icon.astro';
 
           <div data-subpanel="finance:balances">
             <p class="ws-att-hint">Where the money is right now: the bank, plus each group's cash box.</p>
-            <div class="ws-dash-kpis" data-fin-kpis style="margin-bottom: 1.75rem"></div>
+            <div class="ws-dash-kpis ws-kpis--split" data-fin-kpis></div>
 
             <h3 class="ws-admin-h3">Group cash boxes</h3>
             <div class="ws-table-wrap" style="margin-bottom: 1.75rem">
@@ -192,7 +192,7 @@ import Icon from '../components/Icon.astro';
 
           <div data-subpanel="finance:ledger" hidden>
             <p class="ws-att-hint">Every income and expense across all groups. You can add one for any group.</p>
-            <form class="ws-member-form" data-tx-form>
+            <form class="ws-member-form" data-tx-form data-launch-in="[data-tx-actions]">
               <div class="ws-member-form-bar" aria-hidden="true"></div>
               <p class="ws-member-form-title">Add a transaction</p>
               <div class="ws-form-grid ws-form-grid--4">
@@ -214,12 +214,14 @@ import Icon from '../components/Icon.astro';
               <div class="ws-form-actions"><button type="submit" class="btn-primary" data-tx-submit>Add entry</button></div>
             </form>
 
-            <h3 class="ws-admin-h3">Totals</h3>
-            <div class="ws-toolbar-row">
-              <label class="ws-field ws-field--inline"><span>Month</span><select data-fin-month></select></label>
-              <label class="ws-field ws-field--inline"><span>Year</span><select data-fin-year></select></label>
+            <div class="ws-fin-bar">
+              <div class="ws-fin-bar-period">
+                <label class="ws-field ws-field--inline"><span>Month</span><select data-fin-month></select></label>
+                <label class="ws-field ws-field--inline"><span>Year</span><select data-fin-year></select></label>
+              </div>
+              <div class="ws-fin-bar-actions" data-tx-actions></div>
             </div>
-            <div class="ws-stat-row ws-stat-row--3" data-fin-stats></div>
+            <div class="ws-stat-row ws-stat-row--3 ws-fin-totals" data-fin-stats></div>
 
             <h3 class="ws-admin-h3">By group</h3>
             <div class="ws-table-wrap">
@@ -2203,6 +2205,7 @@ import Icon from '../components/Icon.astro';
           ? `Opening balance ${bank.baseDate}${moved ? `, ${moved > 0 ? '+' : '−'}${fmt(Math.abs(moved))} moved by groups since` : ''}, not checked yet`
           : 'Not set up yet';
       els.finKpis.innerHTML = `
+        <h3 class="ws-kpi-break">Money right now</h3>
         <div class="ws-dash-kpi">
           <div class="ws-dash-kpi-head"><span class="ws-dash-kpi-icon">${'\u{1F3E6}'}</span><span class="ws-dash-kpi-label">Bank balance</span></div>
           <span class="ws-dash-kpi-num">${fmt(bank.balance)}</span>
@@ -2218,6 +2221,7 @@ import Icon from '../components/Icon.astro';
           <span class="ws-dash-kpi-num">${fmt(bank.balance + cashInBoxes)}</span>
           <span class="ws-dash-delta ws-dash-delta--flat">Bank + every cash box</span>
         </div>
+        <h3 class="ws-kpi-break">This month, every group</h3>
         <div class="ws-dash-kpi">
           <div class="ws-dash-kpi-head"><span class="ws-dash-kpi-icon">↑</span><span class="ws-dash-kpi-label">Income this month</span></div>
           <span class="ws-dash-kpi-num">${fmt(incomeThis)}</span>
@@ -2354,8 +2358,8 @@ import Icon from '../components/Icon.astro';
       const net = income - expense + boxDiff + bankDiff;
       const sg = (v: number) => `${v < 0 ? '−' : v > 0 ? '+' : ''}${fmt(Math.abs(v))}`;
       els.finStats.innerHTML = `
-        <div class="ws-stat ws-stat--accent"><span class="ws-stat-icon">↑</span><span class="ws-stat-text"><span class="ws-stat-num">${fmt(income)}</span><span class="ws-stat-label">Income</span></span></div>
-        <div class="ws-stat"><span class="ws-stat-icon">↓</span><span class="ws-stat-text"><span class="ws-stat-num">${fmt(expense)}</span><span class="ws-stat-label">Expenses</span></span></div>
+        <div class="ws-stat ws-stat--in"><span class="ws-stat-icon">↑</span><span class="ws-stat-text"><span class="ws-stat-num">${fmt(income)}</span><span class="ws-stat-label">Income</span></span></div>
+        <div class="ws-stat ws-stat--out"><span class="ws-stat-icon">↓</span><span class="ws-stat-text"><span class="ws-stat-num">${fmt(expense)}</span><span class="ws-stat-label">Expenses</span></span></div>
         <div class="ws-stat"><span class="ws-stat-icon">=</span><span class="ws-stat-text"><span class="ws-stat-num">${fmt(net)}</span><span class="ws-stat-label">Net (income minus expenses)</span>${Math.abs(boxDiff) + Math.abs(bankDiff) >= 0.005 ? `<span class="ws-stat-note">Entries ${sg(income - expense)}, box counts ${sg(boxDiff)}, bank gap ${sg(bankDiff)}</span>` : ''}</span></div>
       `;
       const byGroup = new Map<string, { income: number; expense: number }>();
@@ -2940,7 +2944,7 @@ import Icon from '../components/Icon.astro';
           startY: y + 9, theme: 'grid', headStyles: { fillColor: PDF_BRAND }, styles: { fontSize: 10 },
           footStyles: { fillColor: PDF_FOOT_BG, textColor: PDF_BRAND, fontStyle: 'bold' },
           columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' }, 3: { halign: 'right' }, 4: { halign: 'right' } },
-          head: [['Group', 'Income', 'Expenses', 'Box over / short', 'Net income']],
+          head: [['Group', 'Income', 'Expenses', 'Found or missing in box counts', 'Net income']],
           body: [
             ...FINANCE_GROUPS.map((g) => {
               const b = byGroup.get(g.key)!;

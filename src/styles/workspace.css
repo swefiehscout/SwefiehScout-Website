@@ -637,3 +637,56 @@ body.is-app :is(.ws-dash-kpis, .ws-stat-row):has(> :nth-child(2):last-child) { -
   body.is-app .ws-table--people td.ws-row-actions { white-space: nowrap; width: 150px; }
   body.is-app .ws-table--people td.ws-row-actions > * { display: flex; width: 100%; margin: 0 0 6px; justify-content: center; }
 }
+
+/* =====================================================================
+   Finance (Workspace and Admin)
+   ===================================================================== */
+/* One control bar: the period on the left, the actions on the right */
+body.is-app .ws-fin-bar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 20px; margin: 0 0 18px; }
+body.is-app .ws-fin-bar-period { display: flex; flex-wrap: wrap; gap: 12px; }
+body.is-app .ws-fin-bar-period .ws-field { min-width: 140px; }
+body.is-app .ws-fin-bar-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+body.is-app .ws-fin-bar-actions .ws-sheet-launch { margin: 0; }
+@media (max-width: 640px) {
+  body.is-app .ws-fin-bar-period { width: 100%; }
+  body.is-app .ws-fin-bar-period .ws-field { flex: 1 1 0; min-width: 0; }
+  body.is-app .ws-fin-bar-actions { width: 100%; flex-direction: column-reverse; }
+  body.is-app .ws-fin-bar-actions > * { width: 100%; }
+}
+/* Totals: green for money in, maroon for money out */
+body.is-app .ws-stat--in .ws-stat-num { color: #2f6b47; }
+body.is-app .ws-stat--out .ws-stat-num { color: var(--color-brand); }
+body.is-app .ws-fin-totals { margin-bottom: 14px; }
+body.is-app .ws-fin-totals + .ws-box-hint { margin-bottom: 24px; }
+/* Entries on the left, the statement beside them on laptops */
+body.is-app .ws-fin-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px 40px; }
+@media (min-width: 1500px) {
+  body.is-app .ws-fin-cols { grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); align-items: start; }
+  body.is-app .ws-fin-side { position: sticky; top: calc(var(--app-bar) + 20px); }
+  body.is-app .ws-fin-side .ws-admin-h3 { margin-top: 28px; }
+}
+@media (max-width: 1499px) { body.is-app .ws-fin-side { order: -1; } body.is-app .ws-fin-side .ws-statement { max-width: 640px; } }
+body.is-app .ws-fin-side .ws-statement { margin: 0; }
+/* Cash box: the amount with its actions beside it */
+body.is-app .ws-box-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; padding: 20px 0; margin: 0 0 8px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+body.is-app .ws-box-now p { margin: 0; }
+body.is-app .ws-box-now-label { font: 500 0.85rem var(--font-sans); color: var(--muted); }
+body.is-app .ws-box-now-num { font: 600 2.4rem/1.1 var(--font-sans); letter-spacing: -0.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
+body.is-app .ws-box-now-meta { font: 400 0.86rem/1.5 var(--font-sans); color: var(--muted); }
+body.is-app .ws-box-head .ws-box-actions { margin: 0; display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
+body.is-app .ws-box-breakdown { max-width: 640px; }
+@media (max-width: 640px) {
+  body.is-app .ws-box-head .ws-box-actions { width: 100%; }
+  body.is-app .ws-box-head .ws-box-actions > * { flex: 1 1 100%; }
+  body.is-app .ws-box-now-num { font-size: 2rem; }
+}
+/* Admin Balances: two labelled groups of figures */
+body.is-app .ws-kpis--split { --per: 33.3% !important; border-top: 0; }
+body.is-app .ws-kpis--split > .ws-kpi-break {
+  flex: 1 1 100%; margin: 0; padding: 22px 0 10px; border: 0; border-bottom: 1px solid var(--line); background: #fff;
+  font: 600 1.05rem/1.3 var(--font-sans); color: var(--ink);
+}
+body.is-app .ws-kpis--split > .ws-kpi-break:first-child { padding-top: 0; }
+@media (max-width: 720px) {
+  body.is-app .ws-kpis--split { --per: 100% !important; }
+}

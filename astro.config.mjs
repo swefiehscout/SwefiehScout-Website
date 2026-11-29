@@ -14,4 +14,19 @@ export default defineConfig({
     '/about-us/our-band': '/our-band',
     '/join': '/join-us#register',
   },
+  // On Vercel, /santa/book, /santa/contact and /santa/admin are served from
+  // their .html files (vercel.json). The local preview server does the same,
+  // so those links work before deploying too.
+  vite: {
+    plugins: [{
+      name: 'santa-clean-urls',
+      configureServer(server) {
+        server.middlewares.use((req, _res, next) => {
+          const m = req.url && req.url.match(/^\/santa\/(book|contact|admin)(\?.*)?$/);
+          if (m) req.url = `/santa/${m[1]}.html${m[2] || ''}`;
+          next();
+        });
+      },
+    }],
+  },
 });

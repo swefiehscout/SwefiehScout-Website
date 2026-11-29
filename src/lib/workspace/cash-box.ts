@@ -199,10 +199,10 @@ export function boxHistoryRows(logs: BoxLog[], start: string, end: string, count
 //   + Unexplained bank difference    bank checks dated in the period (org-wide only)
 //   = Net income
 
-export const BOX_DIFF_LABEL = 'Cash box over / short';
-export const BANK_DIFF_LABEL = 'Unexplained bank difference';
-export const BOX_DIFF_HELP = 'When a group counted its cash box, the difference between the real cash and what the ledger said should be there: money spent or received without a ledger entry.';
-export const BANK_DIFF_HELP = "When the bank balance was recorded, the difference between what the bank app showed and what the system expected: money that came into or left the bank without a ledger entry.";
+export const BOX_DIFF_LABEL = 'Found or missing when counting the box';
+export const BANK_DIFF_LABEL = 'Bank gap (no entry for it)';
+export const BOX_DIFF_HELP = 'The difference between the cash counted and what the entries said should be there: money spent or received without an entry.';
+export const BANK_DIFF_HELP = "The difference between what the bank app showed and what was expected: money that came into or left the bank without an entry.";
 
 // Sum of one group's count over / short (see computeBox) for counts dated
 // in [start, end]. `entries` = that group's ledger entries, at least every
