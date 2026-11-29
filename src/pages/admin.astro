@@ -664,12 +664,11 @@ import Icon from '../components/Icon.astro';
           </div>
 
           <div data-subpanel="people:roster">
-            <p class="ws-att-hint">Approve new leaders and choose which groups each one can open. Admins can open everything.</p>
-            <h3 class="ws-admin-h3">Everyone with an account</h3>
-            <p class="ws-att-hint">Pick a role and the groups they can open, then press Save on that row. Support Leaders belong to no group: they see an overview of all troops and next meetings, and can only view the Shared Calendar.</p>
+            <p class="ws-att-hint">Press Edit (or Review for someone new) to change what a person can open. Admins open everything; a Support Leader with no group sees an overview and the Shared Calendar only.</p>
+            <input type="search" class="ws-search" placeholder="Search people…" data-people-search />
             <div class="ws-table-wrap">
               <table class="ws-table ws-table--people">
-                <thead><tr><th>Name</th><th>Role</th><th>Can open</th><th></th></tr></thead>
+                <thead><tr><th>Name and access</th><th></th></tr></thead>
                 <tbody data-people-body></tbody>
               </table>
             </div>
@@ -1238,6 +1237,13 @@ import Icon from '../components/Icon.astro';
       els.svendorBody = el('[data-svendor-body]');
 
       els.peopleBody = el('[data-people-body]');
+      // Search narrows the list by name (presentation only).
+      el('[data-people-search]')?.addEventListener('input', (e: any) => {
+        const q = e.target.value.trim().toLowerCase();
+        els.peopleBody.querySelectorAll('tr').forEach((r: any) => {
+          r.hidden = !!q && !(r.querySelector('.ws-person-name')?.textContent || '').toLowerCase().includes(q);
+        });
+      });
       els.alogLeader = el('[data-alog-leader]');
       els.alogFrom = el('[data-alog-from]');
       els.alogTo = el('[data-alog-to]');
@@ -4173,10 +4179,23 @@ import Icon from '../components/Icon.astro';
         i.addEventListener('change', () => { if (i.checked) calendarOnly.checked = false; });
       });
     }
+    // What a person can open, in plain words, for the collapsed row.
+    function accessSummary(role: string, groups: string[]): string {
+      if (role === 'pending') return 'Waiting for approval';
+      if (role === 'admin') return 'Everything (admin)';
+      if (!groups.length) return 'Support Leader: overview and Shared Calendar';
+      return groups.map((k) => GROUPS.find((g) => g.key === k)?.en || k).join(', ');
+    }
     function renderPeople(profiles: any) {
-      els.peopleBody.innerHTML = profiles.map((p: any) => `
-        <tr data-profile-id="${p.id}" class="${p.role === 'pending' ? 'ws-row--pending' : ''}">
-          <td data-label="Name"><span class="ws-person-name">${escapeHtml(p.name)}</span>${p.role === 'pending' ? '<span class="ws-badge ws-badge--fair">Waiting for approval</span>' : ''}${p.id === state.session.user.id ? '<span class="ws-badge">You</span>' : ''}</td>
+      // Waiting for approval first, then everyone else in the same order.
+      const sorted = [...profiles].sort((a: any, b: any) => (a.role === 'pending' ? 0 : 1) - (b.role === 'pending' ? 0 : 1));
+      els.peopleBody.innerHTML = sorted.map((p: any) => `
+        <tr data-profile-id="${p.id}" class="ws-person-row ${p.role === 'pending' ? 'ws-row--pending' : ''}">
+          <td data-label="Name">
+            <span class="ws-person-name">${escapeHtml(p.name)}</span>${p.id === state.session.user.id ? '<span class="ws-badge">You</span>' : ''}
+            <span class="ws-person-access" data-person-access>${escapeHtml(accessSummary(p.role, p.groups))}</span>
+          </td>
+          <td class="ws-person-toggle"><button type="button" class="${p.role === 'pending' ? 'btn-primary' : 'ws-edit-btn'}" data-person-edit>${p.role === 'pending' ? 'Review' : 'Edit'}</button></td>
           <td data-label="Role">
             <select data-people-role>
               <option value="pending" ${p.role === 'pending' ? 'selected' : ''}>Pending</option>
@@ -4196,6 +4215,17 @@ import Icon from '../components/Icon.astro';
 
       els.peopleBody.querySelectorAll('tr').forEach((row: any) => {
         const id = row.dataset.profileId;
+        const editBtn = row.querySelector('[data-person-edit]');
+        editBtn.addEventListener('click', () => {
+          const open = !row.classList.contains('is-editing');
+          els.peopleBody.querySelectorAll('tr.is-editing').forEach((r: any) => {
+            r.classList.remove('is-editing');
+            const b = r.querySelector('[data-person-edit]');
+            b.textContent = r.classList.contains('ws-row--pending') ? 'Review' : 'Edit';
+          });
+          row.classList.toggle('is-editing', open);
+          editBtn.textContent = open ? 'Close' : (row.classList.contains('ws-row--pending') ? 'Review' : 'Edit');
+        });
         const name = row.querySelector('.ws-person-name').textContent;
         const groupsCell = row.querySelector('.ws-admin-groups');
         bindPeopleGroupCheckboxes(groupsCell);
@@ -4214,6 +4244,10 @@ import Icon from '../components/Icon.astro';
           // Keep the saved groups current so switching Role again redraws
           // from what was just saved, not from the page load.
           groupsCell.dataset.groups = groups.join(',');
+          row.querySelector('[data-person-access]').textContent = accessSummary(role, groups);
+          row.classList.toggle('ws-row--pending', role === 'pending');
+          row.classList.remove('is-editing');
+          editBtn.textContent = role === 'pending' ? 'Review' : 'Edit';
           showToast('Saved.');
           if (id === state.session.user.id && role !== 'admin') {
             // Demoted themselves out of admin, this console isn't reachable
