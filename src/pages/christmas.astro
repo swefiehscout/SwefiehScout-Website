@@ -406,6 +406,48 @@ const WHATSAPP = `https://wa.me/962791502705?text=${encodeURIComponent(
     cleanup.push(() => window.removeEventListener('resize', update));
   }
 
+  // Hero clips: silent and looping. Browsers sometimes refuse autoplay
+  // (iPhone Low Power Mode, energy savers, coming back with Back), so start
+  // them again whenever we can: on load, on return, when the hero comes into
+  // view, and on any tap or scroll (allowed even in Low Power Mode).
+  function heroVideos() {
+    return Array.from(document.querySelectorAll<HTMLVideoElement>('.xm-reels video'));
+  }
+  function playHero() {
+    if (document.querySelector<HTMLDialogElement>('[data-cp-lightbox]')?.open) return;
+    heroVideos().forEach((v) => {
+      v.muted = true;
+      if (v.paused) v.play().catch(() => {});
+    });
+  }
+  function initHeroReels() {
+    const hero = document.querySelector('.xm-hero');
+    if (!hero || !heroVideos().length) return;
+    let inView = true;
+    playHero();
+    const io = new IntersectionObserver((entries) => {
+      inView = entries.some((e) => e.isIntersecting);
+      if (inView) playHero(); else heroVideos().forEach((v) => v.pause());
+    });
+    io.observe(hero);
+    const onShow = () => { if (!document.hidden && inView) playHero(); };
+    // Any tap, click or scroll while the hero is on screen restarts paused clips.
+    const onFirst = () => { if (inView && heroVideos().some((v) => v.paused)) playHero(); };
+    document.addEventListener('visibilitychange', onShow);
+    window.addEventListener('pageshow', onShow);
+    window.addEventListener('touchstart', onFirst, { passive: true });
+    window.addEventListener('scroll', onFirst, { passive: true });
+    window.addEventListener('click', onFirst);
+    cleanup.push(() => {
+      io.disconnect();
+      document.removeEventListener('visibilitychange', onShow);
+      window.removeEventListener('pageshow', onShow);
+      window.removeEventListener('touchstart', onFirst);
+      window.removeEventListener('scroll', onFirst);
+      window.removeEventListener('click', onFirst);
+    });
+  }
+
   // Full-screen player with sound.
   function initLightbox() {
     const dlg = document.querySelector<HTMLDialogElement>('[data-cp-lightbox]');
@@ -437,7 +479,8 @@ const WHATSAPP = `https://wa.me/962791502705?text=${encodeURIComponent(
     dlg.querySelector('[data-cp-lb-prev]')?.addEventListener('click', () => show(i - 1));
     dlg.querySelector('[data-cp-lb-next]')?.addEventListener('click', () => show(i + 1));
     dlg.addEventListener('click', (e) => { if (e.target === dlg) close(); });
-    dlg.addEventListener('close', () => { stage.innerHTML = ''; });
+    // Closing the player starts the hero clips again (opening it paused every video).
+    dlg.addEventListener('close', () => { stage.innerHTML = ''; playHero(); });
     const onKey = (e: KeyboardEvent) => {
       if (!dlg.open) return;
       if (e.key === 'ArrowRight') show(i + 1);
@@ -452,6 +495,7 @@ const WHATSAPP = `https://wa.me/962791502705?text=${encodeURIComponent(
     initCountdown();
     initRail();
     initLightbox();
+    initHeroReels();
   }
   document.addEventListener('astro:page-load', init);
   document.addEventListener('astro:before-swap', () => {
