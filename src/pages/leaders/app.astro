@@ -45,6 +45,9 @@ const LESSON_LINKS = Object.entries(lessonsData).map(([key, v]) => ({
           <span class="ws-logo">Leaders Workspace</span>
         </div>
         <div class="ws-header-right">
+          <a class="ws-guide-link" href="/" data-astro-reload title="Back to the main website">
+            <Icon name="home" size={14} strokeWidth={1.8} /> Website
+          </a>
           <a class="ws-guide-link" href="/admin" data-admin-only hidden title="Admin, access, org-wide reports, and the accounting system">
             <Icon name="pin" size={14} strokeWidth={1.8} /> Admin
           </a>

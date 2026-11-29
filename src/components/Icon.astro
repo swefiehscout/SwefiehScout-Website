@@ -24,7 +24,8 @@ interface Props {
     | 'box'
     | 'megaphone'
     | 'lock'
-    | 'user';
+    | 'user'
+    | 'home';
   size?: number | string;
   strokeWidth?: number;
   class?: string;
@@ -183,6 +184,13 @@ const sw = strokeWidth;
     <>
       <circle cx="12" cy="8" r="4" />
       <path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8" />
+    </>
+  )}
+  {name === 'home' && (
+    <>
+      <path d="M3 10.5 12 3l9 7.5" />
+      <path d="M5 9v11h14V9" />
+      <path d="M10 20v-6h4v6" />
     </>
   )}
 </svg>
