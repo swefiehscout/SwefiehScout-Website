@@ -4509,6 +4509,7 @@ import Icon from '../components/Icon.astro';
     import { initSheets } from '../lib/workspace/sheets';
     import { initPageHead } from '../lib/workspace/pagehead';
     import { initTables } from '../lib/workspace/tables';
-    document.addEventListener('astro:page-load', () => { initPageHead(); initSheets(); initTables(); });
+    import { initDecor } from '../lib/workspace/decor';
+    document.addEventListener('astro:page-load', () => { initPageHead(); initSheets(); initTables(); initDecor(); });
   </script>
 </BaseLayout>

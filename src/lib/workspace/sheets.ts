@@ -147,6 +147,49 @@ export function initSheets() {
 
 document.addEventListener('click', () => requestAnimationFrame(sync));
 
+// After a save, the rows that are new or changed glow for a moment (and
+// scroll into view), so it's clear what just happened. Nothing glows when a
+// save fails, since nothing in the list changes.
+function rowKey(tr: HTMLTableRowElement): string {
+  const id = [...tr.attributes].find((a) => /^data-[\w-]*id$/.test(a.name));
+  return id ? `${id.name}=${id.value}` : (tr.textContent || '').replace(/\s+/g, ' ').trim();
+}
+function snapshot(scope: Element): Map<string, string> {
+  const m = new Map<string, string>();
+  scope.querySelectorAll<HTMLTableRowElement>('tbody tr').forEach((tr) => {
+    if (!tr.querySelector('td.ws-empty')) m.set(rowKey(tr), (tr.textContent || '').replace(/\s+/g, ' ').trim());
+  });
+  return m;
+}
+document.addEventListener('submit', (e) => {
+  const form = e.target as HTMLFormElement;
+  if (!(form instanceof HTMLFormElement) || !form.closest('.ws-panels')) return;
+  const scope = form.closest('[data-subpanel]') || form.closest('.ws-panel');
+  if (!scope) return;
+  const before = snapshot(scope);
+  let timer = 0;
+  const mo = new MutationObserver(() => {
+    clearTimeout(timer);
+    timer = window.setTimeout(() => {
+      const changed: HTMLTableRowElement[] = [];
+      scope.querySelectorAll<HTMLTableRowElement>('tbody tr').forEach((tr) => {
+        if (tr.querySelector('td.ws-empty')) return;
+        const text = (tr.textContent || '').replace(/\s+/g, ' ').trim();
+        if (before.get(rowKey(tr)) !== text) changed.push(tr);
+      });
+      if (!changed.length || changed.length > 12) return; // nothing new, or a whole new list
+      mo.disconnect();
+      changed.forEach((tr) => { tr.classList.remove('ws-row-flash'); void tr.offsetWidth; tr.classList.add('ws-row-flash'); });
+      const first = changed[0];
+      const r = first.getBoundingClientRect();
+      if (r.top < 80 || r.bottom > window.innerHeight - 80) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => changed.forEach((tr) => tr.classList.remove('ws-row-flash')), 2000);
+    }, 350);
+  });
+  mo.observe(scope, { subtree: true, childList: true, characterData: true });
+  setTimeout(() => mo.disconnect(), 6000);
+}, true);
+
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   const top = openSheets().pop();

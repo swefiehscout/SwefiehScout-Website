@@ -772,3 +772,108 @@ body.is-app .ws-table--people tr.is-editing > td.ws-row-actions .ws-row-del { fl
 @media (min-width: 641px) { body.is-app .ws-table--people tr.is-editing > td.ws-row-actions .btn-primary { flex: none; min-width: 120px; } }
 body.is-app .ws-group-check-or { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; }
 body.is-app .ws-home-link { width: 34px; padding: 0; justify-content: center; }
+
+/* =====================================================================
+   Group colours, titles, initials, empty lists, progress, save glow
+   ===================================================================== */
+/* 1. Each group's own colour (body[data-group], set by src/lib/workspace/decor.ts).
+   Buttons, links and warnings stay maroon everywhere. */
+body.is-app { --grp: var(--color-brand); }
+body.is-app[data-group="Baraem"]        { --grp: #3E7CB1; }
+body.is-app[data-group="Ashbal-Zahrat"] { --grp: #B5832A; }
+body.is-app[data-group="Mubtadi"]       { --grp: #2F6B47; }
+body.is-app[data-group="Mutaqaddim"]    { --grp: #1F6560; }
+body.is-app[data-group="Jawalah"]       { --grp: #A63D2B; }
+body.is-app[data-group="Leaders"]       { --grp: #571607; }
+body.is-app[data-group="Music"]         { --grp: #6B3F7A; }
+body.is-app[data-group="General"]       { --grp: #56616E; }
+body.is-app[data-group="SocialMedia"]   { --grp: #A8476B; }
+body.is-app { --grp-text: color-mix(in srgb, var(--grp) 82%, #000); --grp-soft: color-mix(in srgb, var(--grp) 12%, #fff); }
+
+body.is-app .ws-group-switch .curr-tab--active::after { background: var(--grp); }
+body.is-app .ws-pagehead { position: relative; padding-left: 14px; }
+body.is-app .ws-pagehead::before { content: ''; position: absolute; left: 0; top: 3px; bottom: 3px; width: 4px; border-radius: 2px; background: var(--grp); }
+body.is-app .ws-pagehead-group { color: var(--grp-text); font-weight: 600; }
+body.is-app .ws-tab--active svg { color: var(--grp); }
+@media (max-width: 1099px) { body.is-app .ws-tab--active::after { background: var(--grp); } }
+@media (max-width: 720px) {
+  body.is-app .ws-tab--active, body.is-app .ws-tab--active:hover { color: var(--grp-text); }
+  body.is-app .ws-tab--active svg { color: var(--grp); }
+}
+body.is-app .curr-day-cell--today .curr-day-num { background: var(--grp); }
+body.is-app .ws-att-calendar .curr-day-cell--today .curr-day-num { background: none; color: var(--grp-text); }
+
+/* 2. The brand serif for page and window titles */
+body.is-app .ws-pagehead-title,
+body.is-app form.ws-sheet .ws-member-form-title {
+  font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif; font-weight: 600; letter-spacing: -0.01em;
+}
+body.is-app .ws-pagehead-title { font-size: 1.85rem; }
+@media (max-width: 720px) { body.is-app .ws-pagehead-title { font-size: 1.55rem; } }
+body.is-app form.ws-sheet .ws-member-form-title { font-size: 1.3rem; }
+
+/* 4. Initials circles */
+body.is-app .ws-av {
+  display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; margin-right: 9px; border-radius: 50%;
+  font: 600 0.68rem/1 var(--font-sans); letter-spacing: 0.02em; vertical-align: middle; position: relative; top: -1px;
+}
+body.is-app .ws-av--0 { background: #e6eef7; color: #2f5a86; }
+body.is-app .ws-av--1 { background: #f4ecdb; color: #7a5a17; }
+body.is-app .ws-av--2 { background: #e2efe6; color: #2f6b47; }
+body.is-app .ws-av--3 { background: #f3e4ea; color: #8a3553; }
+body.is-app .ws-av--4 { background: #ece6f2; color: #5b3f72; }
+body.is-app .ws-av--5 { background: #e8ebee; color: #46515d; }
+body.is-app td .ws-stamp { display: block; }
+body.is-app td:has(> .ws-av) > .ws-stamp { padding-left: 35px; }
+body.is-app .ws-table--people tr.ws-person-row > td[data-label="Name"] { position: relative !important; padding-left: 46px !important; min-height: 34px !important; }
+body.is-app .ws-table--people td[data-label="Name"] > .ws-av { position: absolute; left: 0; top: 50%; transform: translateY(-50%); margin: 0; width: 34px; height: 34px; font-size: 0.78rem; }
+@media (max-width: 640px) {
+  body.is-app .ws-av { width: 24px; height: 24px; margin-right: 8px; font-size: 0.64rem; }
+  body.is-app td:has(> .ws-av) > .ws-stamp { padding-left: 32px; }
+}
+
+/* 5. Empty lists: the fleur-de-lis from the logo, and a way to start */
+body.is-app .ws-empty--decor { text-align: center; color: var(--muted); }
+body.is-app p.ws-empty--decor { padding: 28px 12px; }
+body.is-app .ws-empty--decor::before {
+  content: ''; display: block; width: 30px; height: 30px; margin: 0 auto 10px; background: var(--grp); opacity: 0.55;
+  -webkit-mask: var(--fleur) center / contain no-repeat; mask: var(--fleur) center / contain no-repeat;
+}
+@media (max-width: 640px) { body.is-app .ws-table td.ws-empty--decor::before { display: block !important; position: static !important; width: 28px; margin: 0 auto 8px; } }
+body.is-app {
+  --fleur: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3c-1.5 2-1.5 4 0 6 1.5-2 1.5-4 0-6z'/%3E%3Cpath d='M12 3c-2 1-3 3-2 5 2-1 3-3 2-5z'/%3E%3Cpath d='M12 3c2 1 3 3 2 5-2-1-3-3-2-5z'/%3E%3Cpath d='M12 9v12'/%3E%3Cpath d='M8 21h8'/%3E%3Cpath d='M5 13c0 4 3 7 7 7s7-3 7-7'/%3E%3C/svg%3E");
+}
+body.is-app .ws-empty-add { display: flex; margin: 12px auto 0; }
+
+/* 6. Progress under "x of y paid / present" */
+body.is-app .ws-progress { display: block; width: 100%; max-width: 260px; height: 4px; margin-top: 6px; border-radius: 2px; background: var(--line-soft); overflow: hidden; }
+body.is-app .ws-progress[hidden] { display: none; }
+body.is-app .ws-progress > span { display: block; height: 100%; width: 0; background: var(--grp); border-radius: 2px; transition: width 0.35s ease-out; }
+body.is-app .ws-att-date-banner .ws-progress { flex-basis: 100%; max-width: none; }
+@media (prefers-reduced-motion: reduce) { body.is-app .ws-progress > span { transition: none; } }
+
+/* 6. A soft glow on rows that were just added or changed */
+@keyframes wsRowFlash { from { background: var(--grp-soft); } to { background: transparent; } }
+body.is-app tr.ws-row-flash, body.is-app tr.ws-row-flash > td { animation: wsRowFlash 1.8s ease-out; }
+@media (prefers-reduced-motion: reduce) { body.is-app tr.ws-row-flash, body.is-app tr.ws-row-flash > td { animation: none; background: var(--grp-soft); } }
+body.is-app .ws-progress-wrap { display: inline-flex; flex-direction: column; align-items: stretch; gap: 6px; min-width: 180px; }
+body.is-app .ws-progress-wrap > .ws-progress { margin-top: 0; max-width: none; }
+body.is-app .ws-att-date-banner .ws-progress-wrap { flex-basis: 100%; }
+@media (min-width: 641px) { body.is-app .ws-att-date-banner .ws-progress-wrap { flex-basis: auto; } }
+
+/* Settings cards: the help line is plain text with room before the input */
+body.is-app .ws-admin-note { background: none !important; padding: 0 !important; border: 0; margin: 0 0 14px !important; font-size: 0.86rem; line-height: 1.5; color: var(--muted); }
+body.is-app .ws-member-form-title + .ws-admin-note { margin-top: -4px !important; }
+body.is-app .ws-category-add { display: flex; gap: 10px; margin: 0 0 14px; }
+body.is-app .ws-category-add > input { flex: 1 1 auto; min-width: 0; }
+body.is-app .ws-category-add > .btn-primary { flex: none; }
+body.is-app .ws-category-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; }
+body.is-app .ws-progress { background: #e6e0d8; }
+/* Attendance calendar: the selected day in the group colour, white text even when it's today */
+body.is-app .ws-att-calendar .curr-day-cell--selected { background: var(--grp); }
+body.is-app .ws-att-calendar .curr-day-cell--selected .curr-day-num { color: #fff !important; text-decoration: none; }
+body.is-app .ws-att-calendar .curr-day-cell--has:not(.curr-day-cell--selected) { background: var(--grp-soft); }
+body.is-app .ws-att-calendar .curr-day-cell--has:not(.curr-day-cell--selected) .curr-day-num { color: var(--grp-text); }
+body.is-app .ws-att-dot { background: var(--grp); }
+body.is-app .ws-att-calendar .curr-day-cell--selected .ws-att-dot { background: #fff; }
+body.is-app .ws-progress { flex: none; height: 4px; min-height: 4px; }
