@@ -88,6 +88,7 @@ export async function signUp(name: string, email: string, password: string) {
 // leader out of their other devices too.
 export async function signOut() {
   if (!supabase) return;
+  await revokeDeviceRows('this');
   clearSessionStart();
   clearDeviceSessionId();
   await supabase.auth.signOut({ scope: 'local' });
@@ -97,9 +98,28 @@ export async function signOut() {
 // Supabase-side revocation of every session on this account.
 export async function signOutEverywhere() {
   if (!supabase) return;
+  await revokeDeviceRows('all');
   clearSessionStart();
   clearDeviceSessionId();
   await supabase.auth.signOut({ scope: 'global' });
+}
+
+// Marks device rows signed out so they leave the account menu's list:
+// 'this' = this device's own row, 'all' = every row on the account.
+// Best effort: a failure here never blocks the sign-out itself.
+async function revokeDeviceRows(which: 'this' | 'all'): Promise<void> {
+  if (!supabase) return;
+  try {
+    const id = getDeviceSessionId();
+    if (which === 'this' && !id) return;
+    const { data: userData } = await supabase.auth.getUser();
+    const user = userData?.user;
+    if (!user) return;
+    let q = supabase.from('device_sessions').update({ revoked_at: new Date().toISOString() }).eq('user_id', user.id).is('revoked_at', null);
+    if (which === 'this') q = q.eq('id', id as string);
+    const { error } = await q;
+    if (error) console.error('revokeDeviceRows failed', error);
+  } catch (e) { console.error('revokeDeviceRows failed', e); }
 }
 
 // ------------------------------------------------------------------
