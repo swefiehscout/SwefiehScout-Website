@@ -423,14 +423,29 @@ const WHATSAPP = `https://wa.me/962791502705?text=${encodeURIComponent(
     if (document.querySelector<HTMLDialogElement>('[data-cp-lightbox]')?.open) return;
     heroVideos().forEach((v) => {
       v.muted = true;
-      if (v.paused) v.play().catch(() => {});
+      v.playsInline = true;
+      if (v.paused && v.getClientRects().length) v.play().catch(() => {});
     });
   }
   function initHeroReels() {
     const hero = document.querySelector('.xm-hero');
     if (!hero || !heroVideos().length) return;
     let inView = true;
+    // Start each clip as soon as it can play, and keep nudging for the first
+    // few seconds after arriving (some browsers ignore autoplay on a page
+    // that was swapped in without a full reload).
+    heroVideos().forEach((v) => {
+      const go = () => { if (inView) playHero(); };
+      v.addEventListener('loadeddata', go, { once: true });
+      v.addEventListener('canplay', go, { once: true });
+      if (v.readyState === 0) v.load();
+    });
     playHero();
+    let tries = 0;
+    const nudge = window.setInterval(() => {
+      if (++tries > 12 || !document.body.contains(hero)) { window.clearInterval(nudge); return; }
+      if (inView && heroVideos().some((v) => v.paused)) playHero();
+    }, 500);
     const io = new IntersectionObserver((entries) => {
       inView = entries.some((e) => e.isIntersecting);
       if (inView) playHero(); else heroVideos().forEach((v) => v.pause());
@@ -445,6 +460,7 @@ const WHATSAPP = `https://wa.me/962791502705?text=${encodeURIComponent(
     window.addEventListener('scroll', onFirst, { passive: true });
     window.addEventListener('click', onFirst);
     cleanup.push(() => {
+      window.clearInterval(nudge);
       io.disconnect();
       document.removeEventListener('visibilitychange', onShow);
       window.removeEventListener('pageshow', onShow);
