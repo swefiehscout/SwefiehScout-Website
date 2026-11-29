@@ -4321,6 +4321,32 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
         btn.addEventListener('click', () => setTab(btn.dataset.tab));
       });
     }
+    // Same as the workspace's balanceTabs() (leaders/app.astro): measure
+    // how many tabs fit per row at --ws-tab-ideal, then pick a column count
+    // that spreads the tabs evenly over that many rows (6 + 6, never 11 + 1).
+    let tabsResizeTimer: any;
+    function balanceTabs() {
+      if (!els.tabs) return;
+      const visible = Array.from(els.tabs.querySelectorAll('.ws-tab')).filter((b: any) => !b.hidden);
+      const n = visible.length;
+      if (!n) return;
+      const prevDisplay = els.tabs.style.display;
+      const prevWrap = els.tabs.style.flexWrap;
+      const ideal = getComputedStyle(els.tabs).getPropertyValue('--ws-tab-ideal').trim() || '9rem';
+      els.tabs.style.display = 'flex';
+      els.tabs.style.flexWrap = 'wrap';
+      visible.forEach((b: any) => { b.style.flex = `0 1 ${ideal}`; });
+      const firstTop = (visible[0] as any).offsetTop;
+      let natural = 0;
+      for (const b of visible) { if ((b as any).offsetTop === firstTop) natural++; else break; }
+      visible.forEach((b: any) => { b.style.flex = ''; });
+      els.tabs.style.display = prevDisplay;
+      els.tabs.style.flexWrap = prevWrap;
+      natural = Math.max(1, Math.min(natural, n));
+      const rows = Math.ceil(n / natural);
+      const perRow = Math.ceil(n / rows);
+      els.tabs.style.setProperty('--ws-tab-cols', String(perRow));
+    }
     // Generic sub-tabs (Finance's Balances/Ledger/Bank/Box Counts/Activity
     // Log, Shared Calendar's Calendar/Change Requests, People's People/
     // Activity Log), scoped by a "group" name so unrelated sub-tab sets
@@ -4401,6 +4427,11 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
         });
         bindEnglishOnlyInputs();
         bindTitleCaseInputs();
+        window.addEventListener('resize', () => {
+          if (!onAdminPage()) return;
+          clearTimeout(tabsResizeTimer);
+          tabsResizeTimer = setTimeout(balanceTabs, 150);
+        });
       }
 
       if (!root.dataset.bound) {
@@ -4442,6 +4473,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
         bindTableSearch(els.rosterSearch, els.rosterBody);
       }
 
+      balanceTabs();
       setTab('overview');
     }
 
