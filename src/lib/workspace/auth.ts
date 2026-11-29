@@ -212,6 +212,8 @@ export async function listMyDeviceSessions(): Promise<DeviceSession[]> {
     .select('id, device_label, created_at, last_seen_at')
     .eq('user_id', user.id)
     .is('revoked_at', null)
+    // A device unseen for longer than the sign-in limit is signed out by now.
+    .gte('last_seen_at', new Date(Date.now() - SESSION_TTL_HOURS * 60 * 60 * 1000).toISOString())
     .order('last_seen_at', { ascending: false });
   if (error) { console.error('listMyDeviceSessions failed', error); return []; }
   return data as DeviceSession[];

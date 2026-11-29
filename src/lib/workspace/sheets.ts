@@ -31,12 +31,20 @@ function sync() {
 }
 
 function cancelButton(form: HTMLFormElement): HTMLButtonElement | undefined {
-  return [...form.querySelectorAll<HTMLButtonElement>('button[type="button"]')].find(
-    (b) => !b.hidden && (b.classList.contains('ws-form-cancel') || [...b.attributes].some((a) => a.name.startsWith('data-') && a.name.endsWith('cancel'))),
-  );
+  // Only buttons that are actually showing (not inside a hidden sub-form),
+  // and the form's own "Cancel" first.
+  const shown = [...form.querySelectorAll<HTMLButtonElement>('button[type="button"]')].filter((b) => !b.closest('[hidden]'));
+  return shown.find((b) => b.classList.contains('ws-form-cancel'))
+    || shown.find((b) => [...b.attributes].some((a) => a.name.startsWith('data-') && a.name.endsWith('cancel')));
 }
 
-function open(form: HTMLFormElement) {
+function open(form: HTMLFormElement, tries = 0) {
+  // A form in a tab that is still switching in: wait for it to show
+  // (about a second at most) rather than dim the screen with nothing on it.
+  if (form.closest('[hidden]')) {
+    if (tries < 20) setTimeout(() => open(form, tries + 1), 50);
+    return;
+  }
   form.classList.add('is-open');
   sync();
   requestAnimationFrame(() => {
@@ -125,6 +133,7 @@ function setup(form: HTMLFormElement) {
 }
 
 export function initSheets() {
+  if (!document.querySelector('.ws-panels')) return; // not the Workspace or Admin
   if (!backdrop || !document.body.contains(backdrop)) {
     backdrop = document.createElement('div');
     backdrop.className = 'ws-sheet-backdrop';

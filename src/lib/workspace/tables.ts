@@ -8,7 +8,15 @@ function update(wrap: HTMLElement) {
   const more = wrap.scrollWidth - wrap.clientWidth > 4 && wrap.getClientRects().length > 0;
   let hint = wrap.previousElementSibling as HTMLElement | null;
   if (!hint?.classList.contains('ws-swipe-hint')) hint = null;
-  if (!more) { hint?.remove(); wrap.classList.remove('is-scrollable', 'can-left', 'can-right'); return; }
+  if (!more) {
+    hint?.remove();
+    // toggle(name, false) leaves the class attribute alone when it's already off,
+    // so this doesn't re-trigger the observer below.
+    wrap.classList.toggle('is-scrollable', false);
+    wrap.classList.toggle('can-left', false);
+    wrap.classList.toggle('can-right', false);
+    return;
+  }
   if (!hint) {
     hint = document.createElement('p');
     hint.className = 'ws-swipe-hint';
@@ -17,7 +25,7 @@ function update(wrap: HTMLElement) {
   }
   const text = touch() ? 'Swipe sideways to see more columns' : 'Scroll sideways to see more columns';
   if (hint.textContent !== text) hint.textContent = text;
-  wrap.classList.add('is-scrollable');
+  wrap.classList.toggle('is-scrollable', true);
   wrap.classList.toggle('can-left', wrap.scrollLeft > 2);
   wrap.classList.toggle('can-right', wrap.scrollLeft + wrap.clientWidth < wrap.scrollWidth - 2);
   if (!wrap.dataset.swipeBound) {
@@ -39,10 +47,11 @@ function scan() {
 let mo: MutationObserver | null = null;
 export function initTables() {
   mo?.disconnect();
-  const root = document.querySelector('.ws-panels') || document.body;
+  const root = document.querySelector('.ws-panels');
+  if (!root) return; // not the Workspace or Admin
   mo = new MutationObserver(scan);
   mo.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'class'] });
   scan();
 }
-window.addEventListener('resize', scan);
-document.addEventListener('click', scan);
+window.addEventListener('resize', () => { if (document.querySelector('.ws-panels')) scan(); });
+document.addEventListener('click', () => { if (document.querySelector('.ws-panels')) scan(); });

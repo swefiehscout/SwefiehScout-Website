@@ -1238,12 +1238,8 @@ import Icon from '../components/Icon.astro';
 
       els.peopleBody = el('[data-people-body]');
       // Search narrows the list by name (presentation only).
-      el('[data-people-search]')?.addEventListener('input', (e: any) => {
-        const q = e.target.value.trim().toLowerCase();
-        els.peopleBody.querySelectorAll('tr').forEach((r: any) => {
-          r.hidden = !!q && !(r.querySelector('.ws-person-name')?.textContent || '').toLowerCase().includes(q);
-        });
-      });
+      els.peopleSearch = el('[data-people-search]');
+      els.peopleSearch?.addEventListener('input', filterPeople);
       els.alogLeader = el('[data-alog-leader]');
       els.alogFrom = el('[data-alog-from]');
       els.alogTo = el('[data-alog-to]');
@@ -4188,6 +4184,12 @@ import Icon from '../components/Icon.astro';
       if (!groups.length) return 'Support Leader';
       return groups.map((k) => GROUPS.find((g) => g.key === k)?.en || k).join(', ');
     }
+    function filterPeople() {
+      const q = (els.peopleSearch?.value || '').trim().toLowerCase();
+      els.peopleBody.querySelectorAll('tr').forEach((r: any) => {
+        r.hidden = !!q && !(r.querySelector('.ws-person-name')?.textContent || '').toLowerCase().includes(q);
+      });
+    }
     function renderPeople(profiles: any) {
       // Waiting for approval first, then everyone else in the same order.
       const sorted = [...profiles].sort((a: any, b: any) => (a.role === 'pending' ? 0 : 1) - (b.role === 'pending' ? 0 : 1));
@@ -4214,6 +4216,7 @@ import Icon from '../components/Icon.astro';
           </td>
         </tr>
       `).join('');
+      filterPeople();
 
       els.peopleBody.querySelectorAll('tr').forEach((row: any) => {
         const id = row.dataset.profileId;
@@ -4250,6 +4253,7 @@ import Icon from '../components/Icon.astro';
           row.classList.toggle('ws-row--pending', role === 'pending');
           row.classList.remove('is-editing');
           editBtn.textContent = role === 'pending' ? 'Review' : 'Edit';
+          editBtn.className = role === 'pending' ? 'btn-primary' : 'ws-edit-btn';
           showToast('Saved.');
           if (id === state.session.user.id && role !== 'admin') {
             // Demoted themselves out of admin, this console isn't reachable
