@@ -1409,7 +1409,7 @@ body.ws-scroll-locked { overflow: hidden; }
 }
 /* ----- Header link pills (Admin, Leaders Workspace): small outlined pills
    next to the account avatar. ----- */
-.ws-guide-link {
+.ws-head-link {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
@@ -1424,10 +1424,10 @@ body.ws-scroll-locked { overflow: hidden; }
   text-decoration: none;
   transition: transform 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out), background 0.2s var(--ease-out), color 0.2s var(--ease-out);
 }
-.ws-guide-link:hover { background: var(--color-brand); color: #fff; transform: translateY(-1px); box-shadow: var(--shadow-md); }
-.ws-guide-link svg { flex-shrink: 0; }
+.ws-head-link:hover { background: var(--color-brand); color: #fff; transform: translateY(-1px); box-shadow: var(--shadow-md); }
+.ws-head-link svg { flex-shrink: 0; }
 /* data-admin-only link: force [hidden] (see .ws-report-card[hidden]). */
-.ws-guide-link[hidden] { display: none !important; }
+.ws-head-link[hidden] { display: none !important; }
 
 /* ----- Account menu: an avatar button that opens a small dropdown with
    the signed-in leader's name/role and Sign out, instead of cluttering

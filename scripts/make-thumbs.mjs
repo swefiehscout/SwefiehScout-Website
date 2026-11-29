@@ -5,7 +5,7 @@
 // (at least 640 x 800, keeping the shape). Only missing or out-of-date copies are
 // made, so it is quick. Runs before every build (npm "prebuild") and by hand with
 // `npm run thumbs`. If the image library isn't available it skips quietly and the
-// strips fall back to the full photos (see src/lib/scenic-photos.ts).
+// strips fall back to the full photos (see src/lib/thumbs.ts).
 import { readdirSync, statSync, mkdirSync, existsSync } from 'node:fs';
 import { join, relative, dirname, extname } from 'node:path';
 

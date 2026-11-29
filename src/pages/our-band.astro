@@ -3,7 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import PageHead from '../components/site/PageHead.astro';
 import SecHead from '../components/site/SecHead.astro';
 import { bandPhotos } from '../data/band-photos';
-import { thumb } from '../lib/scenic-photos';
+import { thumb } from '../lib/thumbs';
 
 // The page head already uses ISSA0195; show the rest in the grid.
 const photos = bandPhotos.filter((p) => !p.endsWith('ISSA0195.jpg'));
