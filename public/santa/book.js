@@ -123,9 +123,11 @@
   }
   const inJordan = (p) => p.lat > 29 && p.lat < 33.5 && p.lng > 34.8 && p.lng < 39.5;
   const isFree = (s) => slots.some((x) => x.slot === s && x.available);
-  // Up to 3 free times closest to the one they wanted.
+  // Up to 3 free times closest to the one they wanted. Times before 06:00
+  // are after midnight (00:30 comes after 23:30), same as the database.
+  const nightMin = (t) => { const m = toMin(t); return m < 360 ? m + 1440 : m; };
   const nearestFree = (s) => !s ? [] : slots.filter((x) => x.available).map((x) => x.slot)
-    .sort((a, b) => Math.abs(toMin(a) - toMin(s)) - Math.abs(toMin(b) - toMin(s))).slice(0, 3).sort((a, b) => toMin(a) - toMin(b));
+    .sort((a, b) => Math.abs(nightMin(a) - nightMin(s)) - Math.abs(nightMin(b) - nightMin(s))).slice(0, 3).sort((a, b) => nightMin(a) - nightMin(b));
   const submitText = () => (chosen && !isFree(chosen) ? "Join the Waitlist" : "Reserve the Visit");
 
   // ---------- Donation note ----------

@@ -30,8 +30,8 @@ export const LEADERS_GROUP_KEY: GroupKey = 'Leaders';
 
 export const GROUPS: { key: GroupKey; en: string; ar: string }[] = [
   { key: 'Baraem',        en: 'Baraem',          ar: 'براعم' },
-  { key: 'Ashbal-Zahrat', en: 'Ashbal & Zahrat',  ar: 'أشبال و زهرات' },
-  { key: 'Mubtadi',       en: 'Mubtadi',          ar: 'مبتدى' },
+  { key: 'Ashbal-Zahrat', en: 'Ashbal & Zahrat',  ar: 'أشبال وزهرات' },
+  { key: 'Mubtadi',       en: 'Mubtadi',          ar: 'مبتدئ' },
   { key: 'Mutaqaddim',    en: 'Mutaqaddim',       ar: 'متقدم' },
   { key: 'Jawalah',       en: 'Jawalah',          ar: 'جوالة' },
   { key: 'Leaders',       en: 'Leaders',         ar: 'القادة' },

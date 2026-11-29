@@ -2560,6 +2560,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
     import autoTable from 'jspdf-autotable';
     import { GROUPS, TROOP_GROUPS, JOINABLE_GROUPS, MONTHS, WEEKDAYS, ACTIVITY_BANK, MUSIC_GROUP_KEY, GENERAL_GROUP_KEY, SOCIAL_MEDIA_GROUP_KEY, LEADERS_GROUP_KEY, LEADER_MEETING_TYPES, SC_EVENT_COLORS, scEventColorValue } from '../../lib/curriculum/constants';
     import { initRowNumbering, initCollapsibleRows } from '../../lib/workspace/row-numbers';
+    import { storageFileName } from '../../lib/workspace/storage-key';
     import { enableArabicPdf, pdfSafeArabic, isRtlText, ARABIC_PDF_FONT } from '../../lib/workspace/pdf-arabic';
     import { renderDateGroups, ammanDay, whoWhen, formatStamp } from '../../lib/workspace/date-groups';
     import { byName } from '../../lib/workspace/member-sort';
@@ -4160,7 +4161,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
       // Box counts dated in this period: money spent/received without a
       // ledger entry, its own line, see boxDiffInRange().
       const hasBox = !!state.box?.opening;
-      const boxDiff = hasBox ? boxDiffInRange(state.boxLogs || [], state.finStart, state.finEnd) : 0;
+      const boxDiff = hasBox ? boxDiffInRange(state.boxEntries || [], state.boxLogs || [], state.finStart, state.finEnd) : 0;
       const net = income - expense + boxDiff;
       const signed = (v: number) => `${v < 0 ? '−' : v > 0 ? '+' : ''}${Math.abs(v).toFixed(2)}`;
 
@@ -4246,7 +4247,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
       if (error) {
         // Table not created yet (cash_box_schema.sql not run).
         console.error(error);
-        state.box = null; state.boxLogs = []; state.boxUnavailable = true;
+        state.box = null; state.boxLogs = []; state.boxEntries = []; state.boxUnavailable = true;
         renderCashBox();
         return;
       }
@@ -4261,6 +4262,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
       // A form left open on another group's box shouldn't carry over.
       if (state.boxLoadedFor !== groupKey) { showBoxForm(null, false); state.boxLoadedFor = groupKey; }
       state.boxLogs = logs || [];
+      state.boxEntries = entries;
       state.box = computeBox(entries, state.boxLogs);
       renderCashBox();
     }
@@ -4350,12 +4352,12 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
         day: (l: BoxLog) => l.event_date,
         head: '<tr><th>What</th><th>Amount</th><th>Details</th><th>Note</th><th>By</th><th></th></tr>',
         row: (l: BoxLog) => {
-          const diff = countCorrection(l);
+          const diff = state.box?.countDiffs?.[l.id] ?? countCorrection(l);
           return `
           <tr data-box-log-id="${l.id}">
             <td data-label="What"><span class="ws-badge ws-badge--fair">${BOX_KIND_LABELS[l.kind]}</span></td>
             <td data-label="Amount">${Number(l.amount).toFixed(2)}${l.kind === 'count' && Math.abs(diff) >= 0.005 ? ` <span class="ws-box-diff ws-box-diff--${diff < 0 ? 'neg' : 'pos'}">${diff < 0 ? '−' : '+'}${Math.abs(diff).toFixed(2)}</span>` : ''}</td>
-            <td data-label="Details" class="ws-cell-wrap">${escapeHtml(describeBoxLog(l))}</td>
+            <td data-label="Details" class="ws-cell-wrap">${escapeHtml(describeBoxLog(l, state.box?.countDiffs?.[l.id]))}</td>
             <td data-label="Note">${escapeHtml(l.note || '-')}</td>
             <td data-label="By">${whoWhen(l.created_by_name, l.created_at, escapeHtml)}${(l as any).updated_at ? `<span class="ws-stamp">Edited by ${escapeHtml((l as any).updated_by_name || '-')}, ${formatStamp((l as any).updated_at)}</span>` : ''}</td>
             <td class="ws-row-actions"><button type="button" class="ws-edit-btn" data-box-edit>Edit</button> <button type="button" class="ws-row-del" data-box-del title="Delete">×</button></td>
@@ -4512,7 +4514,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
         let receiptPath: string | null | undefined = state.editingFinEntryId ? undefined : null;
         const file = els.finReceipt.files[0];
         if (file) {
-          const path = `${state.activeGroup}/receipts/${Date.now()}-${file.name}`;
+          const path = `${state.activeGroup}/receipts/${Date.now()}-${storageFileName(file.name)}`;
           const { error: upErr } = await db.storage.from('documents').upload(path, file);
           if (upErr) { console.error(upErr); showToast('Could not upload receipt.'); els.finSubmit.disabled = false; return; }
           receiptPath = path;
@@ -6208,7 +6210,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
         const file = els.prlibFile.files[0];
         if (!file) { showToast('Choose a file first.'); return; }
         els.prlibUpload.disabled = true;
-        const path = `${state.activeGroup}/${Date.now()}-${file.name}`;
+        const path = `${state.activeGroup}/${Date.now()}-${storageFileName(file.name)}`;
         const { error: upErr } = await db.storage.from('documents').upload(path, file);
         if (upErr) { console.error(upErr); showToast('Could not upload.'); els.prlibUpload.disabled = false; return; }
         const title = els.prlibTitle.value.trim() || file.name;
@@ -7508,7 +7510,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
         if (!file) { showToast('Choose a file first.'); return; }
         if (!state.editingContentId) { showToast('Save the content first, then attach a file.'); return; }
         els.contentAttachmentUploadBtn.disabled = true;
-        const path = `${state.activeGroup}/content/${dateStr}-${Date.now()}-${file.name}`;
+        const path = `${state.activeGroup}/content/${dateStr}-${Date.now()}-${storageFileName(file.name)}`;
         const { error: upErr } = await db.storage.from('documents').upload(path, file);
         if (upErr) { console.error(upErr); showToast('Could not upload.'); els.contentAttachmentUploadBtn.disabled = false; return; }
         const { error } = await db.from('content_items').update({ attachment_path: path }).eq('id', state.editingContentId);
@@ -7791,7 +7793,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
         const file = els.libFile.files[0];
         if (!file) { showToast('Choose a file first.'); return; }
         els.libUpload.disabled = true;
-        const path = `${state.activeGroup}/${Date.now()}-${file.name}`;
+        const path = `${state.activeGroup}/${Date.now()}-${storageFileName(file.name)}`;
         const { error: upErr } = await db.storage.from('documents').upload(path, file);
         if (upErr) { console.error(upErr); showToast('Could not upload.'); els.libUpload.disabled = false; return; }
         const title = els.libTitle.value.trim() || file.name;
@@ -7909,7 +7911,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
         const r = await db.from('finance_entries').select('entry_type, amount, entry_date, created_at').eq('group_key', groupKey).gte('entry_date', opening.event_date);
         entries = r.data || [];
       }
-      return { logs: (logs || []) as BoxLog[], box: computeBox(entries, logs || []) };
+      return { logs: (logs || []) as BoxLog[], entries, box: computeBox(entries, logs || []) };
     }
     function pdfSectionTitle(doc: any, y: number, title: string, sub?: string): number {
       doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.setTextColor(...PDF_BRAND);
@@ -7955,7 +7957,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
         foot: data.box.opening ? [['Cash in the box now', data.box.balance.toFixed(2)]] : undefined,
       });
       y = pdfSectionTitle(doc, pdfNextY(doc, y + 20), `Cash box records, ${label}`, 'Opening balances, box counts, and money moved to or from the bank. None of these are income or expenses.');
-      const rows = boxHistoryRows(data.logs, start, end);
+      const rows = boxHistoryRows(data.logs, start, end, data.box.countDiffs);
       pdfTable(doc, {
         startY: y + 2, theme: 'grid', headStyles: { fillColor: PDF_BRAND }, styles: { fontSize: 8 },
         columnStyles: { 2: { halign: 'right' } },
@@ -7998,7 +8000,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
           foot: [['Total Expenses', expense.toFixed(2)]] });
         y = pdfNextY(doc, y);
         const boxData = await fetchBoxData(state.activeGroup);
-        y = pdfNetTable(doc, y, income - expense, boxData?.box.opening ? [[BOX_DIFF_LABEL, boxDiffInRange(boxData.logs, start, end)]] : []);
+        y = pdfNetTable(doc, y, income - expense, boxData?.box.opening ? [[BOX_DIFF_LABEL, boxDiffInRange(boxData.entries, boxData.logs, start, end)]] : []);
         if (boxData?.box.opening) {
           doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(120, 120, 120);
           doc.text(doc.splitTextToSize(pdfSafe(`${BOX_DIFF_LABEL}: ${BOX_DIFF_HELP}`), 182), 14, y - 4);
@@ -8162,7 +8164,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
             m.has_allergies ? (m.allergy_detail || 'Yes') : '-', m.notes || '-',
           ]) : [['', 'No members found', '', '', '', '', '', '', '', '']],
         });
-        doc.save(pdfFilename('Roster', new Date().toISOString().slice(0, 10)));
+        doc.save(pdfFilename('Roster', todayStr()));
       } catch (err) {
         console.error('roster report failed', err);
         showToast('Could not generate the report, check your connection and try again.');
@@ -8189,7 +8191,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
             p.has_allergies ? (p.allergy_detail || 'Yes') : '-', p.notes || '-',
           ]) : [['', 'No leaders found', '', '', '', '', '', '', '', '', '']],
         });
-        doc.save(pdfFilename('Roster', new Date().toISOString().slice(0, 10), 'Leaders'));
+        doc.save(pdfFilename('Roster', todayStr(), 'Leaders'));
       } catch (err) {
         console.error('leader roster report failed', err);
         showToast('Could not generate the report, check your connection and try again.');
@@ -8353,7 +8355,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
         doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setTextColor(...PDF_BRAND);
         doc.text('Shared Vendors', 14, sy);
         pdfTable(doc, { ...tableOpts, startY: sy + 4, body: shared.length ? shared.map(rowOf) : [['Nothing shared into this group yet', '', '', '', '', '']] });
-        doc.save(pdfFilename('Vendors', new Date().toISOString().slice(0, 10)));
+        doc.save(pdfFilename('Vendors', todayStr()));
       } catch (err) {
         console.error('vendor report failed', err);
         showToast('Could not generate the report, check your connection and try again.');
@@ -8373,7 +8375,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
           head: [['Service', 'Username', 'Password', 'URL', 'Notes']],
           body: rows.length ? rows.map((c: any) => [c.service_name, c.username || '-', c.password || '-', c.url || '-', c.notes || '-']) : [['No credentials saved yet', '', '', '', '']],
         });
-        doc.save(pdfFilename('Credentials', new Date().toISOString().slice(0, 10)));
+        doc.save(pdfFilename('Credentials', todayStr()));
       } catch (err) {
         console.error('credentials report failed', err);
         showToast('Could not generate the report, check your connection and try again.');
@@ -8417,7 +8419,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
             s.name, s.contact_person || '-', s.phone, s.email || '-', s.type || '-', SPONSOR_STATUS_LABELS[s.status] || s.status, s.notes || '-',
           ]) : [['No sponsors yet', '', '', '', '', '', '']],
         });
-        doc.save(pdfFilename('Sponsors', new Date().toISOString().slice(0, 10)));
+        doc.save(pdfFilename('Sponsors', todayStr()));
       } catch (err) {
         console.error('sponsors report failed', err);
         showToast('Could not generate the report, check your connection and try again.');
@@ -8438,7 +8440,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
             c.name, c.role || '-', c.organization || '-', c.category || '-', c.phone, c.email || '-', c.notes || '-',
           ]) : [['No contacts yet', '', '', '', '', '', '']],
         });
-        doc.save(pdfFilename('Community-Church-Contacts', new Date().toISOString().slice(0, 10)));
+        doc.save(pdfFilename('Community-Church-Contacts', todayStr()));
       } catch (err) {
         console.error('contacts report failed', err);
         showToast('Could not generate the report, check your connection and try again.');
@@ -8491,7 +8493,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
             return [item.name, item.category || '-', String(item.quantity), item.condition || '-', assigned ? assigned.full_name : 'Unassigned', item.notes || '-'];
           }) : [['No items yet', '', '', '', '', '']],
         });
-        doc.save(pdfFilename('Inventory', new Date().toISOString().slice(0, 10)));
+        doc.save(pdfFilename('Inventory', todayStr()));
       } catch (err) {
         console.error('inventory report failed', err);
         showToast('Could not generate the report, check your connection and try again.');
@@ -8580,7 +8582,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
         const income = rows.filter((r: any) => r.entry_type === 'income').reduce((s: number, r: any) => s + Number(r.amount), 0);
         const expense = rows.filter((r: any) => r.entry_type === 'expense').reduce((s: number, r: any) => s + Number(r.amount), 0);
         const boxData = await fetchBoxData(state.activeGroup);
-        const boxDiff = boxData?.box.opening ? boxDiffInRange(boxData.logs, start, end) : 0;
+        const boxDiff = boxData?.box.opening ? boxDiffInRange(boxData.entries, boxData.logs, start, end) : 0;
         const doc = new jsPDF();
         const y = pdfHeader(doc, 'Music Finance Report', `${label}, Income ${income.toFixed(2)}, Expenses ${expense.toFixed(2)}, Net income ${(income - expense + boxDiff).toFixed(2)}${Math.abs(boxDiff) >= 0.005 ? ` (incl. ${boxDiff.toFixed(2)} ${BOX_DIFF_LABEL.toLowerCase()})` : ''}`);
         pdfTable(doc, {
@@ -8606,7 +8608,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
         const income = rows.filter((r: any) => r.entry_type === 'income').reduce((s: number, r: any) => s + Number(r.amount), 0);
         const expense = rows.filter((r: any) => r.entry_type === 'expense').reduce((s: number, r: any) => s + Number(r.amount), 0);
         const boxData = await fetchBoxData(state.activeGroup);
-        const boxDiff = boxData?.box.opening ? boxDiffInRange(boxData.logs, start, end) : 0;
+        const boxDiff = boxData?.box.opening ? boxDiffInRange(boxData.entries, boxData.logs, start, end) : 0;
         const doc = new jsPDF();
         const y = pdfHeader(doc, 'Social Media Finance Report', `${label}, Income ${income.toFixed(2)}, Expenses ${expense.toFixed(2)}, Net income ${(income - expense + boxDiff).toFixed(2)}${Math.abs(boxDiff) >= 0.005 ? ` (incl. ${boxDiff.toFixed(2)} ${BOX_DIFF_LABEL.toLowerCase()})` : ''}`);
         pdfTable(doc, {
@@ -9890,7 +9892,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
         const file = els.currAttachmentFile.files[0];
         if (!file) { showToast('Choose a file first.'); return; }
         els.currAttachmentUploadBtn.disabled = true;
-        const path = `${state.activeGroup}/curriculum/${dateStr}-${Date.now()}-${file.name}`;
+        const path = `${state.activeGroup}/curriculum/${dateStr}-${Date.now()}-${storageFileName(file.name)}`;
         const { error: upErr } = await db.storage.from('documents').upload(path, file);
         if (upErr) { console.error(upErr); showToast('Could not upload.'); els.currAttachmentUploadBtn.disabled = false; return; }
         const m = currGetOrCreateMeeting(dateStr);
@@ -10160,15 +10162,17 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
         monthKeys.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
       }
 
-      const [attRes, curRes, feeRes, finRes, pendingRes, boxRes] = await Promise.all([
+      const [attRes, curRes, feeRes, finRes, pendingRes, boxRes, boxEntriesRes] = await Promise.all([
         db.from('attendance').select('date, present, member_id').eq('group_key', state.activeGroup).gte('date', day90).order('date', { ascending: true }),
         db.from('curriculum_meetings').select('date, theme, activities').eq('group_key', state.activeGroup).gte('date', todayStr()).order('date', { ascending: true }).limit(1),
         db.from('fee_payments').select('paid, amount').eq('group_key', state.activeGroup).eq('period', period),
         db.from('finance_entries').select('entry_type, amount, entry_date, category, description').eq('group_key', state.activeGroup).gte('entry_date', sixStart).lte('entry_date', monthEnd).order('entry_date', { ascending: false }),
         db.from('join_requests').select('id', { count: 'exact', head: true }).eq('group_key', state.activeGroup).eq('status', 'pending'),
         db.from('cash_box_log').select('*').eq('group_key', state.activeGroup),
+        db.from('finance_entries').select('entry_type, amount, entry_date, created_at').eq('group_key', state.activeGroup),
       ]);
       const boxLogs: BoxLog[] = boxRes.error ? [] : (boxRes.data || []);
+      const boxEntries = boxEntriesRes.data || [];
       const attRows = attRes.data || [];
       const feeRows = feeRes.data || [];
       const finRows = finRes.data || [];
@@ -10207,8 +10211,8 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
         .reduce((s: number, r: any) => s + (r.entry_type === 'income' ? Number(r.amount) : -Number(r.amount)), 0);
       // Includes cash box over / short from counts in that month, same as
       // the Finance tab's Net Income.
-      const netThis = netFor(`${period}-01`, monthEnd) + boxDiffInRange(boxLogs, `${period}-01`, monthEnd);
-      const netPrev = netFor(`${prevPeriod}-01`, prevMonthEnd) + boxDiffInRange(boxLogs, `${prevPeriod}-01`, prevMonthEnd);
+      const netThis = netFor(`${period}-01`, monthEnd) + boxDiffInRange(boxEntries, boxLogs, `${period}-01`, monthEnd);
+      const netPrev = netFor(`${prevPeriod}-01`, prevMonthEnd) + boxDiffInRange(boxEntries, boxLogs, `${prevPeriod}-01`, prevMonthEnd);
 
       // Same finRows, bucketed by month instead of summed, for the
       // Income vs. expenses chart.

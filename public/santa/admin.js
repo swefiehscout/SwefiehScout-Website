@@ -29,7 +29,7 @@
   // Areas are always A to Z, same as the booking form ("1st Circle" … "8th Circle" in number order, "Other" last).
   const sortAreas = () => S.areas.sort((a, b) => a.name_en === "Other" ? 1 : b.name_en === "Other" ? -1 : a.name_en.localeCompare(b.name_en, "en", { numeric: true }));
   const areaById = (id) => S.areas.find((a) => a.id === id);
-  const areaName = (id) => areaById(id)?.name_en || "—";
+  const areaName = (id) => areaById(id)?.name_en || "-";
   // An area's own cars: its car, plus an optional second car that shares it.
   const servesArea = (a, carId) => !!carId && (a.car_id === carId || a.car2_id === carId);
   const areaCars = (id) => { const a = areaById(id); return a ? [a.car_id, a.car2_id].filter((c, i, l) => c && l.indexOf(c) === i) : []; };
@@ -174,6 +174,14 @@
     S.bookings = data;
     softRender();
   }
+  // Re-read bookings right before placing a family, so the capacity checks
+  // see a booking made on the website a moment ago. False if offline.
+  async function freshBookings() {
+    const { data, error } = await sb.from("bookings").select("*").order("created_at");
+    if (error) { toast("Couldn't check the latest bookings. Check your connection."); return false; }
+    S.bookings = data;
+    return true;
+  }
   // Don't redraw under someone who is typing.
   function softRender() {
     const a = document.activeElement;
@@ -198,7 +206,9 @@
 
   // Move a family to a car + time, with undo.
   async function moveTo(b, carId, slot) {
-    if (!okToPlace(b, carId, slot)) return;
+    if (!(await freshBookings())) return;
+    b = S.bookings.find((x) => x.id === b.id) || b;
+    if (!okToPlace(b, carId, slot)) { render(); return; }
     const before = { car_id: b.car_id, slot_time: b.slot_time, status: b.status };
     const patch = { car_id: carId, slot_time: slot };
     if (b.status === "waitlist" || b.status === "cancelled") patch.status = "new";
@@ -770,7 +780,7 @@
   const HIDE_FIELDS = new Set(["id", "created_at", "updated_at", "updated_by", "lang", "ref", "name_ar"]);
   const who = (a) => (a === "Website" ? "Website visitor" : a);
   function fieldValue(k, v) {
-    if (v == null || v === "") return "—";
+    if (v == null || v === "") return "-";
     if (k === "car_id" || k === "car2_id" || k === "collected_by") return carName(v);
     if (k === "area_id") return areaName(v);
     if (k === "status") return STATUS[v] || v;
@@ -937,7 +947,7 @@
   // ===== Setup =====
   function viewSetup() {
     const s = S.settings;
-    const carOpts = (sel) => `<option value="">— none —</option>` + S.cars.map((c) => `<option value="${c.id}" ${c.id === sel ? "selected" : ""}>${esc(c.name)}${c.active ? "" : " (off)"}</option>`).join("");
+    const carOpts = (sel) => `<option value="">None</option>` + S.cars.map((c) => `<option value="${c.id}" ${c.id === sel ? "selected" : ""}>${esc(c.name)}${c.active ? "" : " (off)"}</option>`).join("");
     $("main").innerHTML = intro("Setup", "The night's hours, cars and areas. Changes here never delete bookings.") + `
     <div class="panel"><h3>The night</h3>
       <div class="g2">
@@ -965,7 +975,7 @@
         <td style="width:120px"><input type="time" data-car="${c.id}" data-k="end_time" value="${hhmm(c.end_time)}" title="Leave empty to use the night's hours"></td>
         <td style="width:80px"><input type="number" data-car="${c.id}" data-k="sort" value="${c.sort}"></td>
         <td><input type="checkbox" data-car="${c.id}" data-k="active" ${c.active ? "checked" : ""}></td>
-        <td class="muted">${esc(S.areas.filter((a) => servesArea(a, c.id)).map((a) => a.name_en).join(", ") || "—")}</td></tr>`).join("")}
+        <td class="muted">${esc(S.areas.filter((a) => servesArea(a, c.id)).map((a) => a.name_en).join(", ") || "-")}</td></tr>`).join("")}
       </tbody></table></div>
       <div><button class="btn" id="add-car">+ Add a car</button></div>
     </div>
@@ -1127,7 +1137,7 @@
             S.bookings = S.bookings.filter((x) => x.id !== data.id); render();
           });
         };
-        $("q-save").onclick = () => {
+        $("q-save").onclick = async () => {
           const bad = [];
           const flag = (id, isBad, msg) => { $(id).classList.toggle("invalid", isBad); if (isBad) bad.push(msg); };
           flag("q-name", $("q-name").value.trim().length < 2, "name");
@@ -1138,6 +1148,11 @@
           flag("q-maps", !looksLikeMaps($("q-maps").value.trim()), "Google Maps link");
           flag("q-pay", !$("q-pay").value, "how they'll donate");
           if (bad.length) return toast("Still needed: " + bad.join(", ") + ".");
+          if (saving || !(await freshBookings())) return;
+          // Same rule as the website form: one active booking per phone (last 9 digits).
+          const tail = normPhone($("q-phone").value).replace(/\D/g, "").slice(-9);
+          const same = S.bookings.find((x) => ["new", "confirmed", "waitlist"].includes(x.status) && String(x.phone || "").replace(/\D/g, "").endsWith(tail));
+          if (same && !confirm(`${same.name} already has a booking with this mobile number. Add another one anyway?`)) return;
           const slot = $("q-slot").value, pos = picker.get();
           if (preset.car) return okToPlace({ name: "this family" }, preset.car, slot) && insert(preset.car, slot, "new");
           const pick = pickCar(slot, Number($("q-area").value));
@@ -1328,7 +1343,7 @@
         if (!$("d-history")) return;
         const NAMES = { car_id: "car", slot_time: "time", area_id: "area", preferred_time: "wanted time", payment_method: "donation method", amount: "donation", donation_method: "gave by", collected_by: "collected by", admin_notes: "team notes", gift_message: "message for Santa", address_details: "address" };
         const fmt = (k, v) => {
-          if (v == null || v === "") return "—";
+          if (v == null || v === "") return "-";
           if (k === "car_id" || k === "collected_by") return carName(v);
           if (k === "area_id") return areaName(v);
           if (k === "status") return STATUS[v] || v;

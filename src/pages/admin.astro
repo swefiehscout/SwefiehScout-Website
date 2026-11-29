@@ -860,6 +860,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
     import autoTable from 'jspdf-autotable';
     import { GROUPS, TROOP_GROUPS, NO_ROSTER_GROUP_KEYS, MONTHS, WEEKDAYS, MUSIC_GROUP_KEY, GENERAL_GROUP_KEY, SOCIAL_MEDIA_GROUP_KEY, LEADERS_GROUP_KEY, SC_EVENT_COLORS, scEventColorValue } from '../lib/curriculum/constants';
     import { initRowNumbering, initCollapsibleRows } from '../lib/workspace/row-numbers';
+    import { storageFileName } from '../lib/workspace/storage-key';
     import { enableArabicPdf, pdfSafeArabic, isRtlText, ARABIC_PDF_FONT } from '../lib/workspace/pdf-arabic';
     import { fetchLeaderActivity, activityLocalParts, type LeaderActivityItem } from '../lib/leader-activity';
     import { renderDateGroups, ammanDay, formatStamp, whoWhen } from '../lib/workspace/date-groups';
@@ -1965,13 +1966,14 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
       const day60Str = `${d60.getFullYear()}-${String(d60.getMonth() + 1).padStart(2, '0')}-${String(d60.getDate()).padStart(2, '0')}`;
 
       const troopKeys = TROOP_GROUPS.map((g) => g.key);
-      const [membersRes, attRes, feeRes, finRes, pendingRes, boxRes] = await Promise.all([
+      const [membersRes, attRes, feeRes, finRes, pendingRes, boxRes, boxEntriesRes] = await Promise.all([
         db.from('members').select('id, group_key, active, has_allergies').in('group_key', troopKeys),
         db.from('attendance').select('member_id, group_key, present, date').in('group_key', troopKeys).gte('date', day60Str),
         db.from('fee_payments').select('group_key, paid, amount').in('group_key', troopKeys).eq('period', period),
         db.from('finance_entries').select('group_key, entry_type, amount, entry_date').in('group_key', troopKeys).gte('entry_date', `${prevPeriod}-01`).lte('entry_date', monthEnd),
         db.from('join_requests').select('group_key').eq('status', 'pending'),
         db.from('cash_box_log').select('*').in('group_key', troopKeys),
+        db.from('finance_entries').select('group_key, entry_type, amount, entry_date, created_at').in('group_key', troopKeys),
       ]);
       const boxLogs: BoxLog[] = boxRes.error ? [] : (boxRes.data || []);
 
@@ -2019,8 +2021,9 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
       TROOP_GROUPS.forEach((g) => {
         const b = byGroup.get(g.key)!;
         const gl = boxLogs.filter((l) => l.group_key === g.key);
-        b.netThis += boxDiffInRange(gl, `${period}-01`, monthEnd);
-        b.netPrev += boxDiffInRange(gl, `${prevPeriod}-01`, `${period}-00`);
+        const ge = (boxEntriesRes.data || []).filter((e: any) => e.group_key === g.key);
+        b.netThis += boxDiffInRange(ge, gl, `${period}-01`, monthEnd);
+        b.netPrev += boxDiffInRange(ge, gl, `${prevPeriod}-01`, `${period}-00`);
       });
       renderOverview(byGroup, pendingRes.data || []);
     }
@@ -2196,7 +2199,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
       const groupKeys = FINANCE_GROUPS.map((g) => g.key);
       const checks = checksRes.data || [];
       const monthEndStr = `${period}-31`, prevEndStr = `${prevPeriod}-31`;
-      const diffsFor = (st: string, en: string) => boxDiffAllGroups(logs, groupKeys, st, en) + bankDiffInRange(checks, st, en);
+      const diffsFor = (st: string, en: string) => boxDiffAllGroups(rows, logs, groupKeys, st, en) + bankDiffInRange(checks, st, en);
       const netThis = incomeThis - expenseThis + diffsFor(`${period}-01`, monthEndStr);
       const netPrev = rows.filter((r: any) => String(r.entry_date).startsWith(prevPeriod)).reduce((s2: number, r: any) => s2 + signedAmount(r), 0)
         + diffsFor(`${prevPeriod}-01`, prevEndStr);
@@ -2246,7 +2249,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
           <td data-label="Group">${escapeHtml(g.en)}</td>
           <td data-label="Cash in box"><strong>${fmt(box.balance)}</strong></td>
           <td data-label="Opening balance">${fmt(box.opening.amount)} · ${escapeHtml(box.opening.event_date)}<span class="ws-stamp">by ${escapeHtml(box.opening.created_by_name || '-')}</span></td>
-          <td data-label="Last counted">${box.lastCount ? `${escapeHtml(box.lastCount.event_date)}<span class="ws-stamp">by ${escapeHtml(box.lastCount.created_by_name || '-')}${Math.abs(countCorrection(box.lastCount)) >= 0.005 ? `, ${countCorrection(box.lastCount) < 0 ? 'short' : 'over'} ${fmt(Math.abs(countCorrection(box.lastCount)))}` : ', matched'}</span>` : 'Never'}</td>
+          <td data-label="Last counted">${box.lastCount ? `${escapeHtml(box.lastCount.event_date)}<span class="ws-stamp">by ${escapeHtml(box.lastCount.created_by_name || '-')}${Math.abs(box.countDiffs[box.lastCount.id] ?? 0) >= 0.005 ? `, ${box.countDiffs[box.lastCount.id] < 0 ? 'short' : 'over'} ${fmt(Math.abs(box.countDiffs[box.lastCount.id]))}` : ', matched'}</span>` : 'Never'}</td>
           <td data-label="Moved to bank (since opening)">${fmt(box.toBank)}${box.fromBank ? `<span class="ws-stamp">took ${fmt(box.fromBank)} from the bank</span>` : ''}</td>
         </tr>` : `
         <tr>
@@ -2355,7 +2358,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
     function renderFinancePeriod(rows: any[], boxLogs: BoxLog[] = [], checks: any[] = [], start = '', end = '', allRows: any[] = rows) {
       const income = rows.filter((r) => r.entry_type === 'income').reduce((s, r) => s + Number(r.amount), 0);
       const expense = rows.filter((r) => r.entry_type === 'expense').reduce((s, r) => s + Number(r.amount), 0);
-      const boxDiff = boxDiffAllGroups(boxLogs, FINANCE_GROUPS.map((g) => g.key), start, end);
+      const boxDiff = boxDiffAllGroups(allRows, boxLogs, FINANCE_GROUPS.map((g) => g.key), start, end);
       const bankDiff = bankDiffInRange(checks, start, end);
       const net = income - expense + boxDiff + bankDiff;
       const sg = (v: number) => `${v < 0 ? '−' : v > 0 ? '+' : ''}${fmt(Math.abs(v))}`;
@@ -2372,7 +2375,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
       });
       els.finGroupBody.innerHTML = FINANCE_GROUPS.map((g) => {
         const b = byGroup.get(g.key)!;
-        const bd = boxDiffInRange(boxLogs.filter((l) => l.group_key === g.key), start, end);
+        const bd = boxDiffInRange(allRows.filter((r: any) => r.group_key === g.key), boxLogs.filter((l) => l.group_key === g.key), start, end);
         return `<tr><td data-label="Group">${escapeHtml(g.en)}</td><td data-label="Income">${fmt(b.income)}</td><td data-label="Expenses">${fmt(b.expense)}</td><td data-label="Cash box over / short">${sg(bd)}</td><td data-label="Net income">${fmt(b.income - b.expense + bd)}</td></tr>`;
       }).join('') + `
         <tr><td data-label="Group">${BANK_DIFF_LABEL} <span class="ws-info" title="${escapeHtml(BANK_DIFF_HELP)}">?</span></td><td data-label="Income">-</td><td data-label="Expenses">-</td><td data-label="Cash box over / short">-</td><td data-label="Net income">${sg(bankDiff)}</td></tr>
@@ -2704,7 +2707,8 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
       ]);
       if (logsRes.error) return null;
       const logs = (logsRes.data || []) as BoxLog[];
-      return { logs, box: computeBox(entriesRes.data || [], logs) };
+      const entries = entriesRes.data || [];
+      return { logs, entries, box: computeBox(entries, logs) };
     }
     // One group's cash box on a new page (Music/Social Media finance reports).
     function pdfCashBoxPage(doc: any, data: any, start: string, end: string, label: string) {
@@ -2724,7 +2728,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
         foot: data.box.opening ? [['Cash in the box now', data.box.balance.toFixed(2)]] : undefined,
       });
       y = pdfSectionTitle(doc, pdfNextY(doc, y + 20), `Cash box records, ${label}`, 'Opening balances, box counts, and money moved to or from the bank. None of these are income or expenses.');
-      const rows = boxHistoryRows(data.logs, start, end);
+      const rows = boxHistoryRows(data.logs, start, end, data.box.countDiffs);
       pdfTable(doc, {
         startY: y + 2, theme: 'grid', headStyles: { fillColor: PDF_BRAND }, styles: { fontSize: 8 },
         columnStyles: { 2: { halign: 'right' } },
@@ -2777,7 +2781,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
           ]) : [['No bank balances recorded this period', '', '', '', '', '']],
         });
         y = pdfSectionTitle(doc, pdfNextY(doc, y + 30), `Cash box records, ${label}`, 'Every group: opening balances, box counts, and money moved to or from the bank.');
-        const boxRows = boxHistoryRows(logs, start, end);
+        const boxRows = boxHistoryRows(logs, start, end, Object.assign({}, ...boxes.map((b) => b.box.countDiffs)));
         const sorted = logs.filter((l) => l.event_date >= start && l.event_date <= end)
           .sort((a, b) => (a.event_date === b.event_date ? (a.created_at < b.created_at ? -1 : 1) : a.event_date < b.event_date ? -1 : 1));
         pdfTable(doc, {
@@ -2842,8 +2846,8 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
         // A full Income Statement (categories, not just a group total) for
         // one set of rows, reused for every group's own page, and once
         // more for the whole organization combined.
-        const boxDiffFor = (key: string) => boxDiffInRange(logs.filter((l) => l.group_key === key), start, end);
-        const boxDiffAll = boxDiffAllGroups(logs, FINANCE_GROUPS.map((g) => g.key), start, end);
+        const boxDiffFor = (key: string) => boxDiffInRange(allRows.filter((r: any) => r.group_key === key), logs.filter((l) => l.group_key === key), start, end);
+        const boxDiffAll = boxDiffAllGroups(allRows, logs, FINANCE_GROUPS.map((g) => g.key), start, end);
         const bankDiff = bankDiffInRange(periodChecksRes.data || [], start, end);
         const renderIncomeStatement = (doc: any, title: string, rows: any[], diffs: [string, number][] = []) => {
           doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.setTextColor(...PDF_BRAND);
@@ -3064,7 +3068,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
             ];
           }) : [['', 'No one found', '', '', '', '', '', '', '', '', '', '']],
         });
-        doc.save(pdfFilename('Full-Roster', new Date().toISOString().slice(0, 10)));
+        doc.save(pdfFilename('Full-Roster', todayStr()));
       } catch (err) {
         console.error('roster report failed', err);
         showToast('Could not generate the report, check your connection and try again.');
@@ -3086,7 +3090,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
             s.name, s.contact_person || '-', s.phone, s.email || '-', s.type || '-', SPONSOR_STATUS_LABELS[s.status] || s.status, s.notes || '-',
           ]) : [['No sponsors yet', '', '', '', '', '', '']],
         });
-        doc.save(pdfFilename('Sponsors', new Date().toISOString().slice(0, 10)));
+        doc.save(pdfFilename('Sponsors', todayStr()));
       } catch (err) {
         console.error('sponsors report failed', err);
         showToast('Could not generate the report, check your connection and try again.');
@@ -3107,7 +3111,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
             c.name, c.role || '-', c.organization || '-', c.category || '-', c.phone, c.email || '-', c.notes || '-',
           ]) : [['No contacts yet', '', '', '', '', '', '']],
         });
-        doc.save(pdfFilename('Community-Church-Contacts', new Date().toISOString().slice(0, 10)));
+        doc.save(pdfFilename('Community-Church-Contacts', todayStr()));
       } catch (err) {
         console.error('contacts report failed', err);
         showToast('Could not generate the report, check your connection and try again.');
@@ -3170,7 +3174,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
           head: [['Group', 'Name', 'Category', 'Phone', 'Email', 'Location']],
           body: body.length ? body : [['No vendors found', '', '', '', '', '']],
         });
-        doc.save(pdfFilename('Vendor-Directory', new Date().toISOString().slice(0, 10)));
+        doc.save(pdfFilename('Vendor-Directory', todayStr()));
       } catch (err) {
         console.error('vendor report failed', err);
         showToast('Could not generate the report, check your connection and try again.');
@@ -3407,7 +3411,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
         const income = rows.filter((r: any) => r.entry_type === 'income').reduce((s: number, r: any) => s + Number(r.amount), 0);
         const expense = rows.filter((r: any) => r.entry_type === 'expense').reduce((s: number, r: any) => s + Number(r.amount), 0);
         const boxData = await fetchBoxData(MUSIC_GROUP_KEY);
-        const boxDiff = boxData?.box.opening ? boxDiffInRange(boxData.logs, start, end) : 0;
+        const boxDiff = boxData?.box.opening ? boxDiffInRange(boxData.entries, boxData.logs, start, end) : 0;
         const doc = new jsPDF();
         const y = pdfHeader(doc, 'Music Finance Report', `${label}, Income ${income.toFixed(2)}, Expenses ${expense.toFixed(2)}, Net income ${(income - expense + boxDiff).toFixed(2)}${Math.abs(boxDiff) >= 0.005 ? ` (incl. ${boxDiff.toFixed(2)} ${BOX_DIFF_LABEL.toLowerCase()})` : ''}`);
         pdfTable(doc, {
@@ -3495,7 +3499,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
       const [docsRes, contentRes, finRes, boxRes, credRes] = await Promise.all([
         db.from('documents').select('id', { count: 'exact', head: true }).eq('group_key', SOCIAL_MEDIA_GROUP_KEY),
         db.from('content_items').select('*').eq('group_key', SOCIAL_MEDIA_GROUP_KEY).order('scheduled_date', { ascending: true }),
-        db.from('finance_entries').select('entry_type, amount, entry_date').eq('group_key', SOCIAL_MEDIA_GROUP_KEY),
+        db.from('finance_entries').select('entry_type, amount, entry_date, created_at').eq('group_key', SOCIAL_MEDIA_GROUP_KEY),
         db.from('cash_box_log').select('*').eq('group_key', SOCIAL_MEDIA_GROUP_KEY),
         db.from('credentials').select('service_name, created_at, created_by_name', { count: 'exact' }).eq('group_key', SOCIAL_MEDIA_GROUP_KEY).order('created_at', { ascending: false }),
       ]);
@@ -3504,10 +3508,10 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
       // Net income includes cash box over / short, same as everywhere else.
       const boxLogs: BoxLog[] = boxRes.error ? [] : (boxRes.data || []);
       const netAllTime = fin.reduce((s: number, e: any) => s + (e.entry_type === 'income' ? Number(e.amount) : -Number(e.amount)), 0)
-        + boxDiffInRange(boxLogs, '0000-01-01', '9999-12-31');
+        + boxDiffInRange(fin, boxLogs, '0000-01-01', '9999-12-31');
       const netThisMonth = fin.filter((e: any) => e.entry_date.startsWith(period))
         .reduce((s: number, e: any) => s + (e.entry_type === 'income' ? Number(e.amount) : -Number(e.amount)), 0)
-        + boxDiffInRange(boxLogs, `${period}-01`, `${period}-31`);
+        + boxDiffInRange(fin, boxLogs, `${period}-01`, `${period}-31`);
       const today = todayStr();
       const todo = content.filter((c: any) => c.scheduled_date && c.scheduled_date < today && c.status !== 'posted');
       const upcoming = content.filter((c: any) => c.scheduled_date && c.scheduled_date >= today);
@@ -3682,17 +3686,17 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
       // see loadPrDashboard().)
       const [notesRes, finRes, boxRes] = await Promise.all([
         db.from('meeting_notes').select('id', { count: 'exact', head: true }).eq('group_key', GENERAL_GROUP_KEY),
-        db.from('finance_entries').select('entry_type, amount, entry_date').eq('group_key', GENERAL_GROUP_KEY),
+        db.from('finance_entries').select('entry_type, amount, entry_date, created_at').eq('group_key', GENERAL_GROUP_KEY),
         db.from('cash_box_log').select('*').eq('group_key', GENERAL_GROUP_KEY),
       ]);
       const fin = finRes.data || [];
       // Net income includes cash box over / short, same as everywhere else.
       const boxLogs: BoxLog[] = boxRes.error ? [] : (boxRes.data || []);
       const netAllTime = fin.reduce((s: number, e: any) => s + (e.entry_type === 'income' ? Number(e.amount) : -Number(e.amount)), 0)
-        + boxDiffInRange(boxLogs, '0000-01-01', '9999-12-31');
+        + boxDiffInRange(fin, boxLogs, '0000-01-01', '9999-12-31');
       const netThisMonth = fin.filter((e: any) => e.entry_date.startsWith(period))
         .reduce((s: number, e: any) => s + (e.entry_type === 'income' ? Number(e.amount) : -Number(e.amount)), 0)
-        + boxDiffInRange(boxLogs, `${period}-01`, `${period}-31`);
+        + boxDiffInRange(fin, boxLogs, `${period}-01`, `${period}-31`);
       els.genKpis.innerHTML = `
         <div class="ws-dash-kpi">
           <div class="ws-dash-kpi-head"><span class="ws-dash-kpi-icon">✎</span><span class="ws-dash-kpi-label">Meeting notes</span></div>
@@ -3782,7 +3786,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
         const income = rows.filter((r: any) => r.entry_type === 'income').reduce((s: number, r: any) => s + Number(r.amount), 0);
         const expense = rows.filter((r: any) => r.entry_type === 'expense').reduce((s: number, r: any) => s + Number(r.amount), 0);
         const boxData = await fetchBoxData(SOCIAL_MEDIA_GROUP_KEY);
-        const boxDiff = boxData?.box.opening ? boxDiffInRange(boxData.logs, start, end) : 0;
+        const boxDiff = boxData?.box.opening ? boxDiffInRange(boxData.entries, boxData.logs, start, end) : 0;
         const doc = new jsPDF();
         const y = pdfHeader(doc, 'Social Media Finance Report', `${label}, Income ${income.toFixed(2)}, Expenses ${expense.toFixed(2)}, Net income ${(income - expense + boxDiff).toFixed(2)}${Math.abs(boxDiff) >= 0.005 ? ` (incl. ${boxDiff.toFixed(2)} ${BOX_DIFF_LABEL.toLowerCase()})` : ''}`);
         pdfTable(doc, {
@@ -3809,7 +3813,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
           head: [['Service', 'Username', 'Password', 'URL', 'Notes', 'Added']],
           body: rows.length ? rows.map((c: any) => [c.service_name, c.username || '-', c.password || '-', c.url || '-', c.notes || '-', c.created_at ? new Date(c.created_at).toLocaleDateString(undefined, { timeZone: 'Asia/Amman' }) : '-']) : [['No credentials saved yet', '', '', '', '', '']],
         });
-        doc.save(pdfFilename('Credentials', new Date().toISOString().slice(0, 10)));
+        doc.save(pdfFilename('Credentials', todayStr()));
       } catch (err) {
         console.error('credentials report failed', err);
         showToast('Could not generate the report, check your connection and try again.');
@@ -3966,7 +3970,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
         if (!file) { showToast('Choose a file first.'); return; }
         if (!groupKeys.length) { showToast('Tick at least one group.'); return; }
         els.libUpload.disabled = true;
-        const path = `shared/${Date.now()}-${file.name}`;
+        const path = `shared/${Date.now()}-${storageFileName(file.name)}`;
         const { error: upErr } = await db.storage.from('documents').upload(path, file);
         if (upErr) { console.error(upErr); showToast('Could not upload.'); els.libUpload.disabled = false; return; }
         const title = els.libTitle.value.trim() || file.name;
