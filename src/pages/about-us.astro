@@ -3,9 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { getCollection } from 'astro:content';
 import { aboutUsMarqueePhotos } from '../lib/scenic-photos';
 
-// Render the sub-page card grid for About Us's children, same logic
-// the catch-all uses for parent pages with children, but inlined here
-// since this page is now custom.
+// Sub-page card grid for About Us's children (pages with parent: about-us).
 const allPages = await getCollection('pages');
 const children = allPages
   .filter((p) => p.data.parent === 'about-us')
@@ -13,7 +11,7 @@ const children = allPages
 
 const marqueePhotos = [...aboutUsMarqueePhotos, ...aboutUsMarqueePhotos];
 ---
-<BaseLayout title="About Us" bare wide>
+<BaseLayout title="About Us" wide>
   <section class="hero hero-split" data-animate>
     <figure class="hero-split-photo">
       <img src="/images/photos/band/ISSA0195.jpg" alt="The Greek Orthodox Scouts & Guides, Swefieh" />

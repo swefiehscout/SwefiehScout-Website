@@ -7,11 +7,7 @@ import '../styles/global.css';
 
 interface Props {
   title: string;
-  // Every page renders its own layout (hero, cards, its own
-  // <article class="prose"> where needed). The prop is kept so existing
-  // pages that pass it still type-check; it has no effect.
-  bare?: boolean;
-  // When true, widen the main container, use with bare landing pages.
+  // When true, widen the main container.
   wide?: boolean;
 }
 

@@ -46,11 +46,7 @@ export function loadPortalData(): PortalData {
 }
 
 // Display labels for the keys used in the markdown. If a key is missing
-// from this map, the Lessons tab falls back to the raw key. Only
-// "Lessons" is read anywhere now (the Workspace's Library > Lessons
-// sub-tab), the old per-group Attendance/Monthly Fee Tracker spreadsheet
-// links this used to carry were retired once the real Attendance/Fees
-// tabs shipped.
+// from this map, the Lessons tab falls back to the raw key.
 export const TOOL_LABELS: Record<string, string> = {
   'Orthodox Lessons': 'Orthodox Lessons',
   'Scout Lessons':    'Scout Lessons',

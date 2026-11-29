@@ -112,7 +112,6 @@ Greek Orthodox Scouts &amp; Guides - Swefieh
   // Static page (no Astro page transitions), so set the header up once.
   setupSiteHeader();
 </script>
-<div class="gold-rule" aria-hidden="true"></div>
 
 <div class="wrap page">
   <nav class="crumbs" aria-label="Breadcrumb">
@@ -195,7 +194,7 @@ Greek Orthodox Scouts &amp; Guides - Swefieh
   const { cfg, sb, esc, page } = window.Santa;
   const C = cfg.CONTACT || {};
   const $ = (id) => document.getElementById(id);
-  page("contact");
+  page();
 
   const social = [
     C.instagram && `<a class="pill" href="${esc(C.instagram)}" target="_blank" rel="noopener">Instagram</a>`,

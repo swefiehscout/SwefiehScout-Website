@@ -1,6 +1,5 @@
 ---
-// Leaders Workspace, the shell. Gated by a real Supabase Auth session
-// (not the old shared-password localStorage flag). Troop tabs:
+// Leaders Workspace, the shell. Gated by a Supabase Auth session. Troop tabs:
 // Dashboard, Roster, Archive, Approvals, Attendance, Fees, Curriculum,
 // Finance (Ledger/Cash Box/Activity Log/Categories), Library
 // (Documents/Shared Library/Lessons), Vendors, Reports, Shared Calendar.
@@ -15,8 +14,8 @@ import Icon from '../../components/Icon.astro';
 import { loadPortalData, TOOL_LABELS } from '../../lib/leader-portal';
 import { workspaceMarqueePhotos } from '../../lib/scenic-photos';
 
-// Lessons tab reads the same build-time markdown as the old portal did,
-// shared, troop-wide Drive links, not per-group data.
+// Lessons tab reads build-time markdown: shared, troop-wide Drive links,
+// not per-group data.
 const lessonsData = loadPortalData()['Lessons'] ?? {};
 const LESSON_LINKS = Object.entries(lessonsData).map(([key, v]) => ({
   label: TOOL_LABELS[key] ?? key,
@@ -28,7 +27,7 @@ const LESSON_LINKS = Object.entries(lessonsData).map(([key, v]) => ({
 // handles the rest (any .band-marquee-track on any page gets it free).
 const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos];
 ---
-<BaseLayout title="Leaders Workspace" bare wide>
+<BaseLayout title="Leaders Workspace" wide>
   <div class="ws-shell" data-ws-shell hidden>
 
     <section class="ws-pending" data-ws-pending hidden>
@@ -69,15 +68,10 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
             </div>
           </div>
         </div>
-        <!-- A direct sibling of .ws-header-right, not nested inside it,
-             .ws-group-switch's own flex-basis:100% (below) always forces
-             it onto its own full-width row under Logo/Admin/Account,
-             so however many group pills there are (9 now, more later),
-             the account avatar can never get dragged onto a wrapped line
-             of its own and land at the wrong edge, see the bug this
-             fixed: with enough groups to wrap, the account button used to
-             end up stranded at the row's left edge instead of staying in
-             the top-right corner. -->
+        <!-- A direct sibling of .ws-header-right, not nested inside it:
+             .ws-group-switch's flex-basis:100% forces it onto its own
+             full-width row, so however many group pills wrap, the
+             account button stays in the top-right corner. -->
         <div class="ws-group-switch" data-ws-group-switch></div>
       </header>
 
@@ -119,7 +113,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
       <!-- Shown above every tab's content (not just the header switcher up
            top) so it's never ambiguous which group's data is on screen,
            especially for admins who can be looking at any of the five. -->
-      <div class="ws-group-banner" data-ws-group-banner>
+      <div class="ws-group-banner">
         <span class="ws-group-banner-label">Viewing</span>
         <span class="ws-group-banner-name" data-ws-group-banner-name></span>
       </div>
@@ -239,7 +233,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
             </label>
 
             <div class="ws-form-grid">
-              <div class="ws-optional-block" data-g2-block>
+              <div class="ws-optional-block">
                 <button type="button" class="ws-add-link" data-g2-add>+ Add second emergency contact</button>
                 <div class="ws-optional-fields" data-g2-fields hidden>
                   <div class="ws-form-grid">
@@ -261,7 +255,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
                 </div>
               </div>
 
-              <div class="ws-optional-block" data-allergy-block>
+              <div class="ws-optional-block">
                 <button type="button" class="ws-add-link" data-allergy-add>+ Add allergy info</button>
                 <div class="ws-optional-fields" data-allergy-fields hidden>
                   <label class="ws-field">
@@ -272,7 +266,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
                 </div>
               </div>
 
-              <div class="ws-optional-block" data-email-block>
+              <div class="ws-optional-block">
                 <button type="button" class="ws-add-link" data-email-add>+ Add email</button>
                 <div class="ws-optional-fields" data-email-fields hidden>
                   <label class="ws-field">
@@ -283,7 +277,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
                 </div>
               </div>
 
-              <div class="ws-optional-block" data-nid-block>
+              <div class="ws-optional-block">
                 <button type="button" class="ws-add-link" data-nid-add>+ Add National ID</button>
                 <div class="ws-optional-fields" data-nid-fields hidden>
                   <label class="ws-field">
@@ -308,7 +302,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
 
           <input type="search" class="ws-search" data-roster-search placeholder="Search members…" />
           <div class="ws-table-wrap">
-            <table class="ws-table ws-table--collapsible" data-roster-table>
+            <table class="ws-table ws-table--collapsible">
               <thead>
                 <tr>
                   <th>Member ID</th>
@@ -330,7 +324,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
         </section>
 
         <section class="ws-panel" data-panel="archive" hidden>
-          <p class="ws-soon" data-archive-hint>
+          <p class="ws-soon">
             Archived members are hidden from the active roster (and, for troops, from Attendance and Fees) going
             forward, but every past record tied to them stays exactly as it was, nothing is deleted or recalculated.
             Restore someone here any time to bring them back into the active roster. Troops only: anyone with no
@@ -338,7 +332,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
           </p>
           <input type="search" class="ws-search" data-archive-search placeholder="Search members…" />
           <div class="ws-table-wrap">
-            <table class="ws-table ws-table--collapsible" data-archive-table>
+            <table class="ws-table ws-table--collapsible">
               <thead>
                 <tr>
                   <th>Member ID</th>
@@ -372,7 +366,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
           </p>
           <input type="search" class="ws-search" data-approvals-search placeholder="Search requests…" />
           <div class="ws-table-wrap">
-            <table class="ws-table" data-approvals-table>
+            <table class="ws-table">
               <thead>
                 <tr>
                   <th>Name</th>
@@ -445,7 +439,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
           </div>
           <input type="search" class="ws-search" data-fee-search placeholder="Search members…" />
           <div class="ws-table-wrap">
-            <table class="ws-table ws-table--compact-row" data-fee-table>
+            <table class="ws-table ws-table--compact-row">
               <thead>
                 <tr><th>Member ID</th><th>Name</th><th>Paid</th><th>Amount</th><th>Paid on</th></tr>
               </thead>
@@ -455,7 +449,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
         </section>
 
         <section class="ws-panel" data-panel="curriculum" hidden>
-          <div class="curr-subtabs" data-curr-subtabs>
+          <div class="curr-subtabs">
             <button type="button" class="curr-subtab curr-subtab--active" data-subtab="plan">Plan</button>
             <button type="button" class="curr-subtab" data-subtab="bank">Activity Bank</button>
           </div>
@@ -469,7 +463,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
                   <button type="button" class="curr-nav-btn" data-curr-next aria-label="Next month">›</button>
                 </div>
                 <span class="curr-nav-label" data-curr-nav-label></span>
-                <div class="curr-view-toggle" data-curr-plan-view-toggle>
+                <div class="curr-view-toggle">
                   <button type="button" class="curr-view-btn--active" data-plan-view="calendar">Calendar</button>
                   <button type="button" data-plan-view="list">List</button>
                 </div>
@@ -480,7 +474,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
 
             <div data-curr-plan-view="calendar">
               <p class="ws-att-hint">Click any date to plan that meeting.</p>
-              <div class="curr-view curr-view--month" data-curr-month>
+              <div class="curr-view curr-view--month">
                 <div class="curr-month-grid" data-curr-month-grid></div>
               </div>
             </div>
@@ -757,7 +751,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
             <input type="search" class="ws-search" data-inv-search placeholder="Search items…" />
 
             <div class="ws-table-wrap">
-              <table class="ws-table" data-inv-table>
+              <table class="ws-table">
                 <thead>
                   <tr><th>Name</th><th>Category</th><th>Qty</th><th>Qty as of</th><th>Condition</th><th>Assigned to</th><th>Last Maintenance</th><th>Notes</th><th>Added by</th><th></th></tr>
                 </thead>
@@ -848,7 +842,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
                     <option value="">None / self</option>
                   </select>
                 </label>
-                <div class="ws-optional-block" data-inv-maint-vendor-block>
+                <div class="ws-optional-block">
                   <button type="button" class="ws-add-link" data-inv-maint-vendor-add>+ New vendor</button>
                   <div class="ws-optional-fields" data-inv-maint-vendor-new hidden>
                     <div class="ws-form-grid">
@@ -911,9 +905,8 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
         </section>
 
         <!-- Music's own Dashboard (bookings, income vs. payouts, top band
-             members, what still needs completing). Same render as before,
-             renderEventsDashboard() from loadEvents(); it used to be the
-             Event Calendar tab's first subtab. -->
+             members, what still needs completing), rendered by
+             renderEventsDashboard() from loadEvents(). -->
         <section class="ws-panel" data-panel="musicdashboard" hidden>
             <div class="ws-dash">
               <div class="ws-dash-kpis" data-evt-dash-stats></div>
@@ -941,7 +934,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
                 <h3 class="ws-admin-h3">Needs completion</h3>
                 <p class="ws-att-hint">Past events still waiting on an amount received before they're done.</p>
                 <div class="ws-table-wrap">
-                  <table class="ws-table" data-evt-todo-table>
+                  <table class="ws-table">
                     <thead><tr><th>Date</th><th>Client</th><th>Type</th><th>Location</th><th></th></tr></thead>
                     <tbody data-evt-todo-body></tbody>
                   </table>
@@ -951,7 +944,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
               <div>
                 <h3 class="ws-admin-h3">Upcoming</h3>
                 <div class="ws-table-wrap">
-                  <table class="ws-table" data-evt-upcoming-table>
+                  <table class="ws-table">
                     <thead><tr><th>Date</th><th>Client</th><th>Type</th><th>Location</th><th></th></tr></thead>
                     <tbody data-evt-upcoming-body></tbody>
                   </table>
@@ -1076,7 +1069,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
             <input type="search" class="ws-search" data-vendor-search placeholder="Search vendors…" />
 
             <div class="ws-table-wrap">
-              <table class="ws-table" data-vendor-table>
+              <table class="ws-table">
                 <thead>
                   <tr><th>Name</th><th>Category</th><th>Phone</th><th>Email</th><th>Location</th><th>Notes</th><th>Added by</th><th></th></tr>
                 </thead>
@@ -1088,7 +1081,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
           <div data-subpanel="vendors:shared" hidden>
             <p class="ws-att-hint">Added once by an admin, for one or more groups at once. Manage these from the Admin console's own Vendors tab.</p>
             <div class="ws-table-wrap">
-              <table class="ws-table" data-vendor-shared-table>
+              <table class="ws-table">
                 <thead>
                   <tr><th>Name</th><th>Category</th><th>Phone</th><th>Email</th><th>Location</th><th>Notes</th><th>Added by</th></tr>
                 </thead>
@@ -1156,7 +1149,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
             <input type="search" class="ws-search" data-sponsor-search placeholder="Search sponsors…" />
 
             <div class="ws-table-wrap">
-              <table class="ws-table" data-sponsor-table>
+              <table class="ws-table">
                 <thead>
                   <tr><th>Name</th><th>Contact person</th><th>Phone</th><th>Email</th><th>Type</th><th>Status</th><th>Notes</th><th>Added</th><th>Added by</th><th></th></tr>
                 </thead>
@@ -1211,7 +1204,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
             <input type="search" class="ws-search" data-prc-search placeholder="Search contacts…" />
 
             <div class="ws-table-wrap">
-              <table class="ws-table" data-prc-table>
+              <table class="ws-table">
                 <thead>
                   <tr><th>Name</th><th>Role</th><th>Organization</th><th>Category</th><th>Phone</th><th>Email</th><th>Notes</th><th>Added</th><th>Added by</th><th></th></tr>
                 </thead>
@@ -1244,7 +1237,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
               </div>
             </div>
             <div class="ws-table-wrap">
-              <table class="ws-table" data-prlib-table>
+              <table class="ws-table">
                 <thead>
                   <tr><th>Title</th><th>Category</th><th>Type</th><th>Uploaded</th><th>Uploaded by</th><th></th></tr>
                 </thead>
@@ -1331,7 +1324,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
                   <button type="button" class="curr-nav-btn" data-content-next aria-label="Next month">›</button>
                 </div>
                 <span class="curr-nav-label" data-content-nav-label></span>
-                <div class="curr-view-toggle" data-content-view-toggle>
+                <div class="curr-view-toggle">
                   <button type="button" class="curr-view-btn--active" data-content-view="calendar">Calendar</button>
                   <button type="button" data-content-view="board">Board</button>
                 </div>
@@ -1411,7 +1404,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
           <input type="search" class="ws-search" data-cred-search placeholder="Search logins…" />
 
           <div class="ws-table-wrap">
-            <table class="ws-table" data-cred-table>
+            <table class="ws-table">
               <thead>
                 <tr><th>Service</th><th>Username</th><th>Password</th><th>URL</th><th>Notes</th><th>Added</th><th>Updated by</th><th></th></tr>
               </thead>
@@ -1446,7 +1439,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
               </div>
             </div>
             <div class="ws-table-wrap">
-              <table class="ws-table" data-lib-table>
+              <table class="ws-table">
                 <thead>
                   <tr><th>Title</th><th>Type</th><th>Uploaded</th><th>Uploaded by</th><th></th></tr>
                 </thead>
@@ -1458,7 +1451,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
           <div data-subpanel="library:shared" hidden>
             <p class="ws-att-hint">Uploaded once by an admin, for one or more groups at once. Manage or remove these from the Admin console's own Library.</p>
             <div class="ws-table-wrap">
-              <table class="ws-table" data-lib-shared-table>
+              <table class="ws-table">
                 <thead>
                   <tr><th>Title</th><th>Type</th><th>Uploaded</th><th>Uploaded by</th><th></th></tr>
                 </thead>
@@ -1469,7 +1462,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
 
           <div data-subpanel="library:lessons" hidden>
             <div class="ws-table-wrap">
-              <table class="ws-table" data-lessons-table>
+              <table class="ws-table">
                 <thead><tr><th>Resource</th><th></th></tr></thead>
                 <tbody>
                   {LESSON_LINKS.map((l) => (
@@ -1654,7 +1647,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
                   <span class="ws-dash-card-sub" data-ldash-table-sub>Sorted worst-first</span>
                 </div>
                 <div class="ws-table-wrap">
-                  <table class="ws-table" data-ldash-table>
+                  <table class="ws-table">
                     <thead>
                       <tr><th>Leader ID</th><th>Name</th><th>Role</th><th>Attended</th><th>Rate</th><th>Last attended</th></tr>
                     </thead>
@@ -1674,8 +1667,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
              LEADERS_GROUP_KEY): every approved leader, org-wide, editable
              here, but only their own personal-info fields (see
              leader_profile_fields_schema.sql); role and group access are
-             still only ever changed from Admin → People, same as
-             before. Archive/Restore mirrors a troop's own Roster/Archive
+             still only ever changed from Admin → People. Archive/Restore mirrors a troop's own Roster/Archive
              tabs exactly (see archiveMember()/restoreMember()),
              leaderarchive below is this same table, just the inactive
              half. "Remove access" is a 3rd action a troop member's own
@@ -1728,7 +1720,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
               </label>
             </div>
 
-            <div class="ws-optional-block" data-lm-allergy-block>
+            <div class="ws-optional-block">
               <button type="button" class="ws-add-link" data-lm-allergy-add>+ Add allergy info</button>
               <div class="ws-optional-fields" data-lm-allergy-fields hidden>
                 <label class="ws-field">
@@ -1752,7 +1744,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
 
           <input type="search" class="ws-search" data-lroster-search placeholder="Search leaders…" />
           <div class="ws-table-wrap">
-            <table class="ws-table ws-table--collapsible" data-lroster-table>
+            <table class="ws-table ws-table--collapsible">
               <thead>
                 <tr>
                   <th>Leader ID</th><th>Name</th><th>Role</th><th>Groups</th><th>Phone</th><th>Email</th>
@@ -1769,7 +1761,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
           <p class="ws-att-hint">Archived leaders are hidden from the Dashboard, Leader Profile, Assessment, and Overview going forward, but nothing already on record for them changes and their role/login access isn't touched. Restore them any time to bring them back.</p>
           <input type="search" class="ws-search" data-larchive-search placeholder="Search leaders…" />
           <div class="ws-table-wrap">
-            <table class="ws-table ws-table--collapsible" data-larchive-table>
+            <table class="ws-table ws-table--collapsible">
               <thead>
                 <tr>
                   <th>Leader ID</th><th>Name</th><th>Role</th><th>Groups</th><th>Phone</th><th>Email</th>
@@ -1810,7 +1802,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
               <p class="ws-att-hint">Click any date on the calendar, past or future, to view or edit it. Switch "Meeting" to log a different meeting on the same day.</p>
               <input type="search" class="ws-search" data-latt-search placeholder="Search leaders…" />
               <div class="ws-table-wrap">
-                <table class="ws-table ws-table--compact-row" data-latt-table>
+                <table class="ws-table ws-table--compact-row">
                   <thead>
                     <tr><th>Leader ID</th><th>Name</th><th>Role</th><th>Present</th></tr>
                   </thead>
@@ -1948,7 +1940,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
               </div>
             </form>
             <div class="ws-table-wrap">
-              <table class="ws-table" data-lfunc-table>
+              <table class="ws-table">
                 <thead><tr><th>Name</th><th>Description</th><th></th></tr></thead>
                 <tbody data-lfunc-body></tbody>
               </table>
@@ -2022,7 +2014,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
              own Curriculum tab. ==================== -->
         <section class="ws-panel" data-panel="nextmeetings" hidden>
           <div class="ws-table-wrap">
-            <table class="ws-table" data-nm-table>
+            <table class="ws-table">
               <thead><tr><th>Group</th><th>Date</th><th>Theme</th></tr></thead>
               <tbody data-nm-body></tbody>
             </table>
@@ -2051,7 +2043,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
                   <button type="button" class="curr-nav-btn" data-sc-next aria-label="Next">›</button>
                 </div>
                 <span class="curr-nav-label" data-sc-nav-label></span>
-                <div class="curr-view-toggle" data-sc-view-toggle>
+                <div class="curr-view-toggle">
                   <button type="button" class="curr-view-btn--active" data-sc-view="day">Day</button>
                   <button type="button" data-sc-view="week">Week</button>
                   <button type="button" data-sc-view="month">Month</button>
@@ -2163,7 +2155,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
        for a consistent look, but is otherwise its own component since a
        day can hold several bookings instead of Curriculum's one. -->
   <div class="curr-day-overlay" data-evt-day-overlay hidden>
-    <div class="curr-day-panel" data-evt-day-panel>
+    <div class="curr-day-panel">
       <div class="curr-day-banner">
         <span class="curr-day-banner-text">
           <span class="curr-day-banner-label">Events for</span>
@@ -2290,7 +2282,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
             <button type="button" class="btn-primary" data-evt-cost-add>Add cost</button>
           </div>
           <div class="ws-table-wrap">
-            <table class="ws-table" data-evt-cost-table>
+            <table class="ws-table">
               <thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Amount</th><th>Added by</th><th></th></tr></thead>
               <tbody data-evt-cost-body></tbody>
             </table>
@@ -2300,7 +2292,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
         <div class="curr-day-actions">
           <button type="button" class="ws-edit-btn" data-evt-delete hidden>Delete event</button>
           <button type="button" class="ws-form-cancel" data-evt-form-back>Back to list</button>
-          <button type="submit" class="btn-primary" data-evt-save>Save event</button>
+          <button type="submit" class="btn-primary">Save event</button>
         </div>
       </form>
     </div>
@@ -2310,7 +2302,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
        Calendar's own overlay, with its own accent (curr-day-panel--content
        in global.css) so it doesn't just look like a reskinned booking form. -->
   <div class="curr-day-overlay" data-content-day-overlay hidden>
-    <div class="curr-day-panel curr-day-panel--content" data-content-day-panel>
+    <div class="curr-day-panel curr-day-panel--content">
       <div class="curr-day-banner">
         <span class="curr-day-banner-text">
           <span class="curr-day-banner-label">Content for</span>
@@ -2391,7 +2383,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
         <div class="curr-day-actions">
           <button type="button" class="ws-edit-btn" data-content-delete hidden>Delete</button>
           <button type="button" class="ws-form-cancel" data-content-form-back>Back to list</button>
-          <button type="submit" class="btn-primary" data-content-save>Save content</button>
+          <button type="submit" class="btn-primary">Save content</button>
         </div>
       </form>
     </div>
@@ -2402,7 +2394,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
        button) plus Music's own bookings for that day, shown read-only
        with no actions at all. -->
   <div class="curr-day-overlay" data-sc-day-overlay hidden>
-    <div class="curr-day-panel curr-day-panel--sharedcal" data-sc-day-panel>
+    <div class="curr-day-panel curr-day-panel--sharedcal">
       <div class="curr-day-banner">
         <span class="curr-day-banner-text">
           <span class="curr-day-banner-label">Shared Calendar for</span>
@@ -2465,7 +2457,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
         <div class="curr-day-actions">
           <button type="button" class="ws-edit-btn" data-sc-delete hidden>Delete</button>
           <button type="button" class="ws-form-cancel" data-sc-form-back>Back to list</button>
-          <button type="submit" class="btn-primary" data-sc-save>Save</button>
+          <button type="submit" class="btn-primary">Save</button>
         </div>
       </form>
     </div>
@@ -2506,16 +2498,16 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
       <p class="curr-day-section-label">Ends</p>
       <div class="ws-sc-end-options">
         <label class="ws-sc-end-option">
-          <input type="radio" name="sc-end" value="never" data-sc-repeat-end-type checked />
+          <input type="radio" name="sc-end" value="never" checked />
           <span>Never</span>
         </label>
         <label class="ws-sc-end-option">
-          <input type="radio" name="sc-end" value="on_date" data-sc-repeat-end-type />
+          <input type="radio" name="sc-end" value="on_date" />
           <span>On</span>
           <input type="date" data-sc-repeat-end-date />
         </label>
         <label class="ws-sc-end-option">
-          <input type="radio" name="sc-end" value="after_count" data-sc-repeat-end-type />
+          <input type="radio" name="sc-end" value="after_count" />
           <span>After</span>
           <input type="number" min="1" data-sc-repeat-end-count value="13" />
           <span>occurrences</span>
@@ -2539,15 +2531,15 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
       <p class="curr-day-section-label ws-sc-custom-title" data-sc-scope-title>Recurring event</p>
       <div class="ws-sc-end-options">
         <label class="ws-sc-end-option">
-          <input type="radio" name="sc-scope" value="this" data-sc-scope checked />
+          <input type="radio" name="sc-scope" value="this" checked />
           <span>This event</span>
         </label>
         <label class="ws-sc-end-option">
-          <input type="radio" name="sc-scope" value="following" data-sc-scope />
+          <input type="radio" name="sc-scope" value="following" />
           <span>This and following events</span>
         </label>
         <label class="ws-sc-end-option">
-          <input type="radio" name="sc-scope" value="all" data-sc-scope />
+          <input type="radio" name="sc-scope" value="all" />
           <span>All events</span>
         </label>
       </div>
@@ -2624,7 +2616,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
         return;
       }
       els.devices.innerHTML = sessions.map((d: any) => `
-        <div class="ws-device-row" data-device-id="${d.id}">
+        <div class="ws-device-row">
           <div class="ws-device-info">
             <div class="ws-device-label">${escapeHtml(d.device_label)}</div>
             <div class="ws-device-meta">${formatRelativeTime(d.last_seen_at)}</div>
@@ -3873,13 +3865,13 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
     const DEFAULT_INCOME_CATEGORIES = [
       'Monthly Fees', 'Donations', 'Fundraising', 'Event Tickets', 'Sponsorships', 'Troop Store Sales', 'Other',
     ];
+    // Inventory's own editable category list (Items subtab dropdown +
+    // its own Categories subtab), Music-only, so there's just one
+    // starter list rather than a per-group map like expense/income.
+    const DEFAULT_INVENTORY_CATEGORIES = ['Bagpipes', 'Drums', 'Uniforms', 'Sound Equipment', 'Sheet Music', 'Other'];
     // Music, General and Social Media aren't scouting troops, so the troop-flavored
     // defaults above (Uniforms, Badges & Awards, Monthly Fees, …) don't
     // fit, each gets its own starter list instead.
-    // Inventory's own editable category list (Items subtab dropdown +
-    // its own Categories subtab), Music-only, so there's just one
-    // starter list rather than a per-group map like expense/income above.
-    const DEFAULT_INVENTORY_CATEGORIES = ['Bagpipes', 'Drums', 'Uniforms', 'Sound Equipment', 'Sheet Music', 'Other'];
     const GROUP_DEFAULT_CATEGORIES: Record<string, { expense: string[]; income: string[] }> = {
       [MUSIC_GROUP_KEY]: {
         expense: ['Band Payouts', 'Equipment', 'Transport', 'Repairs', 'Refreshments', 'Miscellaneous'],
@@ -4464,7 +4456,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
     }
     // Same reusable-form pattern as Roster/Inventory's edit, repopulate
     // the add-entry form rather than a separate dialog. Auto-synced rows
-    // (fee_payment_id/maintenance_log_id) are editable here too now; the
+    // (fee_payment_id/maintenance_log_id) are editable here too; the
     // link to the source row (and its id) is left untouched, so the
     // "Auto" badge still shows and the source tab can still resync it.
     function startEditFinEntry(id: string) {
@@ -6827,9 +6819,8 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
     // ---- Leader Profile: pick one leader and see their own KPIs plus a
     // real activity feed of what they've done (see fetchLeaderActivity()
     // in src/lib/leader-activity.ts for exactly what that does and does
-    // not cover). Attendance rate here is genuinely all-time (unlike the
-    // ranged Dashboard above), same all-time convention the original
-    // Leader Dashboard used before the range picker was added.
+    // not cover). Attendance rate here is all-time (unlike the ranged
+    // Dashboard above).
     function populateLeaderSelect(selectEl: any, leaders: any[]) {
       const cur = selectEl.value;
       selectEl.innerHTML = '<option value="">Choose a leader…</option>' + leaders.map((p: any) => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
@@ -6942,7 +6933,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
     }
     async function loadLeaderAssessmentTab() {
       await ensureAllLeadersLoaded();
-      // Settings is a subtab of this same panel now (both loaded
+      // Settings is a subtab of this same panel (both loaded
       // eagerly together, same as Finance's own subtabs), this both
       // refreshes state.leaderFunctions and renders its list.
       await loadLeaderFunctionsSettings();
@@ -7139,9 +7130,8 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
     }
 
     // ---------- Support Leader Overview + Next Meetings: an approved
-    // leader with no group at all (activeGroup null) used to land on
-    // Shared Calendar with nothing else to look at, these 2 tabs give
-    // them a real read-only look at the org instead (Overview's own
+    // leader with no group at all (activeGroup null) gets these 2 tabs
+    // as a read-only look at the org (Overview's own
     // per-group directory doubles as a Leaders Roster, so there's no
     // separate tab for that). No member counts or financials anywhere
     // here, `members` stays behind each group's own
@@ -9573,7 +9563,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
     // days. See currRenderActivityList()'s caller for the date check.
     function currActivityRowHTML(a: any, showDone: boolean) {
       return `
-        <div class="curr-item${a.done ? ' curr-item--done' : ''}" data-activity-id="${a.id}">
+        <div class="curr-item${a.done ? ' curr-item--done' : ''}">
           ${showDone ? `<input type="checkbox" class="curr-item-done" data-done="${a.id}" ${a.done ? 'checked' : ''} title="Mark as actually done" />` : ''}
           <span class="curr-item-text"><span class="curr-item-en">${escapeHtml(a.en)}</span></span>
           <input type="number" min="0" step="5" class="curr-item-duration" placeholder="min"
@@ -10103,10 +10093,9 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
             // so the insert fails with a 23505 unique_violation on
             // members_member_code_key. That's a transient collision, not a
             // real problem, each retry recomputes against whatever's now
-            // committed. A single retry turned out not to be enough during
-            // a burst of several leaders adding at once, hence a few
-            // attempts with a short random backoff so they don't just
-            // re-collide with each other again immediately.
+            // committed. A few attempts with a short random backoff cover
+            // a burst of several leaders adding at once without them
+            // re-colliding immediately.
             let error;
             for (let attempt = 0; attempt < 5; attempt++) {
               error = (await db.from('members').insert({ ...payload, created_by: state.session.user.id })).error;
@@ -10451,20 +10440,16 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
           refreshApprovalsBadge();
           refreshEventsBadge();
           // Locked for the same reason setTab() locks it, see
-          // setNavBusy()'s comment. A group switch started mid-load here
-          // is exactly the case that used to leave the previous group's
-          // data on screen until a manual refresh.
+          // setNavBusy()'s comment.
           setNavBusy(true);
           try {
             // Music/General/Social Media/Leaders only show a cut-down tab set,
             // updateTabVisibility() (called from renderGroupSwitch()) already
             // hid the rest, so a switch that leaves an invalid tab active
             // needs to land somewhere visible instead of just reloading a
-            // now-hidden panel. Landing on the new group's own first visible
-            // tab (rather than a hardcoded 'finance') matters now that
-            // Leaders doesn't have a Finance tab at all, 'finance' would've
-            // silently un-hidden that panel's content regardless of its nav
-            // button being hidden, since setTab() only ever looks at
+            // now-hidden panel. It lands on the new group's own first
+            // visible tab, since not every group has a given tab (Leaders
+            // has no Finance) and setTab() only ever looks at
             // dataset.panel, never isTabHidden().
             if (isTabHidden(state.activeTab)) {
               const firstVisible = els.tabs.querySelector('.ws-tab:not([hidden])');
@@ -10587,7 +10572,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
         el.toggleAttribute('hidden', state.activeGroup !== LEADERS_GROUP_KEY);
       });
       // The Reports tab's own Roster card, hidden in lockstep with the
-      // Roster tab itself (General/Social Media no longer get either).
+      // Roster tab itself (General/Social Media get neither).
       document.querySelectorAll('[data-roster-report]').forEach((el: any) => {
         el.toggleAttribute('hidden', isTabHidden('roster'));
       });
@@ -10614,9 +10599,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
     // before allowing another one, see setNavBusy(). Without that, a
     // second switch fired while the first is still mid-fetch can have its
     // (earlier-issued, slower) response land AFTER the second one's and
-    // overwrite the screen with the wrong tab's/group's data, the fix
-    // for "switching tabs/groups doesn't show the right names and data
-    // until I refresh".
+    // overwrite the screen with the wrong tab's/group's data.
     function loadActiveTabData() {
       const tab = state.activeTab;
       if (tab === 'dashboard') return loadDashboard();
@@ -10648,9 +10631,8 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
 
     // Locks the tab bar + group switcher while a load is in flight, so a
     // second switch can't be started until the first one's data has fully
-    // landed and rendered. That serializes every load, the two in-flight
-    // requests that used to be able to resolve out of order (see
-    // loadActiveTabData()'s comment) can now never overlap.
+    // landed and rendered. That serializes every load, so two in-flight
+    // requests can never resolve out of order (see loadActiveTabData()).
     function setNavBusy(busy: boolean) {
       els.tabs.style.pointerEvents = busy ? 'none' : '';
       els.tabs.style.opacity = busy ? '0.6' : '';
@@ -10912,7 +10894,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
       refreshEventsBadge();
       {
         // A groupless leader has no Dashboard to land on, Overview
-        // (see SUPPORT_LEADER_TABS) is their landing spot instead now.
+        // (see SUPPORT_LEADER_TABS) is their landing spot instead.
         const visible = NON_TROOP_TAB_VISIBILITY[state.activeGroup];
         const landing = !state.activeGroup ? 'supportoverview' : (visible && !visible.includes('dashboard') ? visible[0] : 'dashboard');
         setTab(landing);

@@ -77,22 +77,7 @@ body.nav-locked { overflow: hidden; }
   background: linear-gradient(135deg, var(--surface), var(--cream));
   border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
 }
-@media (min-width: 820px) { .s-hero { grid-template-columns: 5fr 7fr; } }
-.s-hero-art {
-  position: relative; isolation: isolate; overflow: hidden;
-  display: grid; place-content: center; justify-items: center; gap: 22px; padding: 56px 24px;
-  /* red velvet, the main site's maroon, with a fine gold star pattern */
-  background:
-    radial-gradient(circle at 50% 42%, rgba(241, 217, 142, .22) 0, transparent 46%),
-    radial-gradient(circle, rgba(241, 217, 142, .28) 1px, transparent 1.6px) 0 0 / 24px 24px,
-    radial-gradient(circle, rgba(241, 217, 142, .16) 1px, transparent 1.6px) 12px 12px / 24px 24px,
-    radial-gradient(ellipse at 50% 30%, #5c1210 0%, #3f0c09 45%, #1f0604 100%);
-}
-/* thin gold frame inside the panel */
-.s-hero-art::after {
-  content: ""; position: absolute; inset: 14px; z-index: -1; pointer-events: none;
-  border: 1px solid rgba(241, 217, 142, .45); border-radius: 10px;
-}
+@media (min-width: 820px) { .s-hero { grid-template-columns: 1fr 1fr; } }
 .s-hero-body { display: grid; gap: 16px; align-content: center; padding: clamp(28px, 5vw, 56px); }
 .s-hero-body h1 { margin: 0; font: 700 clamp(34px, 4.6vw, 52px)/1.12 var(--font-display); color: var(--brand); }
 .s-hero-body h1 .accent { color: var(--accent); }
@@ -238,11 +223,16 @@ input:focus, select:focus, textarea:focus { border-color: var(--brand); box-shad
   display: grid; justify-items: center; gap: 18px;
   padding: clamp(44px, 7vw, 76px) clamp(20px, 5vw, 64px);
   border-radius: var(--radius-lg); color: #fdf3dc;
+  /* red velvet with gold filigree corners and a fine star pattern */
   background:
-    radial-gradient(circle at 50% 0%, rgba(241, 217, 142, .25) 0, transparent 55%),
-    radial-gradient(circle, rgba(241, 217, 142, .26) 1px, transparent 1.6px) 0 0 / 24px 24px,
-    radial-gradient(circle, rgba(241, 217, 142, .14) 1px, transparent 1.6px) 12px 12px / 24px 24px,
-    radial-gradient(ellipse at 50% 20%, #5c1210 0%, #3f0c09 45%, #1f0604 100%);
+      radial-gradient(circle at 50% 0%, rgba(241, 217, 142, .25) 0, transparent 55%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg transform='' fill='none' stroke='%23e2c477'%3E%3Cpath d='M3 46V14Q3 3 14 3H46' stroke-width='1.4'/%3E%3Cpath d='M11 36V19Q11 11 19 11H36' stroke-width='.8' opacity='.7'/%3E%3Cpath d='M46 3q8 0 10 6' stroke-width='1' opacity='.8'/%3E%3Cpath d='M3 46q0 8 6 10' stroke-width='1' opacity='.8'/%3E%3C/g%3E%3Cg transform='' fill='%23e2c477'%3E%3Cpath d='M22 14l1.5 5 5 1.5-5 1.5-1.5 5-1.5-5-5-1.5 5-1.5z' transform='translate(0 2)'/%3E%3Ccircle cx='50' cy='3' r='1.5'/%3E%3Ccircle cx='3' cy='50' r='1.5'/%3E%3C/g%3E%3C/svg%3E") top 26px left 26px / 72px 72px no-repeat,
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg transform='translate(80 0) scale(-1 1)' fill='none' stroke='%23e2c477'%3E%3Cpath d='M3 46V14Q3 3 14 3H46' stroke-width='1.4'/%3E%3Cpath d='M11 36V19Q11 11 19 11H36' stroke-width='.8' opacity='.7'/%3E%3Cpath d='M46 3q8 0 10 6' stroke-width='1' opacity='.8'/%3E%3Cpath d='M3 46q0 8 6 10' stroke-width='1' opacity='.8'/%3E%3C/g%3E%3Cg transform='translate(80 0) scale(-1 1)' fill='%23e2c477'%3E%3Cpath d='M22 14l1.5 5 5 1.5-5 1.5-1.5 5-1.5-5-5-1.5 5-1.5z' transform='translate(0 2)'/%3E%3Ccircle cx='50' cy='3' r='1.5'/%3E%3Ccircle cx='3' cy='50' r='1.5'/%3E%3C/g%3E%3C/svg%3E") top 26px right 26px / 72px 72px no-repeat,
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg transform='translate(0 80) scale(1 -1)' fill='none' stroke='%23e2c477'%3E%3Cpath d='M3 46V14Q3 3 14 3H46' stroke-width='1.4'/%3E%3Cpath d='M11 36V19Q11 11 19 11H36' stroke-width='.8' opacity='.7'/%3E%3Cpath d='M46 3q8 0 10 6' stroke-width='1' opacity='.8'/%3E%3Cpath d='M3 46q0 8 6 10' stroke-width='1' opacity='.8'/%3E%3C/g%3E%3Cg transform='translate(0 80) scale(1 -1)' fill='%23e2c477'%3E%3Cpath d='M22 14l1.5 5 5 1.5-5 1.5-1.5 5-1.5-5-5-1.5 5-1.5z' transform='translate(0 2)'/%3E%3Ccircle cx='50' cy='3' r='1.5'/%3E%3Ccircle cx='3' cy='50' r='1.5'/%3E%3C/g%3E%3C/svg%3E") bottom 26px left 26px / 72px 72px no-repeat,
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg transform='translate(80 80) scale(-1 -1)' fill='none' stroke='%23e2c477'%3E%3Cpath d='M3 46V14Q3 3 14 3H46' stroke-width='1.4'/%3E%3Cpath d='M11 36V19Q11 11 19 11H36' stroke-width='.8' opacity='.7'/%3E%3Cpath d='M46 3q8 0 10 6' stroke-width='1' opacity='.8'/%3E%3Cpath d='M3 46q0 8 6 10' stroke-width='1' opacity='.8'/%3E%3C/g%3E%3Cg transform='translate(80 80) scale(-1 -1)' fill='%23e2c477'%3E%3Cpath d='M22 14l1.5 5 5 1.5-5 1.5-1.5 5-1.5-5-5-1.5 5-1.5z' transform='translate(0 2)'/%3E%3Ccircle cx='50' cy='3' r='1.5'/%3E%3Ccircle cx='3' cy='50' r='1.5'/%3E%3C/g%3E%3C/svg%3E") bottom 26px right 26px / 72px 72px no-repeat,
+      radial-gradient(circle, rgba(241, 217, 142, .26) 1px, transparent 1.6px) 0 0 / 24px 24px,
+      radial-gradient(circle, rgba(241, 217, 142, .14) 1px, transparent 1.6px) 12px 12px / 24px 24px,
+      radial-gradient(ellipse at 50% 20%, #5c1210 0%, #3f0c09 45%, #1f0604 100%);
   box-shadow: 0 30px 60px -28px rgba(58, 15, 4, .7);
 }
 .s-cta::after {
@@ -407,39 +397,6 @@ input:focus, select:focus, textarea:focus { border-color: var(--brand); box-shad
 @media (max-width: 819px) { .s-hero-body .notice { text-align: left; } }
 .wrap.page:has(> #closed:not([hidden])) > .aside-link { display: none; }
 
-
-/* ---------- Elegant gold details (in place of the light garland) ---------- */
-/* A thin gold rule with four-point stars under the header */
-.gold-rule {
-  height: 24px; margin: 18px -16px -14px; opacity: .9;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='24' viewBox='0 0 120 24'%3E%3Cpath d='M0 12H47M73 12H120' stroke='%23c9a24e' stroke-width='1'/%3E%3Cpath d='M60 3.5l1.9 6.6 6.6 1.9-6.6 1.9-1.9 6.6-1.9-6.6-6.6-1.9 6.6-1.9z' fill='%23c9a24e'/%3E%3Ccircle cx='49.5' cy='12' r='1.3' fill='%23c9a24e'/%3E%3Ccircle cx='70.5' cy='12' r='1.3' fill='%23c9a24e'/%3E%3C/svg%3E") repeat-x center / 120px 24px;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
-          mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
-}
-/* Gold filigree corners inside the red velvet panels */
-.s-hero-art {
-  background:
-      radial-gradient(circle at 50% 42%, rgba(241, 217, 142, .22) 0, transparent 46%),
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg transform='' fill='none' stroke='%23e2c477'%3E%3Cpath d='M3 46V14Q3 3 14 3H46' stroke-width='1.4'/%3E%3Cpath d='M11 36V19Q11 11 19 11H36' stroke-width='.8' opacity='.7'/%3E%3Cpath d='M46 3q8 0 10 6' stroke-width='1' opacity='.8'/%3E%3Cpath d='M3 46q0 8 6 10' stroke-width='1' opacity='.8'/%3E%3C/g%3E%3Cg transform='' fill='%23e2c477'%3E%3Cpath d='M22 14l1.5 5 5 1.5-5 1.5-1.5 5-1.5-5-5-1.5 5-1.5z' transform='translate(0 2)'/%3E%3Ccircle cx='50' cy='3' r='1.5'/%3E%3Ccircle cx='3' cy='50' r='1.5'/%3E%3C/g%3E%3C/svg%3E") top 26px left 26px / 72px 72px no-repeat,
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg transform='translate(80 0) scale(-1 1)' fill='none' stroke='%23e2c477'%3E%3Cpath d='M3 46V14Q3 3 14 3H46' stroke-width='1.4'/%3E%3Cpath d='M11 36V19Q11 11 19 11H36' stroke-width='.8' opacity='.7'/%3E%3Cpath d='M46 3q8 0 10 6' stroke-width='1' opacity='.8'/%3E%3Cpath d='M3 46q0 8 6 10' stroke-width='1' opacity='.8'/%3E%3C/g%3E%3Cg transform='translate(80 0) scale(-1 1)' fill='%23e2c477'%3E%3Cpath d='M22 14l1.5 5 5 1.5-5 1.5-1.5 5-1.5-5-5-1.5 5-1.5z' transform='translate(0 2)'/%3E%3Ccircle cx='50' cy='3' r='1.5'/%3E%3Ccircle cx='3' cy='50' r='1.5'/%3E%3C/g%3E%3C/svg%3E") top 26px right 26px / 72px 72px no-repeat,
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg transform='translate(0 80) scale(1 -1)' fill='none' stroke='%23e2c477'%3E%3Cpath d='M3 46V14Q3 3 14 3H46' stroke-width='1.4'/%3E%3Cpath d='M11 36V19Q11 11 19 11H36' stroke-width='.8' opacity='.7'/%3E%3Cpath d='M46 3q8 0 10 6' stroke-width='1' opacity='.8'/%3E%3Cpath d='M3 46q0 8 6 10' stroke-width='1' opacity='.8'/%3E%3C/g%3E%3Cg transform='translate(0 80) scale(1 -1)' fill='%23e2c477'%3E%3Cpath d='M22 14l1.5 5 5 1.5-5 1.5-1.5 5-1.5-5-5-1.5 5-1.5z' transform='translate(0 2)'/%3E%3Ccircle cx='50' cy='3' r='1.5'/%3E%3Ccircle cx='3' cy='50' r='1.5'/%3E%3C/g%3E%3C/svg%3E") bottom 26px left 26px / 72px 72px no-repeat,
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg transform='translate(80 80) scale(-1 -1)' fill='none' stroke='%23e2c477'%3E%3Cpath d='M3 46V14Q3 3 14 3H46' stroke-width='1.4'/%3E%3Cpath d='M11 36V19Q11 11 19 11H36' stroke-width='.8' opacity='.7'/%3E%3Cpath d='M46 3q8 0 10 6' stroke-width='1' opacity='.8'/%3E%3Cpath d='M3 46q0 8 6 10' stroke-width='1' opacity='.8'/%3E%3C/g%3E%3Cg transform='translate(80 80) scale(-1 -1)' fill='%23e2c477'%3E%3Cpath d='M22 14l1.5 5 5 1.5-5 1.5-1.5 5-1.5-5-5-1.5 5-1.5z' transform='translate(0 2)'/%3E%3Ccircle cx='50' cy='3' r='1.5'/%3E%3Ccircle cx='3' cy='50' r='1.5'/%3E%3C/g%3E%3C/svg%3E") bottom 26px right 26px / 72px 72px no-repeat,
-      radial-gradient(circle, rgba(241, 217, 142, .26) 1px, transparent 1.6px) 0 0 / 24px 24px,
-      radial-gradient(circle, rgba(241, 217, 142, .14) 1px, transparent 1.6px) 12px 12px / 24px 24px,
-      radial-gradient(ellipse at 50% 20%, #5c1210 0%, #3f0c09 45%, #1f0604 100%);
-}
-.s-cta {
-  background:
-      radial-gradient(circle at 50% 0%, rgba(241, 217, 142, .25) 0, transparent 55%),
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg transform='' fill='none' stroke='%23e2c477'%3E%3Cpath d='M3 46V14Q3 3 14 3H46' stroke-width='1.4'/%3E%3Cpath d='M11 36V19Q11 11 19 11H36' stroke-width='.8' opacity='.7'/%3E%3Cpath d='M46 3q8 0 10 6' stroke-width='1' opacity='.8'/%3E%3Cpath d='M3 46q0 8 6 10' stroke-width='1' opacity='.8'/%3E%3C/g%3E%3Cg transform='' fill='%23e2c477'%3E%3Cpath d='M22 14l1.5 5 5 1.5-5 1.5-1.5 5-1.5-5-5-1.5 5-1.5z' transform='translate(0 2)'/%3E%3Ccircle cx='50' cy='3' r='1.5'/%3E%3Ccircle cx='3' cy='50' r='1.5'/%3E%3C/g%3E%3C/svg%3E") top 26px left 26px / 72px 72px no-repeat,
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg transform='translate(80 0) scale(-1 1)' fill='none' stroke='%23e2c477'%3E%3Cpath d='M3 46V14Q3 3 14 3H46' stroke-width='1.4'/%3E%3Cpath d='M11 36V19Q11 11 19 11H36' stroke-width='.8' opacity='.7'/%3E%3Cpath d='M46 3q8 0 10 6' stroke-width='1' opacity='.8'/%3E%3Cpath d='M3 46q0 8 6 10' stroke-width='1' opacity='.8'/%3E%3C/g%3E%3Cg transform='translate(80 0) scale(-1 1)' fill='%23e2c477'%3E%3Cpath d='M22 14l1.5 5 5 1.5-5 1.5-1.5 5-1.5-5-5-1.5 5-1.5z' transform='translate(0 2)'/%3E%3Ccircle cx='50' cy='3' r='1.5'/%3E%3Ccircle cx='3' cy='50' r='1.5'/%3E%3C/g%3E%3C/svg%3E") top 26px right 26px / 72px 72px no-repeat,
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg transform='translate(0 80) scale(1 -1)' fill='none' stroke='%23e2c477'%3E%3Cpath d='M3 46V14Q3 3 14 3H46' stroke-width='1.4'/%3E%3Cpath d='M11 36V19Q11 11 19 11H36' stroke-width='.8' opacity='.7'/%3E%3Cpath d='M46 3q8 0 10 6' stroke-width='1' opacity='.8'/%3E%3Cpath d='M3 46q0 8 6 10' stroke-width='1' opacity='.8'/%3E%3C/g%3E%3Cg transform='translate(0 80) scale(1 -1)' fill='%23e2c477'%3E%3Cpath d='M22 14l1.5 5 5 1.5-5 1.5-1.5 5-1.5-5-5-1.5 5-1.5z' transform='translate(0 2)'/%3E%3Ccircle cx='50' cy='3' r='1.5'/%3E%3Ccircle cx='3' cy='50' r='1.5'/%3E%3C/g%3E%3C/svg%3E") bottom 26px left 26px / 72px 72px no-repeat,
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg transform='translate(80 80) scale(-1 -1)' fill='none' stroke='%23e2c477'%3E%3Cpath d='M3 46V14Q3 3 14 3H46' stroke-width='1.4'/%3E%3Cpath d='M11 36V19Q11 11 19 11H36' stroke-width='.8' opacity='.7'/%3E%3Cpath d='M46 3q8 0 10 6' stroke-width='1' opacity='.8'/%3E%3Cpath d='M3 46q0 8 6 10' stroke-width='1' opacity='.8'/%3E%3C/g%3E%3Cg transform='translate(80 80) scale(-1 -1)' fill='%23e2c477'%3E%3Cpath d='M22 14l1.5 5 5 1.5-5 1.5-1.5 5-1.5-5-5-1.5 5-1.5z' transform='translate(0 2)'/%3E%3Ccircle cx='50' cy='3' r='1.5'/%3E%3Ccircle cx='3' cy='50' r='1.5'/%3E%3C/g%3E%3C/svg%3E") bottom 26px right 26px / 72px 72px no-repeat,
-      radial-gradient(circle, rgba(241, 217, 142, .26) 1px, transparent 1.6px) 0 0 / 24px 24px,
-      radial-gradient(circle, rgba(241, 217, 142, .14) 1px, transparent 1.6px) 12px 12px / 24px 24px,
-      radial-gradient(ellipse at 50% 20%, #5c1210 0%, #3f0c09 45%, #1f0604 100%);
-}
-
 /* ---------- Home: countdown to the first Christmas Eve visit (countdown.js) ---------- */
 .s-count {
   display: grid; justify-items: center; gap: 14px; text-align: center;
@@ -494,101 +451,16 @@ input:focus, select:focus, textarea:focus { border-color: var(--brand); box-shad
   .notice-top .notice-action a { flex: 1 1 auto; }
 }
 
-/* ---------- Home hero: the Christmas Eve illustration, framed like a photo ---------- */
-@media (min-width: 820px) { .s-hero { grid-template-columns: 1.15fr 1fr; } }
-.s-hero-art { padding: clamp(28px, 4vw, 44px) clamp(24px, 3vw, 40px); gap: 18px; }
-.hero-photo { display: block; width: 100%; max-width: 620px; }
-.hero-photo img {
-  display: block; width: 100%; height: auto; aspect-ratio: 1448 / 1086; object-fit: cover;
-  border-radius: 14px;
-  box-shadow: 0 0 0 2px #d9b45f, 0 0 0 7px #fffaf0, 0 0 0 9px #d9b45f, 0 24px 50px -18px rgba(0, 0, 0, .65);
-}
-@media (max-width: 819px) { .s-hero-art { padding: 28px 20px 22px; } }
+/* ---------- Hero: the illustration fills its half of the card, edge to edge (a square on phones) ---------- */
+.s-hero-art { position: relative; isolation: isolate; overflow: hidden; min-height: 0; background: #2a0805; }
+@media (max-width: 819px) { .s-hero-art { aspect-ratio: 1 / 1; } }
+.hero-photo { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: hidden; isolation: isolate; }
+.hero-photo img { display: block; width: 100%; height: 100%; aspect-ratio: auto; object-fit: cover; object-position: 50% 45%; }
 @media (min-width: 820px) {
-  .s-hero { grid-template-columns: 1fr 1fr; }
   .s-hero-body { padding: clamp(28px, 3.4vw, 44px); }
   .s-hero-body .actions { gap: 8px; }
   .s-hero-body .btn-primary, .s-hero-body .btn-secondary { padding: .75rem 1.05rem; font-size: 15.5px; }
   .s-hero-body .btn-team { padding: .75rem .35rem; font-size: 15px; }
-}
-
-/* The illustration fills the whole left panel, edge to edge */
-.s-hero-art { position: relative; padding: 0; min-height: 0; }
-.s-hero-art::after { display: none; }
-.hero-photo { position: absolute; inset: 0; max-width: none; }
-.hero-photo img {
-  width: 100%; height: 100%; aspect-ratio: auto; object-fit: cover; object-position: 50% 45%;
-  border-radius: 0; box-shadow: none;
-}
-@media (max-width: 819px) {
-  .s-hero-art { aspect-ratio: 1448 / 1086; padding: 0; }
-}
-
-/* The illustration in a big gold circle (in place of the logo medallion) */
-.s-hero-art {
-  position: relative; display: grid; place-content: center; justify-items: center; gap: 20px;
-  padding: clamp(28px, 4vh, 44px) 24px; aspect-ratio: auto;
-}
-.s-hero-art::after { display: block; }
-.hero-photo {
-  position: static; inset: auto; width: min(480px, calc(100% - 40px), 62vh); max-width: none; aspect-ratio: 1;
-  border-radius: 50%; overflow: hidden;
-  box-shadow: 0 0 0 3px #d9b45f, 0 0 0 10px #fffaf0, 0 0 0 12px #d9b45f, 0 26px 54px -18px rgba(0, 0, 0, .6);
-}
-.hero-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; border-radius: 0; box-shadow: none; }
-@media (max-width: 819px) {
-  .s-hero-art { aspect-ratio: auto; padding: 32px 20px 24px; }
-  .hero-photo { width: min(82vw, 360px); }
-}
-
-/* Circle, zoomed out: the whole picture across the circle, the space above and below filled
-   with a soft blurred copy of it */
-.hero-photo { position: relative; isolation: isolate; }
-.hero-photo::before {
-  content: ""; position: absolute; inset: -24px; z-index: -1;
-  background: url("hero-illustration.webp") center / cover no-repeat;
-  filter: blur(18px) brightness(.55) saturate(1.1);
-}
-.hero-photo img { object-fit: contain; width: 100%; height: 100%; }
-
-/* Phones: no circle; the full picture edge to edge across the top of the card */
-@media (max-width: 819px) {
-  .s-hero-art { padding: 0 0 16px; gap: 14px; }
-  .s-hero-art::after { display: none; }
-  .hero-photo { width: 100%; aspect-ratio: 1448 / 1086; border-radius: 0; box-shadow: none; }
-  .hero-photo::before { display: none; }
-  .hero-photo img { object-fit: cover; }
-}
-@media (min-width: 820px) {
-  .hero-photo img {
-    /* the picture fills the middle 75% of the circle; fade its top and bottom edges */
-    -webkit-mask-image: linear-gradient(180deg, transparent 12.5%, #000 20%, #000 80%, transparent 87.5%);
-            mask-image: linear-gradient(180deg, transparent 12.5%, #000 20%, #000 80%, transparent 87.5%);
-  }
-}
-@media (max-width: 819px) {
-  .s-hero-art { background: radial-gradient(ellipse at 50% 20%, #5c1210 0%, #3f0c09 45%, #1f0604 100%); }
-}
-
-/* Square illustration made for the circle: fill the circle, no zoomed-out blur */
-.hero-photo::before { display: none; }
-.hero-photo img { object-fit: cover; -webkit-mask-image: none; mask-image: none; }
-@media (min-width: 820px) { .hero-photo img { -webkit-mask-image: none; mask-image: none; } }
-/* Phones: the whole square picture, edge to edge */
-@media (max-width: 819px) { .hero-photo { aspect-ratio: 1 / 1; } }
-
-/* Hero: the picture simply fills the left half of the card, edge to edge
-   (no panel, ring, corners or caption around it) */
-.s-hero-art { position: relative; display: block; padding: 0; gap: 0; background: #2a0805; }
-.s-hero-art::after { display: none; }
-.hero-photo {
-  position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; aspect-ratio: auto;
-  border-radius: 0; box-shadow: none;
-}
-.hero-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 45%; }
-@media (max-width: 819px) {
-  .s-hero-art { aspect-ratio: 1 / 1; padding: 0; }
-  .hero-photo { aspect-ratio: auto; }
 }
 
 /* ---------- Book and Contact: the same hero card as the home page ---------- */
@@ -632,8 +504,7 @@ html { scroll-behavior: smooth; }
   .hero-strip li + li { border-left: 0; border-top: 1px solid var(--border); }
 }
 
-/* No star line under the menu (it ran into the breadcrumb); the breadcrumb gets its own space */
-.gold-rule { display: none; }
+/* The breadcrumb gets its own space under the menu */
 .wrap.page { padding-top: 22px; }
 .crumbs { margin-bottom: -26px; }
 
@@ -731,8 +602,7 @@ body .site-header::before {
 }
 /* ...and the rest of the menu bar stays exactly as on every other page of the site */
 .site-header { text-wrap: wrap; }
-/* The booking app's overflow-x: hidden made the page its own scroller, which unpinned the menu bar
-   on desktop. clip still stops sideways scrolling but keeps the menu bar pinned like everywhere else. */
+/* clip (not hidden) stops sideways scrolling without making the page its own scroller, so the menu bar stays pinned */
 html, body { overflow-x: clip; overflow-y: visible; }
 
 /* Contact form spam trap: off-screen for people, still in the page for bots */

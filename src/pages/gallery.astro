@@ -33,7 +33,7 @@ const albums = [
   },
 ] as const;
 ---
-<BaseLayout title="Gallery" bare wide>
+<BaseLayout title="Gallery" wide>
   <section class="page-hero" data-animate>
     <h1 class="page-h1">
       Gallery
@@ -92,8 +92,7 @@ const albums = [
 </BaseLayout>
 
 <script>
-  // Albums aren't public, the Drive links live only in the source, never
-  // rendered to the page. Clicking a card opens a centered dialog pointing
+  // Albums aren't public: clicking a card opens a centered dialog pointing
   // people to a leader instead of navigating anywhere.
   // Module scripts run once per session under <ClientRouter/>, so the
   // setup runs on every astro:page-load (looking the elements up again)

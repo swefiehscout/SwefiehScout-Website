@@ -15,7 +15,7 @@ import { workspaceMarqueePhotos } from '../lib/scenic-photos';
 
 const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos];
 ---
-<BaseLayout title="Admin" bare wide>
+<BaseLayout title="Admin" wide>
   <div class="ws-shell" data-ws-shell data-admin-root hidden>
 
     <section class="ws-pending" data-ws-denied hidden>
@@ -465,7 +465,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
           </div>
           <input type="search" class="ws-search" data-roster-search placeholder="Search members…" />
           <div class="ws-table-wrap">
-            <table class="ws-table ws-table--collapsible" data-roster-table>
+            <table class="ws-table ws-table--collapsible">
               <thead><tr><th>Member ID</th><th>Name</th><th>Type</th><th>Group</th><th>Phone</th><th>Email</th><th>National ID</th><th>DOB</th><th>Emergency Contact 1</th><th>Emergency Contact 2</th><th>Allergies</th><th>Notes</th><th>Status</th></tr></thead>
               <tbody data-roster-body></tbody>
             </table>
@@ -497,7 +497,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
           </div>
 
           <div class="ws-table-wrap">
-            <table class="ws-table" data-lib-table>
+            <table class="ws-table">
               <thead><tr><th>Title</th><th>Groups</th><th>Type</th><th>Uploaded</th><th>Uploaded by</th><th></th></tr></thead>
               <tbody data-lib-body></tbody>
             </table>
@@ -805,16 +805,16 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
       <p class="curr-day-section-label">Ends</p>
       <div class="ws-sc-end-options">
         <label class="ws-sc-end-option">
-          <input type="radio" name="sc-end" value="never" data-sc-repeat-end-type checked />
+          <input type="radio" name="sc-end" value="never" checked />
           <span>Never</span>
         </label>
         <label class="ws-sc-end-option">
-          <input type="radio" name="sc-end" value="on_date" data-sc-repeat-end-type />
+          <input type="radio" name="sc-end" value="on_date" />
           <span>On</span>
           <input type="date" data-sc-repeat-end-date />
         </label>
         <label class="ws-sc-end-option">
-          <input type="radio" name="sc-end" value="after_count" data-sc-repeat-end-type />
+          <input type="radio" name="sc-end" value="after_count" />
           <span>After</span>
           <input type="number" min="1" data-sc-repeat-end-count value="13" />
           <span>occurrences</span>
@@ -835,11 +835,11 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
       <p class="curr-day-section-label ws-sc-custom-title">Delete recurring event</p>
       <div class="ws-sc-end-options">
         <label class="ws-sc-end-option">
-          <input type="radio" name="sc-delete-scope" value="this" data-sc-delete-scope checked />
+          <input type="radio" name="sc-delete-scope" value="this" checked />
           <span>This event</span>
         </label>
         <label class="ws-sc-end-option">
-          <input type="radio" name="sc-delete-scope" value="all" data-sc-delete-scope />
+          <input type="radio" name="sc-delete-scope" value="all" />
           <span>All events</span>
         </label>
       </div>
@@ -903,7 +903,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
         return;
       }
       els.devices.innerHTML = sessions.map((d: any) => `
-        <div class="ws-device-row" data-device-id="${d.id}">
+        <div class="ws-device-row">
           <div class="ws-device-info">
             <div class="ws-device-label">${escapeHtml(d.device_label)}</div>
             <div class="ws-device-meta">${formatRelativeTime(d.last_seen_at)}</div>
@@ -1067,10 +1067,9 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
     function pdfNextY(doc: any, fallback: number): number {
       return (doc.lastAutoTable && doc.lastAutoTable.finalY) ? doc.lastAutoTable.finalY + 10 : fallback;
     }
-    // English-only, everywhere in the console, same reasoning as the
-    // Leaders Workspace's own bindEnglishOnlyInputs(): Arabic typed into
-    // a free-text field is exactly what was turning into mojibake in
-    // PDF exports, so it's stripped at entry time instead.
+    // English-only, everywhere in the console, same as the Leaders
+    // Workspace's own bindEnglishOnlyInputs(): Arabic typed into a
+    // free-text field would turn into mojibake in PDF exports.
     // data-allow-non-latin opts a field out, currently just Shared
     // Calendar's Title/Description, which never go into a PDF report.
     function bindEnglishOnlyInputs() {
@@ -1103,15 +1102,10 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
         if (t.value.trim()) t.value = titleCase(t.value);
       }, true);
     }
-    // jsPDF's built-in fonts (Helvetica etc.) can only draw Latin-1,
-    // Arabic, emoji, or anything else outside that range comes out as
-    // full mojibake, not just a missing glyph; "smart" typographic
-    // characters iOS/Mac autocorrect loves to substitute (curly quotes,
-    // en/em dashes, ellipsis) do have a real ASCII equivalent worth
-    // keeping, so those get normalized first. Applied to every cell, in
-    // every report, rather than chasing down whichever field trips it,
-    // Arabic content itself is unaffected anywhere else in the app,
-    // this only touches what a PDF cell can actually render.
+    // jsPDF's built-in fonts (Helvetica etc.) can only draw Latin-1;
+    // anything else comes out as mojibake. Smart quotes, dashes and
+    // ellipses are normalized to ASCII first, then the rest is dropped.
+    // Applied to every PDF cell in every report.
     function pdfSafe(s: any): any {
       if (typeof s !== 'string') return s;
       return s
@@ -1594,16 +1588,9 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
       html += '</div>';
       container.innerHTML = html;
       // Center on now (or a reasonable default when today isn't in
-      // view) so opening the timeline never starts scrolled to
-      // midnight, every hour is still one scroll away either way.
-      // The day-header row is sticky and covers the top of the
-      // viewport, so the centering has to leave room for it, otherwise
-      // a dead-center target can land right behind the header instead
-      // of visibly below it. Using getBoundingClientRect() rather than
-      // offsetTop here on purpose: .ws-sc-tl-wrap has no `position` set,
-      // so it isn't hourGridEl's offsetParent, offsetTop would measure
-      // from whatever positioned ancestor is further up the page, not
-      // from the scroll container itself.
+      // view) so the timeline never opens scrolled to midnight, leaving
+      // room for the sticky day-header row. getBoundingClientRect(), not
+      // offsetTop, since .ws-sc-tl-wrap isn't hourGridEl's offsetParent.
       const hourGridEl = container.querySelector('.ws-sc-tl-hourgrid');
       if (hourGridEl) {
         const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
@@ -2000,8 +1987,8 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
         else b.archivedMembers++;
       });
       // Attendance only stores who was ticked present (unticking deletes
-      // the row), so present rows / rows was always 100%. Rate is instead
-      // presences / (meetings held x active members), a meeting being any
+      // the row), so the rate is presences / (meetings held x active
+      // members), a meeting being any
       // date with at least one tick in that troop, same rule as the
       // Attendance report's "present / meetings held".
       const activeIds = new Set((membersRes.data || []).filter((m: any) => m.active).map((m: any) => m.id));
@@ -3260,10 +3247,8 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
       if (musicEventDateTimeHasPassed(ev.event_date, ev.event_time)) return 'pending';
       return 'upcoming';
     }
-    // Same 3 helpers as app.astro's own Event Calendar dashboard, kept
-    // here too so this admin view can be a byte-for-byte match of it,
-    // not just a summary. See that file's comments for the full
-    // reasoning (status derived rather than stored, etc.).
+    // Same 3 helpers as app.astro's own Event Calendar dashboard, so
+    // this admin view matches it exactly (see that file's comments).
     function musicEventPayoutTotals(ev: any) {
       const attendees = ev.attendees || [];
       const carCount = attendees.filter((a: any) => a.took_car).length;
@@ -3693,8 +3678,8 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
       const period = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
       // No team-members KPI: General has no Roster tab in the Leaders
       // Workspace, so that count could only ever be 0. It does have
-      // Meeting Notes. (Public Relations moved to Social Media, see
-      // loadPrDashboard().)
+      // Meeting Notes. (Public Relations is on Social Media's dashboard,
+      // see loadPrDashboard().)
       const [notesRes, finRes, boxRes] = await Promise.all([
         db.from('meeting_notes').select('id', { count: 'exact', head: true }).eq('group_key', GENERAL_GROUP_KEY),
         db.from('finance_entries').select('entry_type, amount, entry_date').eq('group_key', GENERAL_GROUP_KEY),
@@ -3836,7 +3821,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
     // shape (see leaderRosterRows() below) so one table/filter set
     // covers both. Editing still only ever happens from each one's own
     // home (a troop's own Roster tab, or Leaders Roster for people),
-    // this stays read-only, same as before.
+    // this stays read-only.
     async function loadRoster() {
       const [memRes, leaderRes] = await Promise.all([
         // General / Social Media keep no roster, leave out any stray rows.
@@ -4251,9 +4236,8 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
     // ---------- Activity Log (People's own subtab): org-wide, every
     // leader, see fetchLeaderActivity() in src/lib/leader-activity.ts
     // for what's actually covered and how each row's "who" is resolved.
-    // Logins are only visible here because of the admin SELECT policy
-    // added on device_sessions specifically for this, that table's own
-    // schema comment covers the tradeoff.
+    // Logins are visible here through device_sessions' admin SELECT
+    // policy (see device_sessions_schema.sql).
     const ACTIVITY_TYPE_LABELS: Record<string, string> = { attendance: 'Attendance', curriculum: 'Curriculum', finance: 'Finance', fee: 'Fees', roster: 'Roster', login: 'Sign-in', cashbox: 'Cash box', bank: 'Bank' };
     function populateActivityLogLeaderSelect() {
       const cur = els.alogLeader.value;

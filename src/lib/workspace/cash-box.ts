@@ -1,6 +1,6 @@
 // Cash box + bank balance math, shared by the Leaders Workspace's
 // Finance > Cash Box tab and Admin's Finance tab so both always show
-// the same numbers. See supabase/cash_box_schema.sql for the model.
+// the same numbers. See supabase/website/cash_box_schema.sql for the model.
 
 export type BoxLog = {
   id: string;

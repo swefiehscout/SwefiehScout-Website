@@ -118,99 +118,9 @@
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} };
   save();
 
-  // ---- Logic mirrored from schema.sql ----
   const t5 = (v) => (v ? String(v).slice(0, 5) : null);
-  // Minutes into the evening; times before 06:00 count as after midnight.
-  const toMin = (s) => { const [h, m] = s.split(":").map(Number); const v = h * 60 + m; return v < 360 ? v + 1440 : v; };
-  const fromMin = (m) => String(Math.floor(m / 60) % 24).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
-  const S = () => db.settings[0];
-  const ACTIVE = ["new", "confirmed", "done"];
-  function hours() {
-    const s = S(), cars = db.cars.filter((c) => c.active);
-    const a = Math.min(toMin(t5(s.start_time)), ...cars.filter((c) => c.start_time).map((c) => toMin(t5(c.start_time))));
-    const z = Math.max(toMin(t5(s.end_time)), ...cars.filter((c) => c.end_time).map((c) => toMin(t5(c.end_time))));
-    return [a, z];
-  }
-  function slotList() {
-    const [a, z] = hours(), out = [];
-    for (let m = a; m + S().slot_minutes <= z; m += S().slot_minutes) out.push(fromMin(m));
-    return out;
-  }
-  function carFree(car, slot) {
-    const c = db.cars.find((x) => x.id === car);
-    const o = db.slot_overrides.find((x) => x.car_id === car && t5(x.slot_time) === slot);
-    if (!c || !c.active || o?.blocked) return 0;
-    if (toMin(slot) < toMin(t5(c.start_time || S().start_time)) || toMin(slot) + S().slot_minutes > toMin(t5(c.end_time || S().end_time))) return 0;
-    const used = db.bookings.filter((b) => b.car_id === car && t5(b.slot_time) === slot && ACTIVE.includes(b.status)).length;
-    return Math.max(0, (o?.capacity ?? S().default_capacity) - used);
-  }
-  // The website only books an area's own cars (mirrors home_car in schema.sql):
-  // the one with more room at that time, then the one with fewer visits that night.
-  function homeCar(slot, areaId) {
-    const a = db.areas.find((x) => x.id === areaId);
-    if (!a) return null;
-    const night = (id) => db.bookings.filter((b) => b.car_id === id && ACTIVE.includes(b.status)).length;
-    const sort = (id) => db.cars.find((c) => c.id === id)?.sort ?? 0;
-    return [a.car_id, a.car2_id].filter((c) => c && carFree(c, slot) > 0)
-      .sort((x, y) => carFree(y, slot) - carFree(x, slot) || night(x) - night(y) || sort(x) - sort(y) || x - y)[0] ?? null;
-  }
-  const isOpen = () => S().booking_open &&
-    Date.now() < new Date(`${S().event_date}T${t5(S().start_time)}:00+03:00`).getTime() - S().cutoff_hours * 3600e3;
-
-  const RPC = {
-    public_config: () => ({
-      event_date: S().event_date, slot_minutes: S().slot_minutes, start_time: fromMin(hours()[0]), end_time: fromMin(hours()[1]),
-      open: isOpen(), contact_phone: S().contact_phone, cliq_alias: S().cliq_alias, price_note: S().price_note,
-      areas: db.areas.filter((a) => a.active).sort((x, y) => x.sort - y.sort || x.name_en.localeCompare(y.name_en))
-        .map((a) => ({ id: a.id, en: a.name_en, ar: a.name_ar, lat: a.lat, lng: a.lng })),
-    }),
-    public_availability: (p) => slotList().map((s) => ({ slot: s, available: homeCar(s, p.p_area) != null })),
-    public_book: (p) => {
-      if (!isOpen()) return { ok: false, reason: "closed" };
-      if ((p.p_name || "").trim().length < 2) return { ok: false, reason: "name" };
-      const phone = String(p.p_phone || "").replace(/[^0-9+]/g, "");
-      if (!/^(\+?962|0)?7[789]\d{7}$/.test(phone)) return { ok: false, reason: "phone" };
-      if (!db.areas.some((a) => a.id === p.p_area && a.active)) return { ok: false, reason: "area" };
-      if (!["cash", "cliq", "transfer"].includes(p.p_payment)) return { ok: false, reason: "payment" };
-      if (p.p_lat == null || p.p_lng == null || !(p.p_lat > 29 && p.p_lat < 33.5 && p.p_lng > 34.8 && p.p_lng < 39.5)
-        || String(p.p_maps_link || "").trim().length < 8) return { ok: false, reason: "pin" };
-      const len = (v) => String(v || "").length;
-      if (len(p.p_name) > 100 || len(p.p_email) > 200 || len(p.p_maps_link) > 500 || len(p.p_address) > 300 || len(p.p_gift) > 600 || len(p.p_notes) > 600)
-        return { ok: false, reason: "long" };
-      if (!slotList().includes(p.p_slot)) return { ok: false, reason: "slot" };
-      const last9 = phone.replace(/\D/g, "").slice(-9);
-      if (db.bookings.some((b) => b.phone.replace(/\D/g, "").endsWith(last9) && ["new", "confirmed", "waitlist"].includes(b.status)))
-        return { ok: false, reason: "duplicate" };
-      // If the time turned out to be free after all, book it rather than waitlisting them.
-      const car = homeCar(p.p_slot, p.p_area);
-      if (!p.p_waitlist) {
-        if (car == null) {
-          const sug = slotList().filter((s) => homeCar(s, p.p_area) != null)
-            .sort((a, b) => Math.abs(toMin(a) - toMin(p.p_slot)) - Math.abs(toMin(b) - toMin(p.p_slot))).slice(0, 3);
-          return { ok: false, reason: "full", suggestions: sug };
-        }
-      }
-      const ref = "S" + db.seq++;
-      db.bookings.push({
-        id: uuid(), ref, created_at: now(), updated_at: now(), updated_by: "Website", name: p.p_name.trim(), phone, email: p.p_email || "",
-        area_id: p.p_area, lat: p.p_lat, lng: p.p_lng, maps_link: p.p_maps_link || "", address_details: p.p_address || "",
-        gift_message: p.p_gift || "", notes: p.p_notes || "", payment_method: p.p_payment, paid: false, amount: null,
-        preferred_time: p.p_slot + ":00", slot_time: car ? p.p_slot + ":00" : null, car_id: car, status: car ? "new" : "waitlist",
-        admin_notes: "", lang: p.p_lang,
-      });
-      logChange("bookings", "insert", [db.bookings[db.bookings.length - 1]]);
-      save();
-      return { ok: true, ref, waitlist: car == null, slot: p.p_slot };
-    },
-    public_message: (p) => {
-      if ((p.p_name || "").trim().length < 2 || (p.p_message || "").trim().length < 2) return { ok: false, reason: "missing" };
-      db.messages.unshift({ id: uuid(), created_at: now(), name: p.p_name, phone: p.p_phone || "", email: p.p_email || "", message: p.p_message, handled: false });
-      logChange("messages", "insert", [db.messages[0]]);
-      save();
-      return { ok: true };
-    },
-    is_admin: () => true,
-  };
+  // The admin page's only database function (the public ones are never called here).
+  const RPC = { is_admin: () => true };
 
   // ---- Minimal query builder ----
   const PK = { slot_overrides: (r) => r.car_id + "|" + t5(r.slot_time) };
@@ -324,7 +234,7 @@
           signInWithPassword: async ({ email }) => { session = { user: { email } }; try { sessionStorage.setItem("santa-demo-session", email); } catch (e) {} return { error: null }; },
           signOut: async () => { session = null; try { sessionStorage.removeItem("santa-demo-session"); } catch (e) {} return { error: null }; },
         },
-        channel: () => { const c = { on: () => c, subscribe: () => c }; addEventListener("storage", (e) => e.key === KEY && window.dispatchEvent(new Event("santa-demo-change"))); return c; },
+        channel: () => { const c = { on: () => c, subscribe: () => c }; return c; },
       };
     },
     reset() { localStorage.removeItem(KEY); location.reload(); },

@@ -810,15 +810,7 @@ main.wide {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
-/* Same display-vs-[hidden] specificity tie as .ws-report-card elsewhere
-   in this file, .btn-primary's own `display: inline-block` above ties
-   with the browser's built-in `[hidden] { display: none }` UA rule, and
-   author CSS always wins that tie regardless of source order. Without
-   this, `els.scAddBtn.hidden = true` (Shared Calendar's "+ Add to
-   calendar", hidden for a Support Leader, see canEditSharedCal() in
-   leaders/app.astro) and every other `.btn-primary` any script sets
-   `.hidden` on stayed visually visible despite the attribute being set
-   correctly. */
+/* Author `display` beats the UA `[hidden]` rule, so force it (see .ws-report-card[hidden]). */
 .btn-primary[hidden] { display: none !important; }
 
 /* ---------- Hero (home page) ----------
@@ -1452,7 +1444,7 @@ main.wide {
 @media (min-width: 720px) {
   .gallery-grid--3 { grid-template-columns: repeat(3, minmax(0, 240px)); }
 }
-/* 4 albums (current count) */
+/* 4 albums */
 .gallery-grid--4 { grid-template-columns: minmax(0, 280px); }
 @media (min-width: 560px) {
   .gallery-grid--4 { grid-template-columns: repeat(2, minmax(0, 260px)); }
@@ -2759,10 +2751,7 @@ body.gallery-modal-open {
   .sub-page-title-ar { font-size: 0.95rem; }
 }
 
-/* ---------- Leaders portal --------------------------------------------
-   Password-gate page (.gate-form) and the unlocked portal grid. Same
-   visual system as the rest of the site: card surface, brand
-   icons, count-aware no-orphan grids for the per-tool button rows. */
+/* ---------- Leaders portal: sign-in card (.gate-form) ---------- */
 .gate-form {
   max-width: 460px;
   margin: 0 auto;
@@ -2904,10 +2893,7 @@ body.gallery-modal-open {
 }
 .auth-password-toggle:hover { color: var(--color-brand); }
 
-/* The full leaders-portal page (hero, session pill, Lessons/Management
-   directory rows, curriculum CTA) was retired once the real Workspace
-   shipped, this group picker is the one piece still reused, by the
-   public /join form's group-selection step. */
+/* Group picker for the /join form's group-selection step. */
 .portal-picker {
   max-width: 1000px;
   margin: 0 auto 3rem;
@@ -2925,16 +2911,6 @@ body.gallery-modal-open {
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--color-muted);
-}
-.portal-picker-label-ar {
-  display: block;
-  margin-top: 0.25rem;
-  font-family: var(--font-display-arabic);
-  font-size: 1.05rem;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--color-brand);
-  unicode-bidi: plaintext;
 }
 .portal-picker-grid {
   display: grid;
@@ -2966,13 +2942,6 @@ body.gallery-modal-open {
   color: #fff;
   transform: translateY(-2px);
 }
-.portal-picker-ar {
-  font-family: var(--font-display-arabic);
-  font-size: 1.35rem;
-  font-weight: 700;
-  line-height: 1.1;
-  unicode-bidi: plaintext;
-}
 .portal-picker-en {
   font-size: 0.66rem;
   letter-spacing: 0.12em;
@@ -2996,11 +2965,7 @@ body.gallery-modal-open {
    namespace also covers the day popup, activity chips, and calendar
    month grid. */
 
-/* Several of these are toggled via the `hidden` attribute but also carry
-   an unconditional `display` (flex/grid) for when they're shown. Browsers
-   disagree on whether `[hidden]` itself is `!important` (Safari's isn't),
-   so a same-specificity `display` rule can silently win and leave the
-   element visible, force it explicitly instead of relying on that. */
+/* These carry their own `display`, which beats the UA `[hidden]` rule. */
 .curr-view[hidden], .curr-day-overlay[hidden], .curr-day-attachment[hidden], .curr-day-field-row[hidden], .curr-day-field[hidden] {
   display: none !important;
 }
@@ -3015,9 +2980,7 @@ body.gallery-modal-open {
   margin-bottom: 1.5rem;
   background: var(--color-bg);
   border: 1px solid var(--color-border);
-  /* A full pill (999px) only reads right on one line, Admin's now has
-     enough sub-tabs to wrap on narrower screens, where that shape would
-     look broken on a multi-row box. */
+  /* Not a full pill: the row can wrap onto several lines. */
   border-radius: var(--radius-lg);
 }
 .curr-subtab, .ws-subtab {
@@ -3216,15 +3179,8 @@ body.gallery-modal-open {
    Centered modal (not a side drawer), opened by clicking a date. Picking
    from the bank, adding a custom activity, and removing/duration-editing
    existing ones all save instantly; Theme/Notes wait for Save. */
-.curr-day-overlay[hidden] { display: none !important; }
-/* Set on <body> whenever any .curr-day-overlay is open (see
-   bindOverlayScrollLock() in app.astro/admin.astro), every popup in
-   the workspace shares that one class, so this one rule locks the
-   page behind any of them: Curriculum, Event Calendar, Content
-   Calendar, Shared Calendar's day view, Custom recurrence, Delete
-   choice, all of it. Without this the background page scrolls freely
-   while a modal is open and the footer ends up visible mid-scroll,
-   looking like it's floating in front of the popup. */
+/* Set on <body> while any .curr-day-overlay is open (bindOverlayScrollLock()
+   in app.astro/admin.astro), so the page behind every popup stays put. */
 body.ws-scroll-locked { overflow: hidden; }
 .curr-day-overlay {
   position: fixed;
@@ -3379,10 +3335,7 @@ body.ws-scroll-locked { overflow: hidden; }
 
 /* ---- Shared Calendar's Repeat controls (in the day-overlay form) ---- */
 .ws-sc-repeat-every { display: flex; gap: 0.5rem; }
-/* .curr-day-field input/select both set width:100% at equal
-   specificity: !important is the only way this compact spinner wins
-   that fight (it was previously losing and shoving the unit <select>
-   off the row entirely). */
+/* !important beats .curr-day-field's equal-specificity width:100%. */
 .ws-sc-repeat-every input { width: 4rem !important; flex: 0 0 auto; }
 .ws-sc-repeat-every select { flex: 1; width: auto !important; }
 .ws-sc-weekday-toggle { display: flex; gap: 0.35rem; flex-wrap: wrap; }
@@ -3492,8 +3445,7 @@ body.ws-scroll-locked { overflow: hidden; }
   color: var(--color-text);
   resize: vertical;
 }
-/* Same native-<select> box-model quirk as .ws-field select, see its own
-   comment for the full explanation. */
+/* Same custom <select> arrow as .ws-field select. */
 .curr-day-field select {
   -webkit-appearance: none;
   appearance: none;
@@ -3611,8 +3563,7 @@ body.ws-scroll-locked { overflow: hidden; }
 }
 
 /* ---------- Leaders Workspace (shell) -----------------------------------
-   Auth-gated (real Supabase session, not the old password flag): sign-in
-   lives at /leaders, the shell + tabs live at /leaders/app. `ws-` is this
+   Sign-in lives at /leaders, the shell + tabs live at /leaders/app. `ws-` is this
    page's own namespace; the group switcher reuses the curriculum maker's
    `.curr-tab` pill style. English-only UI, Arabic stays available as
    free-text input inside the curriculum tool itself, not as paired chrome
@@ -3670,12 +3621,8 @@ body.ws-scroll-locked { overflow: hidden; }
 .ws-logo-mark { width: 2rem; height: 2rem; object-fit: contain; }
 .ws-logo { font-family: var(--font-display); font-size: 1.2rem; font-weight: 700; color: var(--color-brand); }
 .ws-header-right { position: relative; z-index: 1; display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
-/* A direct flex item of .ws-header itself (not nested in .ws-header-right
-see that markup's own comment), always claiming the full row width
-   so it wraps its own pills on its own line under Logo/Admin/Guide/
-   Account instead of ever competing with them for space on row 1, that
-   competition was what let the account avatar get stranded at the wrong
-   edge once there were enough groups to wrap. */
+/* A direct flex item of .ws-header (not inside .ws-header-right), always
+   on its own full-width row under the logo, links and account. */
 .ws-group-switch { display: flex; gap: 0.4rem; flex-wrap: wrap; flex-basis: 100%; }
 .ws-single-group {
   font-weight: 700;
@@ -3730,8 +3677,7 @@ see that markup's own comment), always claiming the full row width
 }
 .ws-guide-link:hover { background: var(--color-brand); color: #fff; transform: translateY(-1px); box-shadow: var(--shadow-md); }
 .ws-guide-link svg { flex-shrink: 0; }
-/* Same display-vs-[hidden] specificity tie as .ws-report-card below,
-   this link is data-admin-only, so without this it shows to everyone. */
+/* data-admin-only link: force [hidden] (see .ws-report-card[hidden]). */
 .ws-guide-link[hidden] { display: none !important; }
 
 /* ----- Account menu: an avatar button that opens a small dropdown with
@@ -3857,15 +3803,9 @@ see that markup's own comment), always claiming the full row width
 
 /* ----- Tabs: filled pill segmented control, icon + label ----- */
 .ws-tabs {
-  /* A grid with a JS-computed, balanced column count (see balanceTabs()
-     in app.astro), --ws-tab-cols is set so however many rows the tabs
-     need, every row gets as close to an equal COUNT of tabs as possible
-     (e.g. 6 + 5, never 7 + 4), and since inactive tabs have no visible
-     background, an evenly-stretched-but-lopsided flex row read as
-     "uneven gaps" rather than actually looking balanced. --ws-tab-ideal
-     is the width balanceTabs() tests against to find how many tabs fit
-     per row in the first place; it's also what phones override below to
-     get more, narrower tabs per row. */
+  /* balanceTabs() (app.astro/admin.astro) sets --ws-tab-cols so every row
+     holds a near-equal count of tabs (6 + 5, never 7 + 4). --ws-tab-ideal
+     is the tab width it measures against; phones override it below. */
   --ws-tab-ideal: 9rem;
   display: grid;
   grid-template-columns: repeat(var(--ws-tab-cols, 11), minmax(0, 1fr));
@@ -4344,28 +4284,13 @@ see that markup's own comment), always claiming the full row width
 .ws-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem 1.1rem; margin-bottom: 0.9rem; }
 .ws-form-grid--3 { grid-template-columns: repeat(3, 1fr); }
 .ws-form-grid--4 { grid-template-columns: repeat(4, 1fr); }
-/* Tablet gap: the 720px query below collapses this straight to 1
-   column, but nothing covered the space between that and full desktop
-   width. The upper bound here was originally 1024px, which turned out
-   to be wrong, main.wide caps the whole app at 1180px regardless of
-   viewport, and iPad landscape alone runs anywhere from ~1024px
-   (10.9") up past 1180px to ~1366px (12.9" Pro), so 1024px missed
-   most real iPads entirely; a 2-column step tried in between also
-   produced overlapping rows on actual iPad Safari for reasons not
-   pinned down. Widened well past every iPad's landscape width and
-   kept as a full 1-column stack (the layout already proven safe on
-   phones) rather than guess at a second column count. */
+/* Tablets (up to the widest iPad in landscape): one column, as on phones. */
 @media (min-width: 721px) and (max-width: 1440px) {
   .ws-form-grid--3, .ws-form-grid--4 { grid-template-columns: 1fr; }
 }
 .ws-field { display: block; margin-bottom: 0.9rem; font-size: 0.78rem; color: var(--color-muted); font-weight: 600; }
-/* Grid cells stretch to the tallest row by default, but a plain block
-   field doesn't use that extra height, its input just sits wherever
-   the label (1 line here, 2 there, e.g. a bilingual label that wraps)
-   happens to end, so inputs in the same row drift out of alignment
-   with each other. Flex-column + margin-top:auto on the control always
-   pins it to the bottom of the cell, so every input in a row lines up
-   regardless of how tall its own label got. */
+/* Pin each control to the bottom of its grid cell so inputs in a row line
+   up even when one label wraps to two lines. */
 .ws-form-grid .ws-field {
   margin-bottom: 0;
   display: flex;
@@ -4399,32 +4324,19 @@ see that markup's own comment), always claiming the full row width
   color: var(--color-muted);
   cursor: default;
 }
-/* Safari renders a date input's native controls (segments + calendar
-   icon) at their own intrinsic width unless appearance is reset,
-   width:100% above doesn't reliably override that on its own, so the
-   box can end up visibly narrower than every other field in the same
-   grid despite sharing the identical rule. */
+/* Safari sizes native date inputs intrinsically unless appearance is reset. */
 .ws-field input[type="date"] {
   -webkit-appearance: none;
   appearance: none;
-  /* The appearance reset alone wasn't enough, WebKit's native date
-     value (day/month/year segments) can still render past its own
-     declared box on iPad regardless of width/box-sizing, since it's
-     drawn by an internal UA structure that doesn't fully participate
-     in standard box sizing. Hard-clip it so it physically cannot
-     bleed past the box's right edge into whatever sits next to it. */
+  /* Clip: on iPad the native date segments can still spill past the box. */
   max-width: 100%;
   overflow: hidden;
 }
 .ws-field input:focus, .ws-field select:focus, .ws-field textarea:focus {
   outline: none; border-color: var(--color-accent); box-shadow: 0 0 0 3px rgba(20, 56, 34, 0.1);
 }
-/* A <select>'s native chrome (the dropdown arrow's own reserved space)
-   isn't fully controlled by padding alone, left as-is, it can render at
-   a visibly different box height/width than a sibling <input> sharing
-   the identical CSS above, same class of issue as the date-input fix
-   below. Reset appearance and draw our own arrow so every field type in
-   a form, text, number, date, select, is genuinely the same size. */
+/* Reset the native <select> chrome and draw our own arrow so selects are
+   the same size as the inputs beside them. */
 .ws-field select, .ws-field--inline select {
   -webkit-appearance: none;
   appearance: none;
@@ -4464,9 +4376,7 @@ see that markup's own comment), always claiming the full row width
 .ws-remove-link:hover { color: var(--color-brand-light); }
 
 .ws-form-actions { display: flex; align-items: center; gap: 1.25rem; margin-top: 0.5rem; }
-/* Same display-vs-[hidden] specificity tie as .ws-report-card, Admin's
-   Reconcile tab hides/shows its "balances match" button block via a
-   bare `hidden` on this exact class. */
+/* Toggled with `hidden` (see .ws-report-card[hidden]). */
 .ws-form-actions[hidden] { display: none !important; }
 .ws-form-cancel {
   border: 0; background: none; color: var(--color-muted); font: inherit;
@@ -4669,13 +4579,10 @@ see that markup's own comment), always claiming the full row width
   flex-wrap: wrap;
   margin-bottom: 1.25rem;
 }
-/* Same display-vs-[hidden] specificity tie as .ws-report-card, the
-   custom date-range row toggles via a bare `hidden` on this class. */
+/* Toggled with `hidden` (see .ws-report-card[hidden]). */
 .ws-toolbar-row[hidden] { display: none !important; }
-/* Flex items default to a content-based min-width even with an explicit
-   width set, so a long label (e.g. "Default fee this month") was still
-   forcing its box wider than the others, min-width:0 + flex-shrink:0
-   makes every inline field genuinely the same fixed size. */
+/* min-width:0 + flex-shrink:0 keep every inline field the same fixed
+   width, however long its label. */
 .ws-field--inline { margin-bottom: 0; width: 10rem; min-width: 0; flex-shrink: 0; }
 .ws-field--inline span { white-space: normal; }
 .ws-field--inline input, .ws-field--inline select {
@@ -4811,12 +4718,8 @@ see that markup's own comment), always claiming the full row width
   flex-direction: column;
   gap: 0.75rem;
 }
-/* .ws-report-card's own `display: flex` above is equal-specificity with
-   the browser's built-in `[hidden] { display: none }` UA rule, and
-   author CSS always wins that tie regardless of source order, so a
-   hidden report card (Music/Social Media/General/troop-only gating)
-   stayed visually visible despite the `hidden` attribute being set
-   correctly. Same bug class as .curr-day-field-row[hidden] earlier. */
+/* An author `display` rule beats the browser's `[hidden] { display: none }`,
+   so any class that sets display and is toggled with `hidden` needs this. */
 .ws-report-card[hidden] { display: none !important; }
 .ws-report-desc { color: var(--color-muted); font-size: 0.85rem; line-height: 1.5; margin: 0; flex: 1; }
 
@@ -5152,8 +5055,7 @@ see that markup's own comment), always claiming the full row width
 }
 
 /* ---------- Phone polish (≤640px) ----------
-   Tighter spacing, smaller hero, single-column cards, larger tap targets.
-   Aimed at the user's stated priority: mobile-first, beautiful on phones. */
+   Tighter spacing, smaller hero, single-column cards, larger tap targets. */
 @media (max-width: 640px) {
   main { margin: 1.5rem auto 2.5rem; padding: 0 1rem; }
 
@@ -5226,15 +5128,10 @@ see that markup's own comment), always claiming the full row width
    calendar grid drops its minimum column width instead of overflowing,
    the tab bar wraps into even rows instead of scrolling). */
 @media (max-width: 640px) {
-  /* ----- Header: the logo and account avatar share one row; the group
-     switcher gets a full row of its own below (it's a direct sibling of
-     .ws-header-right in the markup already, always flex-basis:100% at
-     every width, see that rule's own comment). Built with real flex
-     flow (not guessed pixel offsets) so it can't overlap:
-     .ws-header-right's own box is dissolved with display:contents,
-     promoting its remaining children (Admin/Guide links, account) to be
-     direct flex items of .ws-header itself alongside the logo, account
-     keeps row 1 via margin-inline-start:auto. ----- */
+  /* ----- Header: logo and account avatar on row 1, the header links
+     (Admin, Santa Team) on row 2, the group switcher on row 3.
+     .ws-header-right uses display:contents so its children become flex
+     items of .ws-header itself. ----- */
   .ws-header {
     padding: 0.85rem 1rem;
     flex-direction: row;
@@ -5245,15 +5142,8 @@ see that markup's own comment), always claiming the full row width
   .ws-logo { font-size: 1.05rem; }
   .ws-logo-mark { width: 1.75rem; height: 1.75rem; }
   .ws-header-right { display: contents; }
-  /* .ws-guide-link and .ws-account share order:1, equal-order flex
-     items keep their document order among themselves, and the link
-     comes first in the markup, so this reads Guide, then the avatar,
-     both pushed to the row's end by the margin-auto on the first of
-     the pair. */
-  /* Only the account avatar stays on the logo's row, Admin/Guide drop
-     down to their own full-width row, styled and sized to match the
-     group-switch pills below them, just in red so they read as
-     actions rather than one more group to pick. */
+  /* The header links match the group-switch pills, in red so they read
+     as actions rather than one more group to pick. */
   .ws-account { order: 1; margin-inline-start: auto; }
   .ws-guide-link {
     order: 2; flex-basis: 100%; width: 100%; justify-content: center;
@@ -5261,7 +5151,7 @@ see that markup's own comment), always claiming the full row width
     border-color: var(--color-brand-light); color: var(--color-brand-light);
   }
   .ws-guide-link:hover { background: var(--color-brand-light); border-color: var(--color-brand-light); }
-  /* Admin, Guide and Santa Team share one even row (two or three across, never one left alone) */
+  /* The header links share one even row */
   .ws-guide-link { flex: 1 1 auto; width: auto; min-width: 0; white-space: nowrap; padding-inline: 0.5rem; gap: 0.3rem; }
   /* the line break that keeps those links on their own row under the logo */
   .ws-header-right::before { content: ''; order: 2; flex-basis: 100%; height: 0; margin-bottom: -0.75rem; }
@@ -5544,8 +5434,7 @@ body.theme-xmas .site-header::before {
   body.theme-xmas { background: #fff !important; }
 }
 
-/* Contact Us without its form (removed 2026-10-17):
-   the info card stands alone, centred. */
+/* Contact Us has no form: the info card stands alone, centred. */
 .contact-layout--solo { max-width: 560px; }
 @media (min-width: 880px) {
   .contact-layout.contact-layout--solo { grid-template-columns: 1fr; }

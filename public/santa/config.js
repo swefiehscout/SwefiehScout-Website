@@ -1,5 +1,5 @@
 // ============================================================
-// Santa Booking settings (see santa-booking/README.md).
+// Santa Booking settings.
 // The publishable key is safe to be public: the database only lets the
 // public call the four website functions (free times, book, settings, message).
 // ============================================================

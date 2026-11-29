@@ -112,7 +112,6 @@ Greek Orthodox Scouts &amp; Guides - Swefieh
   // Static page (no Astro page transitions), so set the header up once.
   setupSiteHeader();
 </script>
-<div class="gold-rule" aria-hidden="true"></div>
 
 <div class="wrap page">
   <nav class="crumbs" aria-label="Breadcrumb">
@@ -210,7 +209,7 @@ Greek Orthodox Scouts &amp; Guides - Swefieh
 <script>
 (function () {
   const { clock, page, publicConfig } = window.Santa;
-  page("index");
+  page();
   publicConfig().then(({ data }) => {
     if (!data) return;
     const d = new Date(data.event_date + "T12:00:00");

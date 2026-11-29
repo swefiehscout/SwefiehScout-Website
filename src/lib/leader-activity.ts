@@ -5,9 +5,8 @@
 // lockstep: the Leaders Workspace's own Leader Profile tab (one leader,
 // no admin override needed, a leader always has access to their own
 // rows) and Admin's People > Activity Log subtab (every leader,
-// org-wide, admin-only, see device_sessions_schema.sql's own comment
-// on the admin SELECT policy that had to be added for logins to show up
-// here).
+// org-wide, admin-only; logins rely on device_sessions' admin SELECT
+// policy, see supabase/website/device_sessions_schema.sql).
 //
 // Deliberately not exhaustive, it covers the core, cross-group actions
 // that exist uniformly for every troop leader (attendance, curriculum,
@@ -200,10 +199,8 @@ export function activityLocalParts(value: string): { day: string; time: string }
 
 // `date` above is a real timestamp (updated_at/created_at, stored in
 // UTC) for every type; only a legacy row missing one falls back to a
-// plain 'YYYY-MM-DD' (no time-of-day exists to show). Both callers display it through here so
-// it always reads in Amman local time instead of the raw UTC clock
-// value the string carries, that was the actual bug: the old callers
-// just sliced the ISO string as text, showing UTC hours unconverted.
+// plain 'YYYY-MM-DD' (no time-of-day exists to show). Both callers display
+// it through here so it always reads in Amman local time, not UTC.
 export function formatActivityWhen(value: string): string {
   if (!value) return '';
   if (!value.includes('T')) return value; // plain date column, nothing to convert

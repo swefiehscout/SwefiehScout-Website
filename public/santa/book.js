@@ -260,7 +260,7 @@
 
   // ---------- Start ----------
   async function start() {
-    page("book");
+    page();
     const { data, error } = await window.Santa.publicConfig();
     if (error || !data) {
       console.error(error);

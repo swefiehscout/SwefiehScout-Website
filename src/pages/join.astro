@@ -17,7 +17,7 @@ const AGE_RANGES: Partial<Record<GroupKey, string>> = {
   'Jawalah': '18+',
 };
 ---
-<BaseLayout title="Join a Group" bare>
+<BaseLayout title="Join a Group">
   <section class="page-hero" data-animate>
     <h1 class="page-h1">Join a Group</h1>
     <p class="page-tag">
@@ -218,9 +218,7 @@ const AGE_RANGES: Partial<Record<GroupKey, string>> = {
       e.hidden = false;
     }
 
-    // English-only, this form dropped its Arabic labels already; this
-    // keeps what people actually type in step with that too, instead of
-    // just the labels around it.
+    // English-only form: strip non-ASCII characters from what people type.
     function bindEnglishOnlyInputs() {
       document.addEventListener('input', (e: any) => {
         const t = e.target;

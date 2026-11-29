@@ -26,8 +26,6 @@ export async function getSession() {
 // keep a leader signed in for weeks on a shared/left-open device, this
 // forces a real sign-out and back-to-login screen after a fixed window
 // since they last authenticated, independent of that refresh token.
-// Same idea as the old shared-password gate's PORTAL_TTL_HOURS, just
-// per-account now instead of per-password.
 const SESSION_TTL_HOURS = 3;
 const SESSION_STARTED_KEY = 'ws_session_started';
 
@@ -85,13 +83,9 @@ export async function signUp(name: string, email: string, password: string) {
   return result;
 }
 
-// Signs out THIS device only. Used to default to Supabase's own
-// scope:'global' (signs out every device silently) before device
-// sessions existed to make that distinction meaningful, now that a
-// leader can see and manage their other devices individually, the plain
-// "Sign out" button should only ever mean "sign me out of here", same as
-// tapping it during a session-expiry or pending/denied redirect
-// shouldn't quietly log them out of their phone too.
+// Signs out THIS device only: the plain "Sign out" button (and the
+// session-expiry or pending/denied redirects) should never quietly log a
+// leader out of their other devices too.
 export async function signOut() {
   if (!supabase) return;
   clearSessionStart();
@@ -109,7 +103,7 @@ export async function signOutEverywhere() {
 }
 
 // ------------------------------------------------------------------
-// Device sessions, see supabase/device_sessions_schema.sql for why this
+// Device sessions, see supabase/website/device_sessions_schema.sql for why this
 // exists instead of just using Supabase's own session list (there isn't
 // one exposed to the client). One row per device/browser this account
 // has signed into; this device's own row id lives in localStorage so it
@@ -184,17 +178,10 @@ export async function registerDeviceSession(): Promise<void> {
   if (!error && data) setDeviceSessionId(data.id);
 }
 
-// Explicitly scoped to the caller's own user_id, not just left to RLS,
-// device_sessions' SELECT policy also grants admins read access to
-// EVERY row (device_sessions_select_admin, for Admin's own People >
-// Activity Log subtab, see that table's schema file), so without this
-// filter an admin calling this would get back every leader's device
-// sessions mixed into what's supposed to be "my own devices" here in
-// the Account menu, sign-out policy is still correctly own-row-only,
-// so those foreign rows would just silently fail to revoke on top of
-// showing up in the first place. Never rely on RLS alone to scope a
-// "give me my own stuff" query when the table might also grant broader
-// read access for an unrelated reason elsewhere.
+// Explicitly scoped to the caller's own user_id, not just left to RLS:
+// device_sessions' SELECT policy also lets admins read EVERY row (for
+// Admin's People > Activity Log subtab), so without this filter an admin
+// would see every leader's devices in their own Account menu.
 export async function listMyDeviceSessions(): Promise<DeviceSession[]> {
   if (!supabase) return [];
   const { data: userData } = await supabase.auth.getUser();
@@ -224,11 +211,9 @@ export async function signOutDevice(sessionId: string): Promise<void> {
   const { data: userData } = await supabase.auth.getUser();
   const user = userData?.user;
   if (!user) return;
-  // .eq('user_id', ...) here too, belt-and-suspenders alongside the
-  // update-own RLS policy, same reasoning as listMyDeviceSessions()
-  // above. Logged (not just silently ignored) since a blocked update
-  // here means 0 rows changed and no error, the same failure mode
-  // that made this look broken in the first place.
+  // .eq('user_id', ...) here too, alongside the update-own RLS policy,
+  // same reasoning as listMyDeviceSessions() above. Errors are logged
+  // since a blocked update means 0 rows changed and no error.
   const { error } = await supabase.from('device_sessions').update({ revoked_at: new Date().toISOString() }).eq('id', sessionId).eq('user_id', user.id);
   if (error) console.error('signOutDevice failed', error);
   if (isThisDevice) await signOut();

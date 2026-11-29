@@ -1,5 +1,5 @@
 // Shared group/calendar config for the Leaders Workspace, Admin, the
-// /join form and the Curriculum Maker (groups, months, weekdays, the
+// /join form and the Curriculum tab (groups, months, weekdays, the
 // activity bank, Shared Calendar colors). Kept free of any Node-only
 // imports (no `node:fs`, unlike leader-portal.ts) because this module is
 // imported by client-side script as well as the Astro frontmatter.
@@ -53,7 +53,7 @@ export const TROOP_GROUPS = GROUPS.filter((g) => !NON_TROOP_GROUP_KEYS.includes(
 // Everything the public /join form can offer, the 5 troops only.
 // General and Social Media have no roster, Leaders is admin-assigned,
 // and Music's band is picked from existing troop members (the Roster
-// tab's "Copy selected into Music" checkboxes) or added by hand,
+// tab's copy-members picker) or added by hand,
 // nobody signs up for it directly.
 export const JOINABLE_GROUPS = TROOP_GROUPS;
 
@@ -114,9 +114,7 @@ export const MONTHS: { en: string; ar: string }[] = [
 // text its month/timeline chips already use (see .ws-sc-month-chip /
 // .ws-sc-tl-event in global.css). Stored on the row as `key`, not the
 // raw color, so the actual shades can be retuned later without
-// touching existing data; `brand` (no key saved) is the pre-existing
-// look, kept as the default so events made before this feature don't
-// visually change.
+// touching existing data; `brand` (no key saved) is the default.
 export const SC_EVENT_COLORS: { key: string; label: string; value: string }[] = [
   { key: 'brand',  label: 'Default', value: 'var(--color-brand)' },
   { key: 'green',  label: 'Green',   value: '#15803d' },

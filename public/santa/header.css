@@ -2,7 +2,6 @@
    pages show the exact same header. If the header's styles change in global.css, copy the
    changed header rules here by hand. */
 :root {
-  --color-bg: #f9f7f1;
   --color-surface: #ffffff;
   --color-text: #1a1a1a;
   --color-muted: #5b5048;
@@ -11,15 +10,11 @@
   --color-brand-light: #7A1914;
   --color-accent: #143822;
   --color-border: #e6dfd2;
-  
-  --color-card-bg-1: #ffffff;
-  --color-card-bg-2: #faf3e8;
 
   --font-sans: 'Inter', 'Markazi Text', 'Segoe UI',
                'Helvetica Neue', Arial, 'Tahoma', sans-serif;
   --font-arabic: 'Markazi Text', 'Inter', 'Segoe UI', 'Tahoma', sans-serif;
   --font-display: 'Playfair Display', 'Inter', Georgia, serif;
-  --font-display-arabic: 'Markazi Text', 'Inter', sans-serif;
 
   --radius: 6px;
   --radius-lg: 14px;
@@ -437,4 +432,14 @@ body.nav-locked { overflow: hidden; }
     color: var(--color-brand);
     background: rgba(87, 22, 7, 0.08);
   }
+}
+
+/* Animations used above (same as the main site's global.css). */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes drawerItemIn {
+  from { opacity: 0; transform: translateX(24px); }
+  to   { opacity: 1; transform: translateX(0); }
 }
