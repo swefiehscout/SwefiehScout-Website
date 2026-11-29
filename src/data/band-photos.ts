@@ -1,7 +1,4 @@
-// Single source of truth for the band photos. Used by the Our Band
-// marquee and mixed into the scenic photo strips (home, About Us, Join Us,
-// Leaders Workspace) via src/lib/scenic-photos.ts. Add or remove paths
-// here and every surface updates.
+// The band photos, shown on the Our Band page. Add or remove paths here.
 export const bandPhotos = [
   '/images/photos/band/ISSA0037.jpg',
   '/images/photos/band/ISSA0180.jpg',

@@ -12,7 +12,6 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Icon from '../../components/Icon.astro';
 import { loadPortalData, TOOL_LABELS } from '../../lib/leader-portal';
-import { workspaceMarqueePhotos } from '../../lib/scenic-photos';
 
 // Lessons tab reads build-time markdown: shared, troop-wide Drive links,
 // not per-group data.
@@ -22,10 +21,6 @@ const LESSON_LINKS = Object.entries(lessonsData).map(([key, v]) => ({
   url: v.url,
 }));
 
-// Doubled the same way the home page's marquee does, for a seamless
-// scrolling loop, the shared shuffle-on-load script in BaseLayout
-// handles the rest (any .band-marquee-track on any page gets it free).
-const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos];
 ---
 <BaseLayout title="Leaders Workspace" wide>
   <div class="ws-shell" data-ws-shell hidden>
@@ -129,18 +124,6 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
               </div>
             </div>
 
-            <div class="band-marquee ws-dash-marquee" aria-label="Troop photos">
-              <div class="band-marquee-track" style={`--n: ${workspaceMarqueePhotos.length}`}>
-                {dashMarqueePhotos.map((src, i) => (
-                  <div class="band-marquee-slide">
-                    <img src={i < 4 ? src : undefined} data-src={i < 4 ? undefined : src} alt="" loading="lazy" aria-hidden={i >= workspaceMarqueePhotos.length} />
-                  </div>
-                ))}
-              </div>
-              <div class="band-marquee-fade band-marquee-fade--start" aria-hidden="true"></div>
-              <div class="band-marquee-fade band-marquee-fade--end" aria-hidden="true"></div>
-            </div>
-
             <div class="ws-dash-kpis" data-dash-kpis></div>
 
             <div class="ws-dash-grid">
@@ -190,7 +173,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
           <div class="ws-member-form" data-copy-member-block hidden>
             <div class="ws-member-form-bar" aria-hidden="true"></div>
             <p class="ws-member-form-title">Add from another group's roster</p>
-            <p class="ws-att-hint">Many people here are already registered in one of the 5 troops, check off as many as you need instead of retyping their info, one at a time. Each still becomes its own entry here (no attendance/fee history carries over). Already-copied members drop off this list.</p>
+            <p class="ws-att-hint">Tick people who are already in a troop to add them to the band without retyping. Their attendance and fees stay with their troop.</p>
             <input type="search" class="ws-search" data-copy-member-search placeholder="Search members…" />
             <div class="ws-pick-list" data-copy-member-list></div>
             <div class="ws-form-actions">
@@ -324,12 +307,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
         </section>
 
         <section class="ws-panel" data-panel="archive" hidden>
-          <p class="ws-soon">
-            Archived members are hidden from the active roster (and, for troops, from Attendance and Fees) going
-            forward, but every past record tied to them stays exactly as it was, nothing is deleted or recalculated.
-            Restore someone here any time to bring them back into the active roster. Troops only: anyone with no
-            recorded attendance for 3+ months gets archived automatically (marked "Auto-archived" below).
-          </p>
+          <p class="ws-soon">Archived members are hidden from the roster, attendance and fees, but their past records stay. Restore anyone at any time.</p>
           <input type="search" class="ws-search" data-archive-search placeholder="Search members…" />
           <div class="ws-table-wrap">
             <table class="ws-table ws-table--collapsible">
@@ -354,16 +332,8 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
         </section>
 
         <section class="ws-panel" data-panel="approvals" hidden>
-          <p class="ws-soon">
-            Anyone can submit a request on the <strong>Join Us</strong> page without an account. Approving one adds them
-            straight to this group's active roster; rejecting just declines it, nothing is created either way
-            until you act. Picked the wrong group by mistake (age, mostly)? Transfer sends the request to
-            another group's queue instead, nothing is added until that group approves it.
-          </p>
-          <p class="ws-soon" data-music-only hidden>
-            Music is no longer on the Join form, these are older requests still waiting. Approve or reject them to
-            clear this tab; it disappears once none are left. New band members are added from the Roster tab.
-          </p>
+          <p class="ws-soon">Sign-ups from the <strong>Join Us</strong> page. Approve to add them to the roster, reject to decline, or transfer them to the right group.</p>
+          <p class="ws-soon" data-music-only hidden>Older band requests from before Music left the Join form. Approve or reject them. New band members are added from the Roster tab.</p>
           <input type="search" class="ws-search" data-approvals-search placeholder="Search requests…" />
           <div class="ws-table-wrap">
             <table class="ws-table">
@@ -407,7 +377,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
                 <button type="button" class="ws-att-day-nav" data-att-day-next aria-label="Next day">›</button>
                 <span class="ws-inline-summary" data-att-summary></span>
               </div>
-              <p class="ws-att-hint">Click any date on the calendar, past or future, to view or edit it.</p>
+              <p class="ws-att-hint">Pick a date on the calendar, then tick who came.</p>
               <input type="search" class="ws-search" data-att-search placeholder="Search members…" />
               <div class="ws-table-wrap">
                 <table class="ws-table ws-table--compact-row" data-att-table>
@@ -473,14 +443,14 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
             </div>
 
             <div data-curr-plan-view="calendar">
-              <p class="ws-att-hint">Click any date to plan that meeting.</p>
+              <p class="ws-att-hint">Pick a date to plan that meeting.</p>
               <div class="curr-view curr-view--month">
                 <div class="curr-month-grid" data-curr-month-grid></div>
               </div>
             </div>
 
             <div data-curr-plan-view="list" hidden>
-              <p class="ws-att-hint">Every meeting planned in this month, the same thing Export PDF downloads, right here on the page.</p>
+              <p class="ws-att-hint">Every meeting planned this month.</p>
               <div class="ws-table-wrap">
                 <table class="ws-table">
                   <thead>
@@ -504,10 +474,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
                 <button type="submit" class="btn-primary">Add to bank</button>
               </div>
             </form>
-            <p class="ws-soon">
-              These show up as draggable chips for everyone leading this group in the Plan tab. Removing one here
-              doesn't change any meeting that already used it.
-            </p>
+            <p class="ws-soon">Activities everyone in this group can drag into a meeting plan.</p>
             <div class="curr-bank-list" data-curr-bank-list></div>
           </div>
         </section>
@@ -521,6 +488,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
           </div>
 
           <div data-subpanel="finance:ledger">
+            <p class="ws-att-hint">Every income and expense for this group. Add one each time money comes in or goes out.</p>
             <form class="ws-member-form" data-fin-form>
               <div class="ws-member-form-bar" aria-hidden="true"></div>
               <p class="ws-member-form-title" data-fin-form-title>Add an entry</p>
@@ -561,6 +529,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
               </div>
             </form>
 
+            <h3 class="ws-admin-h3">Totals</h3>
             <div class="ws-toolbar-row">
               <label class="ws-field ws-field--inline">
                 <span>Month</span>
@@ -579,30 +548,25 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
 
             <div class="ws-statement" data-fin-statement></div>
 
-            <h3 class="ws-admin-h3">Transactions</h3>
-            <p class="ws-att-hint">Every month, newest first. The Month and Year above only change the net income totals and Income Statement.</p>
+            <h3 class="ws-admin-h3">All entries</h3>
+            <p class="ws-att-hint">Every entry by month, newest first.</p>
             <div class="ws-dgroups" data-fin-body></div>
           </div>
 
           <!-- Cash Box: the real cash this group holds. See
                src/lib/workspace/cash-box.ts / supabase/schema.sql. -->
           <div data-subpanel="finance:box" hidden>
-            <p class="ws-att-hint">
-              This is your group's <strong>cash box</strong>, the real cash you hold. Every income and expense you add on the
-              Ledger tab updates it automatically. Every now and then, count the cash and press <strong>Count the box</strong>
-              so the number here matches what's really in it. Money you put in the bank (or take out of it) isn't income or
-              an expense, record it with <strong>Move money</strong>.
-            </p>
+            <p class="ws-att-hint">The real cash your group holds. Ledger entries update it on their own. Count it now and then, and record any money you move to or from the bank.</p>
             <p class="ws-empty" data-box-unavailable hidden>Could not load the cash box. Check your connection and try again.</p>
 
             <div data-box-main hidden>
-              <div class="ws-stat-row ws-stat-row--3" data-box-stats></div>
-              <div class="ws-statement" data-box-breakdown></div>
               <div class="ws-box-actions">
                 <button type="button" class="btn-primary" data-box-open="count">Count the box</button>
-                <button type="button" class="btn-primary" data-box-open="move">Move money to / from the bank</button>
-                <button type="button" class="ws-edit-btn" data-box-open="opening">Change opening balance</button>
+                <button type="button" class="btn-primary" data-box-open="move">Move money to or from the bank</button>
+                <button type="button" class="ws-edit-btn" data-box-open="opening">Change starting amount</button>
               </div>
+              <div class="ws-stat-row ws-stat-row--3" data-box-stats></div>
+              <div class="ws-statement" data-box-breakdown></div>
             </div>
 
             <form class="ws-member-form" data-box-form="opening" hidden>
@@ -657,20 +621,17 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
             </form>
 
             <h3 class="ws-admin-h3">Box history</h3>
-            <p class="ws-att-hint">Everything that happened to the box besides normal income and expenses, with who did it and when.</p>
+            <p class="ws-att-hint">Counts, bank moves and opening balances, with who did each one.</p>
             <div class="ws-dgroups" data-box-history></div>
           </div>
 
           <div data-subpanel="finance:activity" hidden>
-            <p class="ws-att-hint">Every change to this group's money, recorded automatically: entries and cash box records added, edited, or deleted, with who did it and exactly when. Nothing here can be changed or removed.</p>
+            <p class="ws-att-hint">Every change to this group's money, saved on its own. Nothing here can be edited.</p>
             <div class="ws-dgroups" data-fin-audit></div>
           </div>
 
           <div data-subpanel="finance:categories" hidden>
-            <p class="ws-soon" data-fees-tab-hint>
-              The default monthly fee lives on the Fees tab now (it can change month to month), these lists are
-              for things that apply to every month, shared by everyone leading this group.
-            </p>
+            <p class="ws-soon" data-fees-tab-hint>The categories this group picks from when adding an entry. The monthly fee is set on the Fees tab.</p>
             <div class="ws-form-grid">
               <div class="ws-member-form">
                 <div class="ws-member-form-bar" aria-hidden="true"></div>
@@ -764,7 +725,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
             <form class="ws-member-form" data-inv-adj-form>
               <div class="ws-member-form-bar" aria-hidden="true"></div>
               <p class="ws-member-form-title">Log a quantity change</p>
-              <p class="ws-att-hint">Use this instead of editing an item's quantity directly whenever it's worth remembering when and why it changed: lost, damaged, restocked, a recount, whatever it was.</p>
+              <p class="ws-att-hint">Record when and why an item's quantity changed: lost, damaged, restocked or recounted.</p>
               <div class="ws-form-grid ws-form-grid--4">
                 <label class="ws-field">
                   <span>Item *</span>
@@ -877,7 +838,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
                 <button type="button" class="ws-form-cancel" data-inv-maint-cancel hidden>Cancel edit</button>
               </div>
             </form>
-            <p class="ws-soon">A cost logged here posts automatically to the Finance tab as a Repairs expense. Delete the log entry to remove it there too.</p>
+            <p class="ws-soon">Repair costs logged here are added to Finance as a Repairs expense on their own.</p>
 
             <div class="ws-toolbar-row">
               <label class="ws-field ws-field--inline">
@@ -932,7 +893,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
 
               <div>
                 <h3 class="ws-admin-h3">Needs completion</h3>
-                <p class="ws-att-hint">Past events still waiting on an amount received before they're done.</p>
+                <p class="ws-att-hint">Past events still waiting for the amount received.</p>
                 <div class="ws-table-wrap">
                   <table class="ws-table">
                     <thead><tr><th>Date</th><th>Client</th><th>Type</th><th>Location</th><th></th></tr></thead>
@@ -971,7 +932,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
                 <button type="button" class="btn-primary" data-evt-add-btn>+ Add event</button>
               </div>
             </div>
-            <p class="ws-att-hint">Click any date to see or add its bookings.</p>
+            <p class="ws-att-hint">Pick a date to see or add its bookings.</p>
             <div class="curr-view curr-view--month">
               <div class="curr-month-grid" data-evt-month-grid></div>
             </div>
@@ -1020,7 +981,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
           </div>
 
           <div data-subpanel="vendors:own">
-            <p class="ws-att-hint">Anyone this group buys from or hires: repair shops, suppliers, transport, venues.</p>
+            <p class="ws-att-hint">Shops, suppliers, transport and venues this group uses.</p>
             <form class="ws-member-form" data-vendor-form>
               <div class="ws-member-form-bar" aria-hidden="true"></div>
               <p class="ws-member-form-title" data-vendor-form-title>Add a vendor</p>
@@ -1079,7 +1040,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
           </div>
 
           <div data-subpanel="vendors:shared" hidden>
-            <p class="ws-att-hint">Added once by an admin, for one or more groups at once. Manage these from the Admin console's own Vendors tab.</p>
+            <p class="ws-att-hint">Vendors an admin shared with this group. They're managed from Admin.</p>
             <div class="ws-table-wrap">
               <table class="ws-table">
                 <thead>
@@ -1100,7 +1061,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
           </div>
 
           <div data-subpanel="pr:sponsors">
-            <p class="ws-att-hint">Current, past, and prospective sponsors. Pure contact tracking, nothing here posts to Finance.</p>
+            <p class="ws-att-hint">Current, past and possible sponsors. Contact details only; nothing here goes into Finance.</p>
             <form class="ws-member-form" data-sponsor-form>
               <div class="ws-member-form-bar" aria-hidden="true"></div>
               <p class="ws-member-form-title" data-sponsor-form-title>Add a sponsor</p>
@@ -1159,7 +1120,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
           </div>
 
           <div data-subpanel="pr:contacts" hidden>
-            <p class="ws-att-hint">Clergy, other organizations, schools, media, and government contacts, not tied to any one troop's own roster.</p>
+            <p class="ws-att-hint">Clergy, schools, media, government and other contacts.</p>
             <form class="ws-member-form" data-prc-form>
               <div class="ws-member-form-bar" aria-hidden="true"></div>
               <p class="ws-member-form-title" data-prc-form-title>Add a contact</p>
@@ -1214,7 +1175,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
           </div>
 
           <div data-subpanel="pr:library" hidden>
-            <p class="ws-att-hint">Press releases, media kits/photos, sponsorship agreements, promotional materials. General's own file library.</p>
+            <p class="ws-att-hint">Press releases, media kits, sponsorship agreements and promotional files.</p>
             <div class="ws-member-form ws-library-upload">
               <div class="ws-member-form-bar" aria-hidden="true"></div>
               <p class="ws-member-form-title">Upload a document</p>
@@ -1280,7 +1241,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
         </section>
 
         <section class="ws-panel" data-panel="meetingnotes" hidden>
-          <p class="ws-att-hint">A record of what the board actually discussed and decided at each meeting, separate from Shared Calendar, which is just for scheduling one.</p>
+          <p class="ws-att-hint">What the board discussed and decided at each meeting.</p>
           <form class="ws-member-form" data-mn-form>
             <div class="ws-member-form-bar" aria-hidden="true"></div>
             <p class="ws-member-form-title" data-mn-form-title>Add meeting notes</p>
@@ -1333,7 +1294,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
             </div>
 
             <div data-content-view-pane="calendar">
-              <p class="ws-att-hint">Click any date to see or add that day's content.</p>
+              <p class="ws-att-hint">Pick a date to see or add that day's posts.</p>
               <div class="curr-view curr-view--month">
                 <div class="curr-month-grid" data-content-month-grid></div>
               </div>
@@ -1369,7 +1330,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
         </section>
 
         <section class="ws-panel" data-panel="credentials" hidden>
-          <p class="ws-att-hint">Login info for the org's own social media accounts. Visible in plain text to anyone with access to this group. Passwords are masked by default, click Reveal to view one.</p>
+          <p class="ws-att-hint">Logins for the group's social media accounts. Passwords stay hidden until you press Reveal.</p>
           <form class="ws-member-form" data-cred-form>
             <div class="ws-member-form-bar" aria-hidden="true"></div>
             <p class="ws-member-form-title" data-cred-form-title>Add a login</p>
@@ -1449,7 +1410,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
           </div>
 
           <div data-subpanel="library:shared" hidden>
-            <p class="ws-att-hint">Uploaded once by an admin, for one or more groups at once. Manage or remove these from the Admin console's own Library.</p>
+            <p class="ws-att-hint">Files an admin shared with this group. They're managed from Admin.</p>
             <div class="ws-table-wrap">
               <table class="ws-table">
                 <thead>
@@ -1482,7 +1443,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
         </section>
 
         <section class="ws-panel" data-panel="reports" hidden>
-          <p class="ws-att-hint">Need a span of several months instead of just one? Choose "Custom range…" at the bottom of the Month list below.</p>
+          <p class="ws-att-hint">Pick a month (or Custom range at the bottom of the list), then download the report you need.</p>
           <div class="ws-toolbar-row">
             <label class="ws-field ws-field--inline">
               <span>Month</span>
@@ -1676,7 +1637,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
              /admin's People tab already does, just reachable here too.
              ==================== -->
         <section class="ws-panel" data-panel="leaderroster" hidden>
-          <p class="ws-att-hint">Every approved leader across every group. Edit fixes up what signup didn't collect (a last name, phone, DOB, …). Role and group access are still only ever changed from <a href="/admin">Admin → People</a>.</p>
+          <p class="ws-att-hint">Every approved leader. Use Edit to fill in missing details. Roles and group access are changed in <a href="/admin">Admin, People</a>.</p>
 
           <form class="ws-member-form" data-lm-form hidden>
             <div class="ws-member-form-bar" aria-hidden="true"></div>
@@ -1758,7 +1719,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
         </section>
 
         <section class="ws-panel" data-panel="leaderarchive" hidden>
-          <p class="ws-att-hint">Archived leaders are hidden from the Dashboard, Leader Profile, Assessment, and Overview going forward, but nothing already on record for them changes and their role/login access isn't touched. Restore them any time to bring them back.</p>
+          <p class="ws-att-hint">Archived leaders are hidden from the dashboard, profiles and ratings, but their records and login stay. Restore anyone at any time.</p>
           <input type="search" class="ws-search" data-larchive-search placeholder="Search leaders…" />
           <div class="ws-table-wrap">
             <table class="ws-table ws-table--collapsible">
@@ -1799,7 +1760,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
                 <span>Meeting</span>
                 <select data-latt-type></select>
               </label>
-              <p class="ws-att-hint">Click any date on the calendar, past or future, to view or edit it. Switch "Meeting" to log a different meeting on the same day.</p>
+              <p class="ws-att-hint">Pick a date and the meeting, then tick who came.</p>
               <input type="search" class="ws-search" data-latt-search placeholder="Search leaders…" />
               <div class="ws-table-wrap">
                 <table class="ws-table ws-table--compact-row">
@@ -1922,7 +1883,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
                supabase/schema.sql on the
                function_name snapshot. ---- -->
           <div data-subpanel="leaderassessment:settings" hidden>
-            <p class="ws-att-hint">The functions leaders get assessed against, in the Rate subtab. Add, rename, or retire them here. Existing ratings on a retired function stay on record.</p>
+            <p class="ws-att-hint">The functions leaders are rated on. Retiring one keeps its past ratings.</p>
             <form class="ws-member-form" data-lfunc-form>
               <div class="ws-member-form-bar" aria-hidden="true"></div>
               <p class="ws-member-form-title" data-lfunc-form-title>Add a function</p>
@@ -1965,18 +1926,6 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
                 <h2 class="ws-dash-title" data-sov-greeting>Welcome back</h2>
                 <p class="ws-dash-sub">A look at the whole organization: who leads what, and what's coming up.</p>
               </div>
-            </div>
-
-            <div class="band-marquee ws-dash-marquee" aria-label="Troop photos">
-              <div class="band-marquee-track" style={`--n: ${workspaceMarqueePhotos.length}`}>
-                {dashMarqueePhotos.map((src, i) => (
-                  <div class="band-marquee-slide">
-                    <img src={i < 4 ? src : undefined} data-src={i < 4 ? undefined : src} alt="" loading="lazy" aria-hidden={i >= workspaceMarqueePhotos.length} />
-                  </div>
-                ))}
-              </div>
-              <div class="band-marquee-fade band-marquee-fade--start" aria-hidden="true"></div>
-              <div class="band-marquee-fade band-marquee-fade--end" aria-hidden="true"></div>
             </div>
 
             <div class="ws-dash-kpis" data-sov-kpis></div>
@@ -2028,7 +1977,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
              (shared_calendar_music_events(), see shared_calendar_
              supabase/schema.sql), never editable from here. ==================== -->
         <section class="ws-panel" data-panel="sharedcal" hidden>
-          <p class="ws-att-hint">One calendar for the whole organization. Anyone can add a meeting, deadline, or reminder here, and it shows up the same way no matter which group you're viewing it from. Music's own Event Calendar bookings show up too, as a read-only marker, edit those from Music's own tab instead.</p>
+          <p class="ws-att-hint">One calendar for everyone: meetings, deadlines and reminders. Music bookings show as view-only.</p>
           <div class="ws-subtabs">
             <button type="button" class="ws-subtab ws-subtab--active" data-subtabs="sharedcal" data-subtab="calendar">Calendar</button>
             <button type="button" class="ws-subtab" data-subtabs="sharedcal" data-subtab="requests" data-sc-requests-tab>Change Requests<span class="ws-tab-badge" data-sc-requests-badge hidden></span></button>
@@ -2070,7 +2019,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
           </div>
 
           <div data-subpanel="sharedcal:requests" hidden>
-            <p class="ws-att-hint">Requests other leaders have left on entries you created (or, if you're an admin, on any entry) asking for a change. Edit or delete the entry yourself from the Calendar tab above, then mark the request resolved here.</p>
+            <p class="ws-att-hint">Change requests left on your entries. Make the change on the Calendar tab, then mark the request done here.</p>
             <div class="ws-dgroups" data-sc-requests-body></div>
           </div>
         </section>
@@ -4168,14 +4117,14 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
       els.finStats.innerHTML = `
         <div class="ws-stat ws-stat--accent"><span class="ws-stat-icon">↑</span><span class="ws-stat-text"><span class="ws-stat-num">${income.toFixed(2)}</span><span class="ws-stat-label">Income</span></span></div>
         <div class="ws-stat"><span class="ws-stat-icon">↓</span><span class="ws-stat-text"><span class="ws-stat-num">${expense.toFixed(2)}</span><span class="ws-stat-label">Expenses</span></span></div>
-        <div class="ws-stat"><span class="ws-stat-icon">=</span><span class="ws-stat-text"><span class="ws-stat-num">${net.toFixed(2)}</span><span class="ws-stat-label">Net income${Math.abs(boxDiff) >= 0.005 ? ` (incl. ${signed(boxDiff)} box over / short)` : ''}</span></span></div>
+        <div class="ws-stat"><span class="ws-stat-icon">=</span><span class="ws-stat-text"><span class="ws-stat-num">${net.toFixed(2)}</span><span class="ws-stat-label">Net (income minus expenses)</span>${Math.abs(boxDiff) >= 0.005 ? `<span class="ws-stat-note">Includes ${signed(boxDiff)} found when counting the box</span>` : ''}</span></div>
       `;
 
       const rowsHtml = (rows: [string, number][]) => rows.length
         ? rows.map(([cat, amt]) => `<tr><td>${escapeHtml(cat)}</td><td>${amt.toFixed(2)}</td></tr>`).join('')
         : '<tr><td class="ws-empty" colspan="2">None</td></tr>';
       els.finStatement.innerHTML = `
-        <h3 class="ws-admin-h3">Income Statement, ${escapeHtml(state.finLabel)}</h3>
+        <h3 class="ws-admin-h3">Net Income Statement, ${escapeHtml(state.finLabel)}</h3>
         <table class="ws-statement-table">
           <tbody>
             <tr class="ws-statement-section"><td colspan="2">Income</td></tr>
@@ -4317,7 +4266,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
       }
       els.finBoxHint.hidden = false;
       els.finBoxHint.innerHTML = hasBox
-        ? `Cash in your box right now: <strong>${box.balance.toFixed(2)}</strong>. Open the <strong>Cash Box</strong> tab to count it or move money to the bank.`
+        ? `Cash in your box now: <strong>${box.balance.toFixed(2)}</strong>. To count it or move money to the bank, open <strong>Cash Box</strong>.`
         : `Your cash box isn't set up yet. Open the <strong>Cash Box</strong> tab and enter how much cash you're starting with.`;
       if (!hasBox) {
         showBoxForm('opening', false);
@@ -4328,20 +4277,20 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
         const lc = box.lastCount;
         els.boxStats.innerHTML = `
           <div class="ws-stat ws-stat--accent"><span class="ws-stat-icon">${'\u{1F4B0}'}</span><span class="ws-stat-text"><span class="ws-stat-num">${box.balance.toFixed(2)}</span><span class="ws-stat-label">Cash in the box now</span></span></div>
-          <div class="ws-stat"><span class="ws-stat-icon">✓</span><span class="ws-stat-text"><span class="ws-stat-num ws-stat-num--sm">${lc ? escapeHtml(lc.event_date) : 'Never'}</span><span class="ws-stat-label">${lc ? `Last counted, by ${escapeHtml(lc.created_by_name || '-')}` : 'Last counted'}</span></span></div>
-          <div class="ws-stat"><span class="ws-stat-icon">▶</span><span class="ws-stat-text"><span class="ws-stat-num ws-stat-num--sm">${Number(o.amount).toFixed(2)}</span><span class="ws-stat-label">Opening balance, ${escapeHtml(o.event_date)}</span></span></div>
+          <div class="ws-stat"><span class="ws-stat-icon">✓</span><span class="ws-stat-text"><span class="ws-stat-num ws-stat-num--sm">${lc ? escapeHtml(lc.event_date) : 'Never'}</span><span class="ws-stat-label">Last counted</span>${lc ? `<span class="ws-stat-note">by ${escapeHtml(lc.created_by_name || '-')}</span>` : ''}</span></div>
+          <div class="ws-stat"><span class="ws-stat-icon">▶</span><span class="ws-stat-text"><span class="ws-stat-num ws-stat-num--sm">${Number(o.amount).toFixed(2)}</span><span class="ws-stat-label">Starting amount</span><span class="ws-stat-note">on ${escapeHtml(o.event_date)}</span></span></div>
         `;
         const line = (label: string, v: number, sign: string) => `<tr><td>${label}</td><td>${sign}${Math.abs(v).toFixed(2)}</td></tr>`;
         els.boxBreakdown.innerHTML = `
-          <h3 class="ws-admin-h3">How we got to ${box.balance.toFixed(2)}</h3>
+          <h3 class="ws-admin-h3">How the box got to ${box.balance.toFixed(2)}</h3>
           <table class="ws-statement-table">
             <tbody>
-              ${line(`Opening balance (${escapeHtml(o.event_date)})`, Number(o.amount), '')}
-              ${line('+ Income since then', box.income, '+')}
-              ${line('− Expenses since then', box.expense, '−')}
-              ${line('− Put into the bank', box.toBank, '−')}
-              ${line('+ Taken from the bank', box.fromBank, '+')}
-              ${line('± Corrections from counting the box', box.corrections, box.corrections < 0 ? '−' : '+')}
+              ${line(`Starting amount (${escapeHtml(o.event_date)})`, Number(o.amount), '')}
+              ${line('Income added since', box.income, '+')}
+              ${line('Expenses paid since', box.expense, '−')}
+              ${line('Put into the bank', box.toBank, '−')}
+              ${line('Taken from the bank', box.fromBank, '+')}
+              ${line('Found or missing when counting', box.corrections, box.corrections < 0 ? '−' : '+')}
               <tr class="ws-statement-net"><td>Cash in the box now</td><td>${box.balance.toFixed(2)}</td></tr>
             </tbody>
           </table>
@@ -10255,7 +10204,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
           <span class="ws-dash-delta ws-dash-delta--flat">${d.archivedCount} archived</span>
         </div>
         <div class="ws-dash-kpi">
-          <div class="ws-dash-kpi-head"><span class="ws-dash-kpi-icon">✓</span><span class="ws-dash-kpi-label">Attendance (30d)</span></div>
+          <div class="ws-dash-kpi-head"><span class="ws-dash-kpi-icon">✓</span><span class="ws-dash-kpi-label">Attendance, last 30 days</span></div>
           <span class="ws-dash-kpi-num" data-kpi="rate">${d.rate30 != null ? '0%' : '-'}</span>
           ${d.rate30 != null ? dashDeltaBadge(d.ratePrev30 != null ? d.rate30 - d.ratePrev30 : null, 'pt') : '<span class="ws-dash-delta ws-dash-delta--flat">No sessions yet</span>'}
         </div>
@@ -10265,7 +10214,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
           <span class="ws-dash-delta ws-dash-delta--flat">${d.paidCount}/${d.totalActive} paid · ${d.collected.toFixed(0)}</span>
         </div>
         <div class="ws-dash-kpi">
-          <div class="ws-dash-kpi-head"><span class="ws-dash-kpi-icon">±</span><span class="ws-dash-kpi-label">Net income (mtd)</span></div>
+          <div class="ws-dash-kpi-head"><span class="ws-dash-kpi-icon">±</span><span class="ws-dash-kpi-label">Net this month</span></div>
           <span class="ws-dash-kpi-num" data-kpi="net">${d.netThis >= 0 ? '+0' : '−0'}</span>
           ${dashDeltaBadge(Math.round(d.netThis - d.netPrev))}
         </div>
@@ -10906,5 +10855,11 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
     }
 
     document.addEventListener('astro:page-load', init);
+  </script>
+  <script>
+    import { initSheets } from '../../lib/workspace/sheets';
+    import { initPageHead } from '../../lib/workspace/pagehead';
+    import { initTables } from '../../lib/workspace/tables';
+    document.addEventListener('astro:page-load', () => { initPageHead(); initSheets(); initTables(); });
   </script>
 </BaseLayout>

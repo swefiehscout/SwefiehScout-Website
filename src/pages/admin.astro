@@ -11,9 +11,7 @@
 // pending-approval flow, since admin isn't something you apply for here.
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Icon from '../components/Icon.astro';
-import { workspaceMarqueePhotos } from '../lib/scenic-photos';
 
-const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos];
 ---
 <BaseLayout title="Admin" wide>
   <div class="ws-shell" data-ws-shell data-admin-root hidden>
@@ -75,21 +73,11 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
         <!-- ================= Overview (the 5 troops) ================= -->
         <section class="ws-panel" data-panel="overview">
           <div class="ws-dash" data-dash-root>
-            <p class="ws-att-hint">The 5 troops together, the same numbers each group's own Dashboard shows, rolled up troop-wide. Music, General and Social Media aren't scouting troops, they each have their own tab here, Music's roster also shows on the Roster tab (General and Social Media have none), and their money lives on the Finance tab instead, alongside the full accounting picture.</p>
+            <p class="ws-att-hint">All 5 troops together. Music, General and Social Media have their own tabs.</p>
 
-            <div class="band-marquee ws-dash-marquee" aria-label="Troop photos">
-              <div class="band-marquee-track" style={`--n: ${workspaceMarqueePhotos.length}`}>
-                {dashMarqueePhotos.map((src, i) => (
-                  <div class="band-marquee-slide">
-                    <img src={i < 4 ? src : undefined} data-src={i < 4 ? undefined : src} alt="" loading="lazy" aria-hidden={i >= workspaceMarqueePhotos.length} />
-                  </div>
-                ))}
-              </div>
-              <div class="band-marquee-fade band-marquee-fade--start" aria-hidden="true"></div>
-              <div class="band-marquee-fade band-marquee-fade--end" aria-hidden="true"></div>
-            </div>
-
+            <h3 class="ws-admin-h3 ws-h-first">This month at a glance</h3>
             <div class="ws-dash-kpis" data-ov-kpis></div>
+            <h3 class="ws-admin-h3">Averages</h3>
             <div class="ws-stat-row ws-stat-row--3" data-ov-ratios></div>
 
             <div class="ws-dash-grid ws-dash-grid--2">
@@ -107,7 +95,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
               <div class="ws-dash-card-head"><h3>By group</h3></div>
               <div class="ws-table-wrap">
                 <table class="ws-table">
-                  <thead><tr><th>Group</th><th>Active</th><th>% of Troop</th><th>Attendance (30d)</th><th>Fees Collected</th><th>Net Income</th></tr></thead>
+                  <thead><tr><th>Group</th><th>Active</th><th>% of Troop</th><th>Attendance, last 30 days</th><th>Fees Collected</th><th>Net Income</th></tr></thead>
                   <tbody data-ov-body></tbody>
                 </table>
               </div>
@@ -118,7 +106,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
         <!-- ================= Shared Calendar (org-wide, same data as
              every group's own Shared Calendar tab) ================= -->
         <section class="ws-panel" data-panel="sharedcal" hidden>
-          <p class="ws-att-hint">The same calendar leaders see on their own Shared Calendar tab. Leaders with a group can add to it, Support Leaders can only view it, and Music has no Shared Calendar tab. Music's Event Calendar bookings show up here too, as view-only markers.</p>
+          <p class="ws-att-hint">The calendar every leader sees. Music bookings show as view-only.</p>
           <div class="ws-subtabs">
             <button type="button" class="ws-subtab ws-subtab--active" data-subtabs="sharedcal" data-subtab="calendar">Calendar</button>
             <button type="button" class="ws-subtab" data-subtabs="sharedcal" data-subtab="requests">Change Requests<span class="ws-tab-badge" data-sc-requests-badge hidden></span></button>
@@ -160,14 +148,14 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
           </div>
 
           <div data-subpanel="sharedcal:requests" hidden>
-            <p class="ws-att-hint">Every open change request, org-wide. As an admin you can act on any of them, not just entries you created.</p>
+            <p class="ws-att-hint">Every open change request across the organization.</p>
             <div class="ws-dgroups" data-sc-requests-body></div>
           </div>
         </section>
 
         <!-- ================= Finance (the accounting system) ================= -->
         <section class="ws-panel" data-panel="finance" hidden>
-          <p class="ws-att-hint">One accounting system across every group: the 5 troops' own Finance ledgers, plus Music's, General's and Social Media's, and the bank. Nothing here duplicates a group's own Finance tab; it reads the same entries every group already writes.</p>
+          <p class="ws-att-hint">The money of every group and the bank, in one place.</p>
 
           <div class="ws-subtabs">
             <button type="button" class="ws-subtab ws-subtab--active" data-subtabs="finance" data-subtab="balances">Balances</button>
@@ -178,20 +166,20 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
           </div>
 
           <div data-subpanel="finance:balances">
-            <p class="ws-att-hint">Where the money is right now. The <strong>bank</strong> is whatever you last recorded from the bank app (Bank tab), plus or minus cash groups moved in or out since. Each group's <strong>cash box</strong> is kept by that group on its own Finance › Cash Box tab. Income and expenses are every group's activity this month, they don't say where the money sits.</p>
+            <p class="ws-att-hint">Where the money is right now: the bank, plus each group's cash box.</p>
             <div class="ws-dash-kpis" data-fin-kpis style="margin-bottom: 1.75rem"></div>
 
             <h3 class="ws-admin-h3">Group cash boxes</h3>
             <div class="ws-table-wrap" style="margin-bottom: 1.75rem">
               <table class="ws-table">
-                <thead><tr><th>Group</th><th>Cash in box</th><th>Opening balance</th><th>Last counted</th><th>Moved to bank (since opening)</th></tr></thead>
+                <thead><tr><th>Group</th><th>Cash in box</th><th>Starting amount</th><th>Last counted</th><th>Put into the bank (since start)</th></tr></thead>
                 <tbody data-box-body></tbody>
               </table>
             </div>
 
             <div class="ws-member-form">
               <div class="ws-member-form-bar" aria-hidden="true"></div>
-              <p class="ws-member-form-title">Bank opening balance</p>
+              <p class="ws-member-form-title">Bank starting amount</p>
               <p class="ws-box-form-help">What the bank account had on the day you started recording. After that, use the Bank tab to record what the bank app shows.</p>
               <div class="ws-form-grid">
                 <label class="ws-field"><span>Amount</span><input type="number" step="0.01" data-open-amount /></label>
@@ -203,6 +191,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
           </div>
 
           <div data-subpanel="finance:ledger" hidden>
+            <p class="ws-att-hint">Every income and expense across all groups. You can add one for any group.</p>
             <form class="ws-member-form" data-tx-form>
               <div class="ws-member-form-bar" aria-hidden="true"></div>
               <p class="ws-member-form-title">Add a transaction</p>
@@ -225,6 +214,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
               <div class="ws-form-actions"><button type="submit" class="btn-primary" data-tx-submit>Add entry</button></div>
             </form>
 
+            <h3 class="ws-admin-h3">Totals</h3>
             <div class="ws-toolbar-row">
               <label class="ws-field ws-field--inline"><span>Month</span><select data-fin-month></select></label>
               <label class="ws-field ws-field--inline"><span>Year</span><select data-fin-year></select></label>
@@ -234,18 +224,18 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
             <h3 class="ws-admin-h3">By group</h3>
             <div class="ws-table-wrap">
               <table class="ws-table">
-                <thead><tr><th>Group</th><th>Income</th><th>Expenses</th><th>Cash box over / short</th><th>Net income</th></tr></thead>
+                <thead><tr><th>Group</th><th>Income</th><th>Expenses</th><th>Found or missing in box counts</th><th>Net income</th></tr></thead>
                 <tbody data-fin-group-body></tbody>
               </table>
             </div>
 
-            <h3 class="ws-admin-h3">Every transaction</h3>
-            <p class="ws-att-hint">Every month, newest first. The Month and Year above only change the net income totals and the By group table.</p>
+            <h3 class="ws-admin-h3">All entries</h3>
+            <p class="ws-att-hint">Every entry by month, newest first.</p>
             <div class="ws-dgroups" data-fin-body></div>
           </div>
 
           <div data-subpanel="finance:reconcile" hidden>
-            <p class="ws-att-hint">Open the bank app, see what the account has, and record it here. You don't need to know every transfer, the system compares it with what it expected (the last recorded amount, plus or minus cash groups moved in or out since) and keeps the difference. That difference shows up in net income as its own line, "Unexplained bank difference", never mixed into a real category. If you find out what it was, add it as a normal ledger entry before the next bank check.</p>
+            <p class="ws-att-hint">Check the bank app and record the balance. Any gap from what was expected shows as its own line in net income.</p>
             <form class="ws-member-form" data-rec-form>
               <div class="ws-member-form-bar" aria-hidden="true"></div>
               <p class="ws-member-form-title" data-rec-form-title>Record bank balance</p>
@@ -262,17 +252,17 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
             </form>
 
             <h3 class="ws-admin-h3">Bank history</h3>
-            <p class="ws-att-hint">One row every time someone records the bank balance.</p>
+            <p class="ws-att-hint">Every time someone recorded the bank balance.</p>
             <div class="ws-dgroups" data-rec-history-body></div>
           </div>
 
           <div data-subpanel="finance:adjustments" hidden>
-            <p class="ws-att-hint">Every time a group counted its cash box, from every group, and whether it matched. A box that's often short is worth a conversation.</p>
+            <p class="ws-att-hint">Every cash box count from every group, and whether it matched.</p>
             <div class="ws-dgroups" data-box-counts></div>
           </div>
 
           <div data-subpanel="finance:activity" hidden>
-            <p class="ws-att-hint">Every change to money anywhere, recorded automatically: ledger entries, cash box records, bank balances and the bank opening balance, added, edited or deleted, with who did it and exactly when. Nothing here can be changed or removed.</p>
+            <p class="ws-att-hint">Every change to money anywhere, saved on its own. Nothing here can be edited.</p>
             <div class="ws-toolbar-row">
               <label class="ws-field ws-field--inline"><span>Group</span><select data-faudit-group><option value="">Everything</option></select></label>
             </div>
@@ -282,7 +272,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
 
         <!-- ================= Reports ================= -->
         <section class="ws-panel" data-panel="reports" hidden>
-          <p class="ws-att-hint">Every report in one place: each group's own reports, plus the org-wide ones. Need a span of several months instead of just one? Choose "Custom range…" at the bottom of the Month list below. Full Roster, Vendor Directory, Sponsors, Community &amp; Church Contacts, and Credentials aren't period-dependent, so the picker doesn't affect them either way.</p>
+          <p class="ws-att-hint">Pick a month (or Custom range at the bottom of the list), then download the report you need.</p>
           <div class="ws-toolbar-row">
             <label class="ws-field ws-field--inline"><span>Month</span><select data-report-month></select></label>
             <label class="ws-field ws-field--inline" data-report-year-field><span>Year</span><select data-report-year></select></label>
@@ -389,7 +379,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
 
         <!-- ================= Curriculum ================= -->
         <section class="ws-panel" data-panel="curriculum" hidden>
-          <p class="ws-att-hint">Every troop's next planned meeting, at a glance.</p>
+          <p class="ws-att-hint">Each troop's next planned meeting.</p>
           <div class="ws-table-wrap">
             <table class="ws-table">
               <thead><tr><th>Group</th><th>Next Meeting</th><th>Theme</th><th>Activities</th><th>Materials Needed</th></tr></thead>
@@ -400,7 +390,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
 
         <!-- ================= Music (dashboard + its own reports) ================= -->
         <section class="ws-panel" data-panel="music" hidden>
-          <p class="ws-att-hint">Music isn't a scouting troop, so it's not part of the Overview rollup above. This is its own equivalent. Its reports live in the main Reports tab, alongside everyone else's.</p>
+          <p class="ws-att-hint">Music's own numbers. Its reports are on the Reports tab.</p>
           <div class="ws-dash">
             <div class="ws-dash-kpis" data-music-kpis></div>
 
@@ -448,7 +438,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
 
         <!-- ================= Roster ================= -->
         <section class="ws-panel" data-panel="roster" hidden>
-          <p class="ws-att-hint">Every group's roster together, including Music, plus every approved leader/admin from the Leaders Roster (General and Social Media have no roster). Filter down to what you need.</p>
+          <p class="ws-att-hint">Every group's roster in one list, plus all leaders. Use the filters to narrow it down.</p>
           <div class="ws-toolbar-row">
             <label class="ws-field ws-field--inline">
               <span>Group</span>
@@ -474,7 +464,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
 
         <!-- ================= Library (Shared) ================= -->
         <section class="ws-panel" data-panel="library" hidden>
-          <p class="ws-att-hint">Upload a file once and tick which of the 5 troops it should show up for, instead of it belonging to just one group. Each sees it on their own Library tab, under Shared Library. Music and General don't have a Library tab, and Social Media's Library holds only its own files, so none of them are an option here.</p>
+          <p class="ws-att-hint">Upload a file once and choose which troops can see it. They find it under Shared Library.</p>
 
           <div class="ws-member-form ws-library-upload">
             <div class="ws-member-form-bar" aria-hidden="true"></div>
@@ -506,7 +496,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
 
         <!-- ================= Social Media ================= -->
         <section class="ws-panel" data-panel="socialmedia" hidden>
-          <p class="ws-att-hint">Social Media isn't a scouting troop either, so it's not part of the Overview rollup above. This is its own equivalent, including its Public Relations tab (Sponsors, Community &amp; Church Contacts). Its reports live in the main Reports tab, alongside everyone else's.</p>
+          <p class="ws-att-hint">Social Media's own numbers, including sponsors and contacts. Its reports are on the Reports tab.</p>
           <div class="ws-dash">
             <div class="ws-dash-kpis" data-sm-kpis></div>
 
@@ -590,7 +580,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
 
         <!-- ================= General ================= -->
         <section class="ws-panel" data-panel="general" hidden>
-          <p class="ws-att-hint">General isn't a scouting troop, so it's not part of the Overview. This shows its meeting notes count, net income and a 6 month income vs. expenses chart. Its reports are in the main Reports tab.</p>
+          <p class="ws-att-hint">General's own numbers: meeting notes and money. Its reports are on the Reports tab.</p>
           <div class="ws-dash">
             <div class="ws-dash-kpis" data-gen-kpis></div>
 
@@ -607,7 +597,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
 
         <!-- ================= Vendors (Shared) ================= -->
         <section class="ws-panel" data-panel="vendors" hidden>
-          <p class="ws-att-hint">Add a vendor once and tick which group(s) it should show up for, instead of typing it separately into each group's own Vendors tab. Each still sees it there, under Shared Vendors. Music's Inventory Maintenance Log can pick it too.</p>
+          <p class="ws-att-hint">Add a vendor once and choose which groups can see it. They find it under Shared Vendors.</p>
 
           <form class="ws-member-form" data-svendor-form>
             <div class="ws-member-form-bar" aria-hidden="true"></div>
@@ -672,18 +662,19 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
           </div>
 
           <div data-subpanel="people:roster">
-            <p class="ws-att-hint">Approve who gets into the Leaders Workspace and which groups they can access, Music, General and Social Media included, same as any troop. Admin is the one flag that also grants full access here and to the accounting system on the Finance tab.</p>
-            <h3 class="ws-admin-h3">People</h3>
+            <p class="ws-att-hint">Approve new leaders and choose which groups each one can open. Admins can open everything.</p>
+            <h3 class="ws-admin-h3">Everyone with an account</h3>
+            <p class="ws-att-hint">Pick a role and the groups they can open, then press Save on that row. Support Leaders belong to no group: they see an overview of all troops and next meetings, and can only view the Shared Calendar.</p>
             <div class="ws-table-wrap">
-              <table class="ws-table">
-                <thead><tr><th>Name</th><th>Role</th><th>Groups</th><th></th></tr></thead>
+              <table class="ws-table ws-table--people">
+                <thead><tr><th>Name</th><th>Role</th><th>Can open</th><th></th></tr></thead>
                 <tbody data-people-body></tbody>
               </table>
             </div>
           </div>
 
           <div data-subpanel="people:activitylog" hidden>
-            <p class="ws-att-hint">Every login and logged action across the workspace, inferred from each table's own record of who last touched it. Not every possible click, but every meaningful change: attendance taken, curriculum planned, finance logged, fee payments recorded, roster members added, cash box records, bank balances, and sign-ins. For every edit and delete on money, see Finance › Activity Log.</p>
+            <p class="ws-att-hint">Sign-ins and changes across the workspace, with who made them. Money edits are on Finance, Activity Log.</p>
             <div class="ws-toolbar-row">
               <label class="ws-field ws-field--inline"><span>Leader</span><select data-alog-leader><option value="">All leaders</option></select></label>
               <label class="ws-field ws-field--inline"><span>From</span><input type="date" data-alog-from /></label>
@@ -2072,17 +2063,17 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
           <span class="ws-dash-delta ws-dash-delta--flat">${totalArchived} archived · across ${TROOP_GROUPS.length} troops</span>
         </div>
         <div class="ws-dash-kpi">
-          <div class="ws-dash-kpi-head"><span class="ws-dash-kpi-icon">✓</span><span class="ws-dash-kpi-label">Attendance (30d)</span></div>
+          <div class="ws-dash-kpi-head"><span class="ws-dash-kpi-icon">✓</span><span class="ws-dash-kpi-label">Attendance, last 30 days</span></div>
           <span class="ws-dash-kpi-num">${rate30 != null ? rate30 + '%' : '-'}</span>
           ${rate30 != null ? dashDeltaBadge(ratePrev30 != null ? rate30 - ratePrev30 : null, 'pt') : '<span class="ws-dash-delta ws-dash-delta--flat">No sessions yet</span>'}
         </div>
         <div class="ws-dash-kpi">
-          <div class="ws-dash-kpi-head"><span class="ws-dash-kpi-icon">$</span><span class="ws-dash-kpi-label">Fees collected (mtd)</span></div>
+          <div class="ws-dash-kpi-head"><span class="ws-dash-kpi-icon">$</span><span class="ws-dash-kpi-label">Fees collected this month</span></div>
           <span class="ws-dash-kpi-num">${feePct}%</span>
           <span class="ws-dash-delta ws-dash-delta--flat">${totalFeePaid}/${totalActive} paid · ${totalCollected.toFixed(0)} in</span>
         </div>
         <div class="ws-dash-kpi">
-          <div class="ws-dash-kpi-head"><span class="ws-dash-kpi-icon">±</span><span class="ws-dash-kpi-label">Net income (mtd)</span></div>
+          <div class="ws-dash-kpi-head"><span class="ws-dash-kpi-icon">±</span><span class="ws-dash-kpi-label">Net this month</span></div>
           <span class="ws-dash-kpi-num">${netThis >= 0 ? '+' : '−'}${Math.abs(netThis).toFixed(0)}</span>
           ${dashDeltaBadge(Math.round(netThis - netPrev))}
         </div>
@@ -2146,7 +2137,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
             <td data-label="Group">${escapeHtml(g.en)}</td>
             <td data-label="Active">${g.activeMembers}</td>
             <td data-label="% of Troop">${share}%</td>
-            <td data-label="Attendance (30d)">${rate != null ? rate + '%' : '-'}</td>
+            <td data-label="Attendance, last 30 days">${rate != null ? rate + '%' : '-'}</td>
             <td data-label="Fees Collected">${feeRate}% · ${g.feeCollected.toFixed(0)}</td>
             <td data-label="Net Income">${g.netThis >= 0 ? '+' : '−'}${Math.abs(g.netThis).toFixed(0)}</td>
           </tr>`;
@@ -2223,22 +2214,22 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
           <span class="ws-dash-delta ws-dash-delta--flat">${setUp.length} of ${FINANCE_GROUPS.length} groups set up</span>
         </div>
         <div class="ws-dash-kpi">
-          <div class="ws-dash-kpi-head"><span class="ws-dash-kpi-icon">=</span><span class="ws-dash-kpi-label">Total money</span></div>
+          <div class="ws-dash-kpi-head"><span class="ws-dash-kpi-icon">=</span><span class="ws-dash-kpi-label">All money (bank + boxes)</span></div>
           <span class="ws-dash-kpi-num">${fmt(bank.balance + cashInBoxes)}</span>
           <span class="ws-dash-delta ws-dash-delta--flat">Bank + every cash box</span>
         </div>
         <div class="ws-dash-kpi">
-          <div class="ws-dash-kpi-head"><span class="ws-dash-kpi-icon">↑</span><span class="ws-dash-kpi-label">Income (mtd)</span></div>
+          <div class="ws-dash-kpi-head"><span class="ws-dash-kpi-icon">↑</span><span class="ws-dash-kpi-label">Income this month</span></div>
           <span class="ws-dash-kpi-num">${fmt(incomeThis)}</span>
           <span class="ws-dash-delta ws-dash-delta--flat">${MONTHS[now.getMonth()].en} ${now.getFullYear()}, every group</span>
         </div>
         <div class="ws-dash-kpi">
-          <div class="ws-dash-kpi-head"><span class="ws-dash-kpi-icon">↓</span><span class="ws-dash-kpi-label">Expenses (mtd)</span></div>
+          <div class="ws-dash-kpi-head"><span class="ws-dash-kpi-icon">↓</span><span class="ws-dash-kpi-label">Expenses this month</span></div>
           <span class="ws-dash-kpi-num">${fmt(expenseThis)}</span>
           <span class="ws-dash-delta ws-dash-delta--flat">${MONTHS[now.getMonth()].en} ${now.getFullYear()}, every group</span>
         </div>
         <div class="ws-dash-kpi">
-          <div class="ws-dash-kpi-head"><span class="ws-dash-kpi-icon">±</span><span class="ws-dash-kpi-label">Net income (mtd)</span></div>
+          <div class="ws-dash-kpi-head"><span class="ws-dash-kpi-icon">±</span><span class="ws-dash-kpi-label">Net this month</span></div>
           <span class="ws-dash-kpi-num">${fmt(netThis)}</span>
           ${Math.abs(diffThis) >= 0.005 ? `<span class="ws-dash-delta ws-dash-delta--flat">Incl. ${diffThis < 0 ? '−' : '+'}${fmt(Math.abs(diffThis))} box / bank differences</span>` : ''}
           ${dashDeltaBadge(Math.round(netThis - netPrev))}
@@ -2365,7 +2356,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
       els.finStats.innerHTML = `
         <div class="ws-stat ws-stat--accent"><span class="ws-stat-icon">↑</span><span class="ws-stat-text"><span class="ws-stat-num">${fmt(income)}</span><span class="ws-stat-label">Income</span></span></div>
         <div class="ws-stat"><span class="ws-stat-icon">↓</span><span class="ws-stat-text"><span class="ws-stat-num">${fmt(expense)}</span><span class="ws-stat-label">Expenses</span></span></div>
-        <div class="ws-stat"><span class="ws-stat-icon">=</span><span class="ws-stat-text"><span class="ws-stat-num">${fmt(net)}</span><span class="ws-stat-label">Net income${Math.abs(boxDiff) + Math.abs(bankDiff) >= 0.005 ? ` (recorded ${sg(income - expense)}, box over / short ${sg(boxDiff)}, bank difference ${sg(bankDiff)})` : ''}</span></span></div>
+        <div class="ws-stat"><span class="ws-stat-icon">=</span><span class="ws-stat-text"><span class="ws-stat-num">${fmt(net)}</span><span class="ws-stat-label">Net (income minus expenses)</span>${Math.abs(boxDiff) + Math.abs(bankDiff) >= 0.005 ? `<span class="ws-stat-note">Entries ${sg(income - expense)}, box counts ${sg(boxDiff)}, bank gap ${sg(bankDiff)}</span>` : ''}</span></div>
       `;
       const byGroup = new Map<string, { income: number; expense: number }>();
       GROUPS.forEach((g) => byGroup.set(g.key, { income: 0, expense: 0 }));
@@ -2376,10 +2367,10 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
       els.finGroupBody.innerHTML = FINANCE_GROUPS.map((g) => {
         const b = byGroup.get(g.key)!;
         const bd = boxDiffInRange(allRows.filter((r: any) => r.group_key === g.key), boxLogs.filter((l) => l.group_key === g.key), start, end);
-        return `<tr><td data-label="Group">${escapeHtml(g.en)}</td><td data-label="Income">${fmt(b.income)}</td><td data-label="Expenses">${fmt(b.expense)}</td><td data-label="Cash box over / short">${sg(bd)}</td><td data-label="Net income">${fmt(b.income - b.expense + bd)}</td></tr>`;
+        return `<tr><td data-label="Group">${escapeHtml(g.en)}</td><td data-label="Income">${fmt(b.income)}</td><td data-label="Expenses">${fmt(b.expense)}</td><td data-label="Found or missing in box counts">${sg(bd)}</td><td data-label="Net income">${fmt(b.income - b.expense + bd)}</td></tr>`;
       }).join('') + `
-        <tr><td data-label="Group">${BANK_DIFF_LABEL} <span class="ws-info" title="${escapeHtml(BANK_DIFF_HELP)}">?</span></td><td data-label="Income">-</td><td data-label="Expenses">-</td><td data-label="Cash box over / short">-</td><td data-label="Net income">${sg(bankDiff)}</td></tr>
-        <tr class="ws-row-total"><td data-label="Group"><strong>Whole organization</strong></td><td data-label="Income"><strong>${fmt(income)}</strong></td><td data-label="Expenses"><strong>${fmt(expense)}</strong></td><td data-label="Cash box over / short"><strong>${sg(boxDiff)}</strong></td><td data-label="Net income"><strong>${fmt(net)}</strong></td></tr>`;
+        <tr><td data-label="Group">${BANK_DIFF_LABEL} <span class="ws-info" title="${escapeHtml(BANK_DIFF_HELP)}">?</span></td><td data-label="Income">-</td><td data-label="Expenses">-</td><td data-label="Found or missing in box counts">-</td><td data-label="Net income">${sg(bankDiff)}</td></tr>
+        <tr class="ws-row-total"><td data-label="Group"><strong>Whole organization</strong></td><td data-label="Income"><strong>${fmt(income)}</strong></td><td data-label="Expenses"><strong>${fmt(expense)}</strong></td><td data-label="Found or missing in box counts"><strong>${sg(boxDiff)}</strong></td><td data-label="Net income"><strong>${fmt(net)}</strong></td></tr>`;
       els.finBody.innerHTML = allRows.length
         ? renderDateGroups({
             rows: allRows,
@@ -3544,7 +3535,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
           <span class="ws-dash-kpi-num">${docsRes.count || 0}</span>
         </div>
         <div class="ws-dash-kpi">
-          <div class="ws-dash-kpi-head"><span class="ws-dash-kpi-icon">$</span><span class="ws-dash-kpi-label">Net income (mtd)</span></div>
+          <div class="ws-dash-kpi-head"><span class="ws-dash-kpi-icon">$</span><span class="ws-dash-kpi-label">Net this month</span></div>
           <span class="ws-dash-kpi-num">${netThisMonth.toFixed(2)}</span>
         </div>
         <div class="ws-dash-kpi">
@@ -3703,7 +3694,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
           <span class="ws-dash-kpi-num">${notesRes.count || 0}</span>
         </div>
         <div class="ws-dash-kpi">
-          <div class="ws-dash-kpi-head"><span class="ws-dash-kpi-icon">$</span><span class="ws-dash-kpi-label">Net income (mtd)</span></div>
+          <div class="ws-dash-kpi-head"><span class="ws-dash-kpi-icon">$</span><span class="ws-dash-kpi-label">Net this month</span></div>
           <span class="ws-dash-kpi-num">${netThisMonth.toFixed(2)}</span>
         </div>
         <div class="ws-dash-kpi">
@@ -4181,7 +4172,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
     function renderPeople(profiles: any) {
       els.peopleBody.innerHTML = profiles.map((p: any) => `
         <tr data-profile-id="${p.id}" class="${p.role === 'pending' ? 'ws-row--pending' : ''}">
-          <td data-label="Name">${escapeHtml(p.name)}</td>
+          <td data-label="Name"><span class="ws-person-name">${escapeHtml(p.name)}</span>${p.role === 'pending' ? '<span class="ws-badge ws-badge--fair">Waiting for approval</span>' : ''}${p.id === state.session.user.id ? '<span class="ws-badge">You</span>' : ''}</td>
           <td data-label="Role">
             <select data-people-role>
               <option value="pending" ${p.role === 'pending' ? 'selected' : ''}>Pending</option>
@@ -4194,14 +4185,14 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
           </td>
           <td class="ws-row-actions">
             <button type="button" class="btn-primary" data-people-save>Save</button>
-            ${p.id !== state.session.user.id ? '<button type="button" class="ws-row-del" data-people-remove title="Remove access">×</button>' : ''}
+            ${p.id !== state.session.user.id ? '<button type="button" class="ws-row-del" data-people-remove title="Remove access">Remove access</button>' : ''}
           </td>
         </tr>
       `).join('');
 
       els.peopleBody.querySelectorAll('tr').forEach((row: any) => {
         const id = row.dataset.profileId;
-        const name = row.querySelector('[data-label="Name"]').textContent;
+        const name = row.querySelector('.ws-person-name').textContent;
         const groupsCell = row.querySelector('.ws-admin-groups');
         bindPeopleGroupCheckboxes(groupsCell);
         row.querySelector('[data-people-role]').addEventListener('change', (e: any) => {
@@ -4466,5 +4457,11 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
     }
 
     document.addEventListener('astro:page-load', init);
+  </script>
+  <script>
+    import { initSheets } from '../lib/workspace/sheets';
+    import { initPageHead } from '../lib/workspace/pagehead';
+    import { initTables } from '../lib/workspace/tables';
+    document.addEventListener('astro:page-load', () => { initPageHead(); initSheets(); initTables(); });
   </script>
 </BaseLayout>
