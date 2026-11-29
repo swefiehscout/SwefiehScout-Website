@@ -549,16 +549,10 @@ const LESSON_LINKS = Object.entries(lessonsData).map(([key, v]) => ({
             <div class="ws-stat-row ws-stat-row--3 ws-fin-totals" data-fin-stats></div>
             <p class="ws-box-hint" data-fin-box-hint hidden></p>
 
-            <div class="ws-fin-cols">
-              <div class="ws-fin-main">
-                <h3 class="ws-admin-h3">All entries</h3>
-                <p class="ws-att-hint">Every entry by month, newest first. Open a month to see its entries.</p>
-                <div class="ws-dgroups" data-fin-body></div>
-              </div>
-              <aside class="ws-fin-side">
-                <div class="ws-statement" data-fin-statement></div>
-              </aside>
-            </div>
+            <h3 class="ws-admin-h3" data-fin-entries-title>Entries</h3>
+            <div data-fin-body></div>
+
+            <div class="ws-statement" data-fin-statement></div>
           </div>
 
           <!-- Cash Box: the real cash this group holds. See
@@ -2953,6 +2947,7 @@ const LESSON_LINKS = Object.entries(lessonsData).map(([key, v]) => ({
       els.finDownload = el('[data-fin-download]');
       els.finBody = el('[data-fin-body]');
       els.finStats = el('[data-fin-stats]');
+      els.finEntriesTitle = el('[data-fin-entries-title]');
       els.finStatement = el('[data-fin-statement]');
       els.finBoxHint = el('[data-fin-box-hint]');
       els.finAudit = el('[data-fin-audit]');
@@ -4073,8 +4068,8 @@ const LESSON_LINKS = Object.entries(lessonsData).map(([key, v]) => ({
       const { start, end, label } = periodRange(els.finMonth, els.finYear);
       state.finLabel = label;
       state.finStart = start; state.finEnd = end;
-      // Every entry, all months: the Transactions list always shows them
-      // all; only the net income totals/statement follow the Month/Year
+      // Every entry, all months (Edit looks entries up here); the totals,
+      // the Entries table and the statement all follow the Month/Year
       // picker (state.finEntries = just that period).
       const { data, error } = await db.from('finance_entries').select('*')
         .eq('group_key', state.activeGroup)
@@ -4141,45 +4136,51 @@ const LESSON_LINKS = Object.entries(lessonsData).map(([key, v]) => ({
       const rowsHtml = (rows: [string, number][]) => rows.length
         ? rows.map(([cat, amt]) => `<tr><td>${escapeHtml(cat)}</td><td>${amt.toFixed(2)}</td></tr>`).join('')
         : '<tr><td class="ws-empty" colspan="2">None</td></tr>';
+      const sideHtml = (title: string, rows: [string, number][], total: number) => `
+        <div class="ws-stmt-side">
+          <table class="ws-statement-table">
+            <tbody>
+              <tr class="ws-statement-section"><td colspan="2">${title}</td></tr>
+              ${rowsHtml(rows)}
+              <tr class="ws-statement-total"><td>Total ${title.toLowerCase()}</td><td>${total.toFixed(2)}</td></tr>
+            </tbody>
+          </table>
+        </div>`;
       els.finStatement.innerHTML = `
         <h3 class="ws-admin-h3">Net Income Statement, ${escapeHtml(state.finLabel)}</h3>
-        <table class="ws-statement-table">
-          <tbody>
-            <tr class="ws-statement-section"><td colspan="2">Income</td></tr>
-            ${rowsHtml(incomeRows)}
-            <tr class="ws-statement-total"><td>Total Income</td><td>${income.toFixed(2)}</td></tr>
-            <tr class="ws-statement-section"><td colspan="2">Expenses</td></tr>
-            ${rowsHtml(expenseRows)}
-            <tr class="ws-statement-total"><td>Total Expenses</td><td>${expense.toFixed(2)}</td></tr>
-            ${hasBox ? `
-            <tr class="ws-statement-total"><td>Net Income (recorded)</td><td>${(income - expense).toFixed(2)}</td></tr>
-            <tr><td>${BOX_DIFF_LABEL} <span class="ws-info" title="${escapeHtml(BOX_DIFF_HELP)}">?</span></td><td>${signed(boxDiff)}</td></tr>` : ''}
-            <tr class="ws-statement-net"><td>Net Income</td><td>${net.toFixed(2)}</td></tr>
-          </tbody>
-        </table>
-        ${hasBox ? `<p class="ws-box-form-help">${escapeHtml(BOX_DIFF_LABEL)}: ${escapeHtml(BOX_DIFF_HELP)} If you find out what it was, add it as a normal entry before the next count.</p>` : ''}
+        <div class="ws-stmt-cols">
+          ${sideHtml('Income', incomeRows, income)}
+          ${sideHtml('Expenses', expenseRows, expense)}
+        </div>
+        <div class="ws-stmt-net">
+          ${hasBox ? `<span>Entries <b>${(income - expense).toFixed(2)}</b></span>
+          <span title="${escapeHtml(BOX_DIFF_HELP)}">${escapeHtml(BOX_DIFF_LABEL)} <b>${signed(boxDiff)}</b></span>` : ''}
+          <span class="ws-stmt-net-total">Net income <b>${net.toFixed(2)}</b></span>
+        </div>
       `;
 
-      if (!state.finAllEntries.length) {
-        els.finBody.innerHTML = '<p class="ws-empty">No entries yet.</p>';
-        return;
-      }
-      els.finBody.innerHTML = renderDateGroups({
-        rows: state.finAllEntries,
-        day: (e: any) => e.entry_date,
-        head: '<tr><th>Date</th><th>Type</th><th>Category</th><th>Description</th><th>Amount</th><th>Added by</th><th>Receipt</th><th></th></tr>',
-        row: (e: any) => `
+      // One table: just the entries in the Month / Year picked above, newest first.
+      const periodRows = [...(state.finEntries || [])].sort((a: any, b: any) =>
+        String(b.entry_date).localeCompare(String(a.entry_date)) || String(b.created_at || '').localeCompare(String(a.created_at || '')));
+      els.finEntriesTitle.textContent = `Entries, ${state.finLabel}`;
+      const finRow = (e: any) => `
         <tr data-entry-id="${e.id}" data-receipt-path="${escapeHtml(e.receipt_path || '')}">
           <td data-label="Date">${e.entry_date}</td>
           <td data-label="Type">${e.entry_type === 'income' ? 'Income' : 'Expense'}</td>
           <td data-label="Category">${escapeHtml(e.category || '-')}${e.fee_payment_id ? ' <span class="ws-allergy-badge" title="Synced from the Fees tab. Editing or deleting it here won\'t change the Fees tab, and re-saving that fee payment will recreate it if deleted">Auto</span>' : ''}${e.maintenance_log_id ? ' <span class="ws-allergy-badge" title="Synced from the Inventory tab\'s Maintenance Log. Editing or deleting it here won\'t change that log, and re-saving the log entry will recreate it if deleted">Auto</span>' : ''}</td>
           <td data-label="Description">${escapeHtml(e.description || '-')}</td>
-          <td data-label="Amount">${Number(e.amount).toFixed(2)}</td>
+          <td data-label="Amount" class="ws-num ${e.entry_type === 'income' ? 'ws-amt-in' : 'ws-amt-out'}">${e.entry_type === 'income' ? '+' : '−'}${Number(e.amount).toFixed(2)}</td>
           <td data-label="Added by">${whoWhen(e.created_by_name, e.created_at, escapeHtml)}</td>
           <td data-label="Receipt">${e.receipt_path ? '<button type="button" class="ws-edit-btn" data-fin-receipt-view>View</button>' : '-'}</td>
           <td class="ws-row-actions"><button type="button" class="ws-edit-btn" data-fin-edit>Edit</button> <button type="button" class="ws-row-del" data-fin-del>×</button></td>
-        </tr>`,
-      });
+        </tr>`;
+      els.finBody.innerHTML = `
+        <div class="ws-table-wrap">
+          <table class="ws-table ws-table--entries">
+            <thead><tr><th>Date</th><th>Type</th><th>Category</th><th>Description</th><th class="ws-num">Amount</th><th>Added by</th><th>Receipt</th><th></th></tr></thead>
+            <tbody>${periodRows.length ? periodRows.map(finRow).join('') : `<tr><td class="ws-empty" colspan="8">No entries in ${escapeHtml(state.finLabel)}.</td></tr>`}</tbody>
+          </table>
+        </div>`;
       els.finBody.querySelectorAll('[data-fin-receipt-view]').forEach((btn: any) => {
         btn.addEventListener('click', async () => {
           const path = btn.closest('tr').dataset.receiptPath;
@@ -4298,20 +4299,19 @@ const LESSON_LINKS = Object.entries(lessonsData).map(([key, v]) => ({
           <p class="ws-box-now-num">${box.balance.toFixed(2)}</p>
           <p class="ws-box-now-meta">${lc ? `Last counted on ${escapeHtml(lc.event_date)} by ${escapeHtml(lc.created_by_name || '-')}` : 'Not counted yet'}. Started with ${Number(o.amount).toFixed(2)} on ${escapeHtml(o.event_date)}.</p>
         `;
-        const line = (label: string, v: number, sign: string) => `<tr><td>${label}</td><td>${sign}${Math.abs(v).toFixed(2)}</td></tr>`;
+        const eq = (op: string, label: string, v: string, cls = '') => `<div class="ws-eq-cell ${cls}"><span class="ws-eq-op" aria-hidden="true">${op}</span><span class="ws-eq-label">${label}</span><span class="ws-eq-num">${v}</span></div>`;
+        const corr = box.corrections;
         els.boxBreakdown.innerHTML = `
           <h3 class="ws-admin-h3">How the box got to ${box.balance.toFixed(2)}</h3>
-          <table class="ws-statement-table">
-            <tbody>
-              ${line(`Starting amount (${escapeHtml(o.event_date)})`, Number(o.amount), '')}
-              ${line('Income added since', box.income, '+')}
-              ${line('Expenses paid since', box.expense, '−')}
-              ${line('Put into the bank', box.toBank, '−')}
-              ${line('Taken from the bank', box.fromBank, '+')}
-              ${line('Found or missing when counting', box.corrections, box.corrections < 0 ? '−' : '+')}
-              <tr class="ws-statement-net"><td>Cash in the box now</td><td>${box.balance.toFixed(2)}</td></tr>
-            </tbody>
-          </table>
+          <div class="ws-eq">
+            ${eq('', 'Started with', Number(o.amount).toFixed(2))}
+            ${eq('+', 'Income added', box.income.toFixed(2))}
+            ${eq('−', 'Expenses paid', box.expense.toFixed(2))}
+            ${eq('−', 'Put into the bank', box.toBank.toFixed(2))}
+            ${eq('+', 'Taken from the bank', box.fromBank.toFixed(2))}
+            ${eq(corr < 0 ? '−' : '+', 'Found or missing when counting', Math.abs(corr).toFixed(2))}
+            ${eq('=', 'Cash in the box now', box.balance.toFixed(2), 'ws-eq-cell--total')}
+          </div>
         `;
       }
       els.boxHistory.innerHTML = state.boxLogs.length ? renderDateGroups({

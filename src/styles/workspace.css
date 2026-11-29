@@ -690,3 +690,68 @@ body.is-app .ws-kpis--split > .ws-kpi-break:first-child { padding-top: 0; }
 @media (max-width: 720px) {
   body.is-app .ws-kpis--split { --per: 100% !important; }
 }
+
+/* Net Income Statement: income and expenses side by side, then the net */
+body.is-app .ws-statement { border: 0 !important; padding: 0 !important; background: none !important; }
+body.is-app .ws-statement > .ws-admin-h3:first-child { margin-top: 8px; }
+body.is-app .ws-stmt-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; }
+@media (max-width: 720px) { body.is-app .ws-stmt-cols { grid-template-columns: minmax(0, 1fr); } }
+body.is-app .ws-stmt-side .ws-statement-section td { padding-top: 6px; }
+body.is-app .ws-stmt-side td.ws-empty { text-align: left !important; padding: 8px 4px; color: var(--muted); }
+body.is-app .ws-stmt-net { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 28px; margin: 14px 0 0; padding: 14px 0; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--line); font: 400 0.9rem var(--font-sans); color: var(--muted); }
+body.is-app .ws-stmt-net b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; margin-left: 4px; }
+body.is-app .ws-stmt-net-total { margin-left: auto; font-size: 1.05rem; color: var(--ink); font-weight: 600; }
+body.is-app .ws-stmt-net-total b { font-size: 1.15rem; }
+@media (max-width: 640px) { body.is-app .ws-stmt-net { flex-direction: column; } body.is-app .ws-stmt-net-total { margin-left: 0; } }
+body.is-app .ws-fin-side { order: 0 !important; }
+body.is-app .ws-fin-cols { display: block; }
+body.is-app .ws-fin-side .ws-statement { max-width: none !important; margin: 0 0 12px; }
+body.is-app .ws-fin-side { position: static !important; }
+
+/* Cash box: how it got there, read left to right like a sum */
+body.is-app .ws-box-breakdown { max-width: none; }
+body.is-app .ws-eq { display: flex; flex-wrap: wrap; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 0 0 28px; }
+body.is-app .ws-eq-cell { position: relative; flex: 1 1 0; min-width: 120px; padding: 14px 16px 14px 28px; display: flex; flex-direction: column; gap: 4px; }
+body.is-app .ws-eq-cell:first-child { padding-left: 0; }
+body.is-app .ws-eq-op { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); font: 500 1.1rem var(--font-sans); color: var(--muted); }
+body.is-app .ws-eq-label { font: 500 0.8rem/1.3 var(--font-sans); color: var(--muted); }
+body.is-app .ws-eq-num { font: 600 1.15rem var(--font-sans); color: var(--ink); font-variant-numeric: tabular-nums; }
+body.is-app .ws-eq-cell--total { background: var(--hover); padding-right: 16px; }
+body.is-app .ws-eq-cell--total .ws-eq-num { font-size: 1.35rem; }
+@media (max-width: 900px) {
+  body.is-app .ws-eq { flex-direction: column; }
+  body.is-app .ws-eq-cell, body.is-app .ws-eq-cell:first-child { flex-direction: row; align-items: baseline; justify-content: space-between; padding: 10px 12px 10px 28px; border-bottom: 1px solid var(--line-soft); }
+  body.is-app .ws-eq-op { top: 50%; left: 6px; }
+  body.is-app .ws-eq-label { font-size: 0.9rem; color: var(--ink-2); }
+}
+body.is-app .ws-fin-cols { display: flex !important; flex-direction: column; }
+body.is-app .ws-fin-cols > .ws-fin-side { order: -1 !important; }
+
+/* Account menu: fits the screen and scrolls when there are many sessions */
+body.is-app .ws-account-menu {
+  max-height: calc(100svh - var(--app-bar) - 24px); overflow-y: auto; overscroll-behavior: contain;
+  width: min(300px, calc(100vw - 24px)); max-width: none; padding: 14px; background: #fff; z-index: 60;
+}
+body.is-app .ws-account-subhead { font: 600 0.78rem var(--font-sans); letter-spacing: 0; text-transform: none; color: var(--muted); }
+body.is-app .ws-devices { gap: 0; margin-bottom: 10px; border-top: 1px solid var(--line-soft); }
+body.is-app .ws-device-row { padding: 10px 2px; background: none; border: 0; border-bottom: 1px solid var(--line-soft); border-radius: 0; }
+body.is-app .ws-device-badge { border-radius: 4px; background: var(--sel); color: var(--color-brand); font: 600 0.7rem/1.5 var(--font-sans); padding: 1px 6px; }
+body.is-app .ws-device-kick { color: var(--danger); font: 500 0.82rem var(--font-sans); background: none; border: 0; }
+@media (max-width: 720px) { body.is-app .ws-account-menu { position: fixed; top: calc(var(--app-bar) + 6px); right: 12px; left: auto; } }
+
+/* Ledger entries table: amounts lined up on the right, + green, − maroon */
+body.is-app .ws-table .ws-num { text-align: right; white-space: nowrap; }
+body.is-app .ws-amt-in { color: #2f6b47; font-weight: 600; }
+body.is-app .ws-amt-out { color: var(--color-brand); font-weight: 600; }
+@media (max-width: 640px) { body.is-app .ws-table .ws-num { text-align: left; } }
+/* Phones: label on the left, the value (with any tags or dates) flowing on the right */
+@media (max-width: 640px) {
+  body.is-app .ws-table:not(.ws-table--compact-row):not(.ws-table--collapsible):not(.ws-table--people) td[data-label] {
+    display: block; position: relative; padding: 5px 0 5px 38%; min-height: 1.6em; text-align: left;
+  }
+  body.is-app .ws-table:not(.ws-table--compact-row):not(.ws-table--collapsible):not(.ws-table--people) td[data-label]::before {
+    position: absolute; left: 0; top: 6px; width: 35%;
+  }
+  body.is-app .ws-table td[data-label] .ws-allergy-badge, body.is-app .ws-table td[data-label] .ws-badge { margin-left: 4px; }
+  body.is-app .ws-table--entries td[data-label="Amount"] { font-size: 1.05rem; }
+}
