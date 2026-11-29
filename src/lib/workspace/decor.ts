@@ -137,6 +137,16 @@ function run() {
   });
 }
 
+// Belt and braces: after any click or change (a date, a month, a group, a
+// tick), look again shortly after, once the page has redrawn.
+function later() {
+  if (!document.querySelector('.ws-panels')) return;
+  setTimeout(run, 250);
+  setTimeout(run, 1200);
+}
+document.addEventListener('click', later);
+document.addEventListener('change', later);
+
 let mo: MutationObserver | null = null;
 export function initDecor() {
   mo?.disconnect();
