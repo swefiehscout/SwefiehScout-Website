@@ -482,10 +482,31 @@ const LESSON_LINKS = Object.entries(lessonsData).map(([key, v]) => ({
         <section class="ws-panel" data-panel="finance" hidden>
           <div class="ws-subtabs">
             <button type="button" class="ws-subtab ws-subtab--active" data-subtabs="finance" data-subtab="ledger">Ledger</button>
+            <button type="button" class="ws-subtab" data-subtabs="finance" data-subtab="netincome">Net Income</button>
             <button type="button" class="ws-subtab" data-subtabs="finance" data-subtab="box">Cash Box</button>
             <button type="button" class="ws-subtab" data-subtabs="finance" data-subtab="activity">Activity Log</button>
             <button type="button" class="ws-subtab" data-subtabs="finance" data-subtab="categories">Categories</button>
           </div>
+
+          <!-- The period picker serves both Ledger and Net Income (hidden on
+               the other sub-tabs, see workspace.css). -->
+            <div class="ws-fin-bar">
+              <div class="ws-fin-bar-period">
+                <label class="ws-field ws-field--inline">
+                  <span>Month</span>
+                  <select data-fin-month></select>
+                </label>
+                <label class="ws-field ws-field--inline">
+                  <span>Year</span>
+                  <select data-fin-year></select>
+                </label>
+              </div>
+              <div class="ws-fin-bar-actions" data-fin-actions>
+                <!-- Quick export of the period on screen, for every group
+                     (also on the Reports tab). -->
+                <button type="button" class="btn-primary" data-fin-download>Download PDF</button>
+              </div>
+            </div>
 
           <div data-subpanel="finance:ledger">
             <p class="ws-att-hint">Every income and expense for this group. Add one each time money comes in or goes out.</p>
@@ -529,29 +550,15 @@ const LESSON_LINKS = Object.entries(lessonsData).map(([key, v]) => ({
               </div>
             </form>
 
-            <div class="ws-fin-bar">
-              <div class="ws-fin-bar-period">
-                <label class="ws-field ws-field--inline">
-                  <span>Month</span>
-                  <select data-fin-month></select>
-                </label>
-                <label class="ws-field ws-field--inline">
-                  <span>Year</span>
-                  <select data-fin-year></select>
-                </label>
-              </div>
-              <div class="ws-fin-bar-actions" data-fin-actions>
-                <!-- Quick export of the period on screen, for every group
-                     (also on the Reports tab). -->
-                <button type="button" class="btn-primary" data-fin-download>Download PDF</button>
-              </div>
-            </div>
             <div class="ws-stat-row ws-stat-row--3 ws-fin-totals" data-fin-stats></div>
             <p class="ws-box-hint" data-fin-box-hint hidden></p>
 
             <h3 class="ws-admin-h3" data-fin-entries-title>Entries</h3>
             <div data-fin-body></div>
+          </div>
 
+          <div data-subpanel="finance:netincome" hidden>
+            <p class="ws-att-hint">Income and expenses by category for the period picked above, and what was left over.</p>
             <div class="ws-statement" data-fin-statement></div>
           </div>
 

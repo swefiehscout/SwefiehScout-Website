@@ -755,3 +755,8 @@ body.is-app .ws-amt-out { color: var(--color-brand); font-weight: 600; }
   body.is-app .ws-table td[data-label] .ws-allergy-badge, body.is-app .ws-table td[data-label] .ws-badge { margin-left: 4px; }
   body.is-app .ws-table--entries td[data-label="Amount"] { font-size: 1.05rem; }
 }
+
+/* Finance: the period bar serves Ledger and Net Income only; "+ Add an entry" only on Ledger */
+body.is-app [data-panel="finance"]:has(:is([data-subpanel="finance:box"], [data-subpanel="finance:activity"], [data-subpanel="finance:categories"]):not([hidden])) > .ws-fin-bar { display: none; }
+body.is-app [data-panel="finance"]:has([data-subpanel="finance:netincome"]:not([hidden])) [data-fin-actions] .ws-sheet-launch { display: none; }
+body.is-app [data-subpanel="finance:netincome"] .ws-statement > .ws-admin-h3:first-child { margin-top: 0; }

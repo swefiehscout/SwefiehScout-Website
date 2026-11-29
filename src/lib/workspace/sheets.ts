@@ -91,7 +91,7 @@ function setup(form: HTMLFormElement) {
   bar.append(btn);
   // data-launch-in="<selector>" puts the button in a control bar of the
   // same section instead of where the form sits.
-  const host = form.dataset.launchIn ? form.parentElement?.querySelector(form.dataset.launchIn) : null;
+  const host = form.dataset.launchIn ? form.closest('.ws-panel')?.querySelector(form.dataset.launchIn) : null;
   if (host) host.append(bar); else form.before(bar);
   // The explanation just above becomes the left side of the same row.
   const intro = host ? null : bar.previousElementSibling;
