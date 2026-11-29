@@ -489,7 +489,10 @@ const LESSON_LINKS = Object.entries(lessonsData).map(([key, v]) => ({
           </div>
 
           <!-- The period picker serves both Ledger and Net Income (hidden on
-               the other sub-tabs, see workspace.css). -->
+               the other sub-tabs, see workspace.css), under the open sub-tab's
+               own one-line intro. -->
+          <p class="ws-att-hint ws-fin-intro" data-fin-intro="ledger">Every income and expense for this group. Add one each time money comes in or goes out.</p>
+          <p class="ws-att-hint ws-fin-intro" data-fin-intro="netincome">Income and expenses by category for the period picked below, and what was left over.</p>
             <div class="ws-fin-bar">
               <div class="ws-fin-bar-period">
                 <label class="ws-field ws-field--inline">
@@ -509,7 +512,6 @@ const LESSON_LINKS = Object.entries(lessonsData).map(([key, v]) => ({
             </div>
 
           <div data-subpanel="finance:ledger">
-            <p class="ws-att-hint">Every income and expense for this group. Add one each time money comes in or goes out.</p>
             <form class="ws-member-form" data-fin-form data-launch-in="[data-fin-actions]">
               <div class="ws-member-form-bar" aria-hidden="true"></div>
               <p class="ws-member-form-title" data-fin-form-title>Add an entry</p>
@@ -558,7 +560,6 @@ const LESSON_LINKS = Object.entries(lessonsData).map(([key, v]) => ({
           </div>
 
           <div data-subpanel="finance:netincome" hidden>
-            <p class="ws-att-hint">Income and expenses by category for the period picked above, and what was left over.</p>
             <div class="ws-statement" data-fin-statement></div>
           </div>
 

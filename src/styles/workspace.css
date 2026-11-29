@@ -879,11 +879,11 @@ body.is-app .ws-att-calendar .curr-day-cell--selected .ws-att-dot { background: 
 body.is-app .ws-progress { flex: none; height: 4px; min-height: 4px; }
 
 /* Fees on phones: one line per member like Attendance; Edit opens Amount and Paid on */
-body.is-app .ws-fee-toggle { display: none; }
+body.is-app .ws-row-toggle { display: none; }
 @media (max-width: 640px) {
-  body.is-app [data-panel="fees"] .ws-table--compact-row tbody tr > td.ws-fee-toggle { display: block; order: 4; width: auto; flex: 0 0 auto; margin-left: auto; padding: 0; border: 0; }
-  body.is-app [data-panel="fees"] .ws-table--compact-row tbody tr > td.ws-fee-toggle::before { content: none; }
-  body.is-app [data-panel="fees"] .ws-fee-toggle .ws-edit-btn { min-height: 32px; padding: 0 10px; font-size: 0.82rem; }
+  body.is-app [data-panel="fees"] .ws-table--compact-row tbody tr > td.ws-row-toggle { display: block; order: 4; width: auto; flex: 0 0 auto; margin-left: auto; padding: 0; border: 0; }
+  body.is-app [data-panel="fees"] .ws-table--compact-row tbody tr > td.ws-row-toggle::before { content: none; }
+  body.is-app [data-panel="fees"] .ws-row-toggle .ws-edit-btn { min-height: 32px; padding: 0 10px; font-size: 0.82rem; }
   body.is-app [data-panel="fees"] .ws-table--compact-row td[data-label="Paid"] { order: 5; margin-left: 4px; }
   body.is-app [data-panel="fees"] .ws-table--compact-row tr:not(.is-open) > td[data-label="Amount"],
   body.is-app [data-panel="fees"] .ws-table--compact-row tr:not(.is-open) > td[data-label="Paid on"] { display: none !important; }
@@ -896,4 +896,100 @@ body.is-app :is(.ws-dash-delta, .ws-stat-note, .ws-dash-donut-foot, .ws-att-hint
 /* Phones: figures always 2 per row (the whole-rows rule above is for wider screens) */
 @media (max-width: 720px) {
   body.is-app :is(.ws-dash-kpis, .ws-stat-row):not(.ws-kpis--split) { --per: 50% !important; }
+}
+
+/* Finance: the open sub-tab's one-line intro sits above the period bar */
+body.is-app .ws-fin-intro { display: none; }
+body.is-app [data-panel="finance"]:has([data-subpanel="finance:ledger"]:not([hidden])) .ws-fin-intro[data-fin-intro="ledger"],
+body.is-app [data-panel="finance"]:has([data-subpanel="finance:netincome"]:not([hidden])) .ws-fin-intro[data-fin-intro="netincome"] { display: block; }
+
+@media (max-width: 640px) {
+  /* "+ Add an entry" and "Download PDF" side by side */
+  body.is-app .ws-fin-bar-actions { flex-direction: row-reverse; flex-wrap: nowrap; }
+  body.is-app .ws-fin-bar-actions > * { width: auto; flex: 1 1 0; min-width: 0; }
+  body.is-app .ws-fin-bar-actions .ws-sheet-launch-btn, body.is-app .ws-fin-bar-actions > .btn-primary { width: 100%; padding: 0 10px; }
+
+  /* Ledger entries: category and amount, then description and date; Details opens the rest */
+  body.is-app .ws-table--entries tbody tr { display: flex !important; flex-wrap: wrap; align-items: baseline; column-gap: 12px; row-gap: 2px; padding: 12px 0 !important; }
+  body.is-app .ws-table--entries tbody tr > td { display: block !important; position: static !important; padding: 0 !important; min-height: 0 !important; border: 0 !important; }
+  body.is-app .ws-table--entries tbody tr > td::before { content: none !important; }
+  body.is-app .ws-table--entries td.ws-row-num, body.is-app .ws-table--entries td[data-label="Type"] { display: none !important; }
+  body.is-app .ws-table--entries td[data-label="Category"] { order: 1; flex: 1 1 auto; min-width: 0; font-weight: 600; }
+  body.is-app .ws-table--entries td[data-label="Amount"] { order: 2; margin-left: auto; font-size: 1.05rem !important; }
+  body.is-app .ws-table--entries td[data-label="Description"] { order: 3; flex: 1 1 100%; color: var(--ink-2); font-size: 0.9rem; }
+  body.is-app .ws-table--entries td[data-label="Date"] { order: 4; color: var(--muted); font-size: 0.82rem; align-self: center; }
+  body.is-app .ws-table--entries td.ws-row-toggle { display: block !important; order: 5; margin-left: auto; }
+  body.is-app .ws-table--entries .ws-row-toggle .ws-edit-btn { min-height: 30px; padding: 0 10px; font-size: 0.82rem; }
+  /* Hidden until Details */
+  body.is-app .ws-table--entries tr:not(.is-open) > td[data-label="Added by"],
+  body.is-app .ws-table--entries tr:not(.is-open) > td[data-label="Receipt"],
+  body.is-app .ws-table--entries tr:not(.is-open) > td.ws-row-actions { display: none !important; }
+  body.is-app .ws-table--entries tr.is-open { background: #faf9f7; padding-left: 8px !important; padding-right: 8px !important; }
+  body.is-app .ws-table--entries tr.is-open > td[data-label="Added by"],
+  body.is-app .ws-table--entries tr.is-open > td[data-label="Receipt"] { order: 6; flex: 1 1 100%; margin-top: 8px; font-size: 0.88rem; }
+  body.is-app .ws-table--entries tr.is-open > td[data-label="Added by"]::before,
+  body.is-app .ws-table--entries tr.is-open > td[data-label="Receipt"]::before { content: attr(data-label) !important; display: inline-block !important; position: static !important; width: 84px; color: var(--muted); font-size: 0.8rem; }
+  body.is-app .ws-table--entries tr.is-open > td[data-label="Receipt"] { order: 7; margin-top: 4px; }
+  body.is-app .ws-table--entries tr.is-open > td.ws-row-actions { order: 8; flex: 1 1 100%; display: flex !important; gap: 10px; margin-top: 10px; }
+  body.is-app .ws-table--entries tr.is-open > td.ws-row-actions .ws-edit-btn { flex: 1; min-height: 40px; }
+  body.is-app .ws-table--entries td[data-label="Added by"] .ws-av { display: none; }
+  body.is-app .ws-table--entries td[data-label="Added by"] .ws-stamp { display: inline; padding: 0 0 0 6px !important; }
+}
+@media (max-width: 640px) {
+  body.is-app .ws-table--entries tbody tr > td { width: auto !important; max-width: none !important; }
+  body.is-app .ws-table--entries td[data-label="Description"],
+  body.is-app .ws-table--entries tr.is-open > td[data-label="Added by"],
+  body.is-app .ws-table--entries tr.is-open > td[data-label="Receipt"],
+  body.is-app .ws-table--entries tr.is-open > td.ws-row-actions { width: 100% !important; }
+  body.is-app .ws-table--entries td[data-label="Category"] { flex: 1 1 0 !important; }
+  body.is-app .ws-table--entries td[data-label="Amount"] { flex: none; }
+  body.is-app .ws-table--entries td[data-label="Date"] { flex: 1 1 auto; }
+  body.is-app .ws-table--entries td.ws-row-toggle { flex: none; }
+}
+
+/* Phones, every table: label on the left, the whole value (initials and name,
+   time stamps, tags, amounts with their difference) flowing on the right as
+   one piece. Beats the older grid layout, which split multi-part values
+   onto separate lines. Compact lists keep their own layouts. */
+@media (max-width: 640px) {
+  body.is-app .ws-table:not(.ws-table--compact-row):not(.ws-table--collapsible):not(.ws-table--people):not(.ws-table--entries) tbody td[data-label] {
+    display: block !important; position: relative !important; grid-template-columns: none !important;
+    padding: 5px 0 5px 36% !important; min-height: 1.7em; text-align: left !important;
+  }
+  body.is-app .ws-table:not(.ws-table--compact-row):not(.ws-table--collapsible):not(.ws-table--people):not(.ws-table--entries) tbody td[data-label]::before {
+    position: absolute !important; left: 0; top: 7px; width: 33%; margin: 0 !important;
+    content: attr(data-label); font: 500 0.78rem/1.3 var(--font-sans); color: var(--muted); text-transform: none; letter-spacing: 0;
+  }
+  body.is-app .ws-table tbody td[data-label] .ws-badge,
+  body.is-app .ws-table tbody td[data-label] .ws-allergy-badge { display: inline-block; width: auto; }
+  body.is-app .ws-table tbody td[data-label] .ws-av { display: inline-grid; vertical-align: middle; }
+  body.is-app .ws-table tbody td[data-label] > .ws-stamp { display: block; padding-left: 0 !important; margin-top: 1px; }
+  body.is-app .ws-table tbody td[data-label]:has(> .ws-av) > .ws-stamp { padding-left: 32px !important; }
+  body.is-app .ws-table tbody td[data-label] .ws-box-diff { display: inline; margin-left: 6px; }
+  body.is-app .ws-table tbody td.ws-row-actions { display: flex !important; gap: 10px; padding: 8px 0 0 !important; }
+  body.is-app .ws-table tbody td.ws-row-actions::before { content: none !important; }
+}
+
+/* Phones, label/value tables: label column and value column side by side,
+   the value kept as one piece (src/lib/workspace/decor.ts wraps it). */
+@media (max-width: 640px) {
+  body.is-app .ws-table:not(.ws-table--compact-row):not(.ws-table--collapsible):not(.ws-table--people):not(.ws-table--entries) tbody td[data-label] {
+    display: grid !important; grid-template-columns: 34% minmax(0, 1fr) !important; column-gap: 12px; align-items: baseline;
+    padding: 5px 0 !important; min-height: 0;
+  }
+  body.is-app .ws-table:not(.ws-table--compact-row):not(.ws-table--collapsible):not(.ws-table--people):not(.ws-table--entries) tbody td[data-label]::before {
+    position: static !important; width: auto; grid-column: 1;
+  }
+  body.is-app .ws-table tbody td[data-label] > .ws-cell-v { grid-column: 2; min-width: 0; overflow-wrap: anywhere; }
+  body.is-app .ws-table tbody td[data-label] > .ws-cell-v > .ws-stamp { display: block; margin-top: 1px; }
+  body.is-app .ws-table tbody td[data-label] > .ws-cell-v:has(> .ws-av) > .ws-stamp { padding-left: 32px; }
+  /* The "#" line adds nothing on a phone */
+  body.is-app .ws-table:not(.ws-table--compact-row):not(.ws-table--collapsible):not(.ws-table--people) tbody td.ws-row-num { display: none !important; }
+}
+@media (max-width: 640px) {
+  body.is-app .ws-table:not(.ws-table--compact-row):not(.ws-table--collapsible):not(.ws-table--people):not(.ws-table--entries) tbody td.ws-row-num,
+  body.is-app .ws-table:not(.ws-table--compact-row):not(.ws-table--collapsible):not(.ws-table--people):not(.ws-table--entries) tbody td[data-label="#"] { display: none !important; }
+  /* Arabic values read right to left inside their own column; the label stays on the left */
+  body.is-app .ws-table:not(.ws-table--compact-row):not(.ws-table--collapsible):not(.ws-table--people):not(.ws-table--entries) tbody td[data-label] { direction: ltr !important; }
+  body.is-app .ws-table tbody td[data-label] > .ws-cell-v { unicode-bidi: plaintext; text-align: start; }
 }

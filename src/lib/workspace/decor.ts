@@ -22,6 +22,24 @@ function syncGroup() {
   }
 }
 
+// ---------- Table cells: the value as one piece ----------
+// On phones each cell shows its label on the left and its value on the
+// right. Wrapping the value's pieces (name, time stamp, tags, amounts) in one
+// span keeps them together beside the label, however long the label is.
+const SPECIAL_TABLES = '.ws-table--compact-row, .ws-table--collapsible, .ws-table--people, .ws-table--entries';
+function wrapCells(root: ParentNode) {
+  root.querySelectorAll<HTMLTableCellElement>('table.ws-table tbody td[data-label]').forEach((td) => {
+    if (td.dataset.wrapped || td.closest(SPECIAL_TABLES)) return;
+    const first = td.firstElementChild;
+    if (first?.classList.contains('ws-cell-v') && td.childNodes.length === 1) { td.dataset.wrapped = '1'; return; }
+    const v = document.createElement('span');
+    v.className = 'ws-cell-v';
+    while (td.firstChild) v.append(td.firstChild);
+    td.append(v);
+    td.dataset.wrapped = '1';
+  });
+}
+
 // ---------- Initials circles ----------
 // People tables only (not vendors, items or sponsors), plus "who did it" columns.
 const PEOPLE_PANELS = ['roster', 'archive', 'approvals', 'leaderroster', 'leaderarchive', 'people'];
@@ -70,10 +88,11 @@ function decoratePeople(root: ParentNode) {
   });
   WHO_LABELS.forEach((l) => root.querySelectorAll<HTMLElement>(`td[data-label="${l}"]`).forEach((td) => cells.push(td)));
   cells.forEach((td) => {
-    if (td.querySelector(':scope > .ws-av')) return;
-    const name = leadingText(td);
+    const host = td.querySelector<HTMLElement>(':scope > .ws-cell-v') || td;
+    if (host.querySelector(':scope > .ws-av')) return;
+    const name = leadingText(host);
     if (!name || name === '-' || /^\d/.test(name)) return;
-    addAvatar(td, name);
+    addAvatar(host, name);
   });
   // Admin People rows keep the name in its own span
   root.querySelectorAll<HTMLElement>('.ws-person-name').forEach((n) => {
@@ -123,25 +142,32 @@ function decorateProgress(root: ParentNode) {
   });
 }
 
-// ---------- Fees on phones: one line per member, Edit opens the amount ----------
+// ---------- Phones: compact rows with a button that opens the rest ----------
+// Fees: one line per member, Edit opens the amount. Ledger: category and
+// amount, Details opens who added it, the receipt and Edit / delete.
+function addRowToggle(tr: HTMLTableRowElement, label: string) {
+  const td = document.createElement('td');
+  td.className = 'ws-row-toggle';
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'ws-edit-btn';
+  b.textContent = label;
+  b.setAttribute('aria-expanded', 'false');
+  b.addEventListener('click', () => {
+    const open = !tr.classList.contains('is-open');
+    tr.classList.toggle('is-open', open);
+    b.textContent = open ? 'Close' : label;
+    b.setAttribute('aria-expanded', String(open));
+  });
+  td.append(b);
+  tr.append(td);
+}
 function decorateFees(root: ParentNode) {
   root.querySelectorAll<HTMLTableRowElement>('[data-panel="fees"] tbody tr').forEach((tr) => {
-    if (!tr.querySelector('[data-fee-amount]') || tr.querySelector('.ws-fee-toggle')) return;
-    const td = document.createElement('td');
-    td.className = 'ws-fee-toggle';
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'ws-edit-btn';
-    b.textContent = 'Edit';
-    b.setAttribute('aria-expanded', 'false');
-    b.addEventListener('click', () => {
-      const open = !tr.classList.contains('is-open');
-      tr.classList.toggle('is-open', open);
-      b.textContent = open ? 'Close' : 'Edit';
-      b.setAttribute('aria-expanded', String(open));
-    });
-    td.append(b);
-    tr.append(td);
+    if (tr.querySelector('[data-fee-amount]') && !tr.querySelector('.ws-row-toggle')) addRowToggle(tr, 'Edit');
+  });
+  root.querySelectorAll<HTMLTableRowElement>('.ws-table--entries tbody tr').forEach((tr) => {
+    if (tr.querySelector('[data-fin-edit]') && !tr.querySelector('.ws-row-toggle')) addRowToggle(tr, 'Details');
   });
 }
 
@@ -154,6 +180,7 @@ function run() {
     syncGroup();
     const panels = document.querySelector('.ws-panels');
     if (!panels) return;
+    wrapCells(panels);
     decoratePeople(panels);
     decorateEmpty(panels);
     decorateProgress(panels);
