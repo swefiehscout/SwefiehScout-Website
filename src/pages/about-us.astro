@@ -7,8 +7,8 @@ import { thumb } from '../lib/scenic-photos';
 const sections = [
   { id: 'story', en: 'Our story', ar: 'قصتنا' },
   { id: 'patron', en: 'Our patron', ar: 'شفيعنا' },
-  { id: 'team', en: 'Our team', ar: 'فريقنا' },
   { id: 'church', en: 'Our church', ar: 'كنيستنا' },
+  { id: 'team', en: 'Our team', ar: 'فريقنا' },
 ];
 
 const leaders = [
@@ -114,6 +114,58 @@ const priests = [
     </div>
   </section>
 
+  <!-- ============ Church ============ -->
+  <section class="band band--plain anchor" id="church" aria-label="Inside the cathedral">
+    <img src="/images/photos/church-interior.jpg" alt="Inside the cathedral, with its Byzantine icons" loading="lazy" />
+    <div class="wrap">
+      <div class="band-body">
+        <h2 class="t-h2">The Presentation of the Lord Cathedral</h2>
+        <p class="t-ar-h3" lang="ar" style="color:#f3e6d8">كاتدرائية دخول السيد إلى الهيكل</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--alt" aria-labelledby="church-title">
+    <div class="wrap">
+      <SecHead id="church-title" title="Our church" titleAr="كنيستنا" />
+      <div class="bi t-body">
+        <p>The Presentation of the Lord Cathedral is our spiritual home. Its priests lead our prayers, mentor our scouts, and remind us that scouting is more than adventure: it is a way of growing closer to God through humble service.</p>
+        <p dir="rtl" lang="ar">كاتدرائية دخول السيد إلى الهيكل هي بيتنا الروحي. يقيم كهنتها الصلوات ويرشدون كشافتنا، ويذكّروننا بأن الكشفية ليست مجرد مغامرة، بل طريق للتقرّب إلى الله وخدمة الآخرين بالمحبة والتواضع.</p>
+      </div>
+      <div class="people people--4 mt">
+        {priests.map((p) => (
+          <figure class="person person--cutout">
+            <div class="photo"><img src={p.photo} alt={p.name} loading="lazy" /></div>
+            <b>{p.name}</b>
+            <span dir="rtl" lang="ar">{p.nameAr}</span>
+          </figure>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="cathedral-title">
+    <div class="wrap">
+      <SecHead id="cathedral-title" title="The cathedral" titleAr="الكاتدرائية" />
+      <div class="bi t-body">
+        <div>
+          <p>The cathedral belongs to the Greek Orthodox Metropolis of Philadelphia, and was built in 1985, in the reign of His Majesty King Hussein and under Patriarch Diodoros I.</p>
+          <p>The ground floor seats about 600 people beneath columns painted with icons of saints and apostles. The upper gallery seats about 100 and opens for the Akathist Hymn and Holy Week.</p>
+          <p>The halls beneath the church host youth programmes, baptisms, weddings and our scouting activities. The Youth Hall by the eastern entrance is where young people meet and grow in faith together.</p>
+        </div>
+        <div dir="rtl" lang="ar">
+          <p>تتبع الكاتدرائية مطرانية الروم الأرثوذكس في فيلادلفيا، وقد بُنيت عام ١٩٨٥ في عهد جلالة الملك الحسين بن طلال رحمه الله، وفي عهد البطريرك ذيوذوروس الأول.</p>
+          <p>يتسع الطابق الأرضي لنحو ٦٠٠ شخص تحت أعمدة مرسومة بأيقونات القديسين والرسل، ويتسع الطابق العلوي لنحو ١٠٠ شخص ويُفتح في مدائح السيدة العذراء وأسبوع الآلام.</p>
+          <p>تستضيف القاعات أسفل الكنيسة البرامج الشبابية وحفلات العماد والزفاف وأنشطتنا الكشفية، وقاعة الشبيبة بجانب المدخل الشرقي هي مكان لقاء الشباب ونموّهم في الإيمان معًا.</p>
+        </div>
+      </div>
+      <p class="btn-row mt">
+        <a class="btn btn--line" href="https://www.instagram.com/presentationofthelordcathedral" target="_blank" rel="noopener">Cathedral on Instagram</a>
+        <a class="btn btn--line" href="https://www.facebook.com/profile.php?id=61567862633827" target="_blank" rel="noopener">Cathedral on Facebook</a>
+      </p>
+    </div>
+  </section>
+
   <!-- ============ Team ============ -->
   <section class="band band--plain anchor" id="team" aria-label="Our administrative board">
     <img src="/images/photos/board.jpg" alt="The administrative board of the group" loading="lazy" style="object-position: 50% 55%" />
@@ -174,58 +226,6 @@ const priests = [
           </li>
         ))}
       </ol>
-    </div>
-  </section>
-
-  <!-- ============ Church ============ -->
-  <section class="band band--plain anchor" id="church" aria-label="Inside the cathedral">
-    <img src="/images/photos/church-interior.jpg" alt="Inside the cathedral, with its Byzantine icons" loading="lazy" />
-    <div class="wrap">
-      <div class="band-body">
-        <h2 class="t-h2">The Presentation of the Lord Cathedral</h2>
-        <p class="t-ar-h3" lang="ar" style="color:#f3e6d8">كاتدرائية دخول السيد إلى الهيكل</p>
-      </div>
-    </div>
-  </section>
-
-  <section class="section section--alt" aria-labelledby="church-title">
-    <div class="wrap">
-      <SecHead id="church-title" title="Our church" titleAr="كنيستنا" />
-      <div class="bi t-body">
-        <p>The Presentation of the Lord Cathedral is our spiritual home. Its priests lead our prayers, mentor our scouts, and remind us that scouting is more than adventure: it is a way of growing closer to God through humble service.</p>
-        <p dir="rtl" lang="ar">كاتدرائية دخول السيد إلى الهيكل هي بيتنا الروحي. يقيم كهنتها الصلوات ويرشدون كشافتنا، ويذكّروننا بأن الكشفية ليست مجرد مغامرة، بل طريق للتقرّب إلى الله وخدمة الآخرين بالمحبة والتواضع.</p>
-      </div>
-      <div class="people people--4 mt">
-        {priests.map((p) => (
-          <figure class="person person--cutout">
-            <div class="photo"><img src={p.photo} alt={p.name} loading="lazy" /></div>
-            <b>{p.name}</b>
-            <span dir="rtl" lang="ar">{p.nameAr}</span>
-          </figure>
-        ))}
-      </div>
-    </div>
-  </section>
-
-  <section class="section" aria-labelledby="cathedral-title">
-    <div class="wrap">
-      <SecHead id="cathedral-title" title="The cathedral" titleAr="الكاتدرائية" />
-      <div class="bi t-body">
-        <div>
-          <p>The cathedral belongs to the Greek Orthodox Metropolis of Philadelphia, and was built in 1985, in the reign of His Majesty King Hussein and under Patriarch Diodoros I.</p>
-          <p>The ground floor seats about 600 people beneath columns painted with icons of saints and apostles. The upper gallery seats about 100 and opens for the Akathist Hymn and Holy Week.</p>
-          <p>The halls beneath the church host youth programmes, baptisms, weddings and our scouting activities. The Youth Hall by the eastern entrance is where young people meet and grow in faith together.</p>
-        </div>
-        <div dir="rtl" lang="ar">
-          <p>تتبع الكاتدرائية مطرانية الروم الأرثوذكس في فيلادلفيا، وقد بُنيت عام ١٩٨٥ في عهد جلالة الملك الحسين بن طلال رحمه الله، وفي عهد البطريرك ذيوذوروس الأول.</p>
-          <p>يتسع الطابق الأرضي لنحو ٦٠٠ شخص تحت أعمدة مرسومة بأيقونات القديسين والرسل، ويتسع الطابق العلوي لنحو ١٠٠ شخص ويُفتح في مدائح السيدة العذراء وأسبوع الآلام.</p>
-          <p>تستضيف القاعات أسفل الكنيسة البرامج الشبابية وحفلات العماد والزفاف وأنشطتنا الكشفية، وقاعة الشبيبة بجانب المدخل الشرقي هي مكان لقاء الشباب ونموّهم في الإيمان معًا.</p>
-        </div>
-      </div>
-      <p class="btn-row mt">
-        <a class="btn btn--line" href="https://www.instagram.com/presentationofthelordcathedral" target="_blank" rel="noopener">Cathedral on Instagram</a>
-        <a class="btn btn--line" href="https://www.facebook.com/profile.php?id=61567862633827" target="_blank" rel="noopener">Cathedral on Facebook</a>
-      </p>
     </div>
   </section>
 
