@@ -1,5 +1,5 @@
-// Small preview copies for the photo strips (home, About Us, Join Us, Our Band,
-// Leaders Workspace) and the Gallery album covers. Every photo under
+// Small preview copies for the home mosaic, About Us leaders, the Our Band
+// grid and the Gallery album covers. Every photo under
 // public/images/photos/ gets a WebP copy at
 // public/images/photos/thumbs/<same path>.webp, sized for the strip tiles
 // (at least 640 x 800, keeping the shape). Only missing or out-of-date copies are

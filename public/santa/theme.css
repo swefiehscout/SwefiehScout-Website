@@ -174,7 +174,6 @@ input:focus, select:focus, textarea:focus { border-color: var(--brand); box-shad
   padding: 24px; box-shadow: var(--shadow-sm);
 }
 .contact-card h3 { font: 600 12px var(--font-body); letter-spacing: .12em; text-transform: uppercase; color: var(--gold-deep); }
-.contact-card .big { font: 700 20px var(--font-display); color: var(--brand); }
 .pill { border: 1px solid var(--brand); border-radius: var(--radius); color: var(--brand); font: 600 13px var(--font-body); letter-spacing: 0; background: var(--surface); }
 .pill:hover { background: var(--brand); color: #fff; }
 .sent { border-radius: var(--radius); }

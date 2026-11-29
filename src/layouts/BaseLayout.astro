@@ -36,7 +36,7 @@ const metaDescription = description || 'The Greek Orthodox Scouts & Guides of Sw
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Markazi+Text:wght@400;500;600;700&family=Playfair+Display:wght@600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Markazi+Text:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap"
     />
     <ClientRouter />
   </head>
@@ -47,52 +47,5 @@ const metaDescription = description || 'The Greek Orthodox Scouts & Guides of Sw
     </main>
     {!isApp && <SiteFooter />}
     <Analytics />
-
-    <script is:inline>
-      // Stat counter, animates from 0 to the displayed number when the
-      // .stat-num element first enters the viewport, then pulses briefly
-      // when finished. Skips animation if prefers-reduced-motion is set.
-      (function () {
-        if (
-          window.matchMedia &&
-          window.matchMedia('(prefers-reduced-motion: reduce)').matches
-        ) return;
-        function bind() {
-          document.querySelectorAll('.stat-num').forEach(function (el) {
-            if (el.dataset.counted) return;
-            var raw = el.textContent.trim();
-            var match = raw.match(/^(\d+)/);
-            if (!match) return;
-            var target = parseInt(match[1], 10);
-            var suffix = raw.slice(match[1].length);
-            el.dataset.counted = '1';
-            var io = new IntersectionObserver(function (entries) {
-              entries.forEach(function (entry) {
-                if (!entry.isIntersecting) return;
-                io.unobserve(entry.target);
-                var start = performance.now();
-                var duration = 1100;
-                function tick(now) {
-                  var t = Math.min(1, (now - start) / duration);
-                  var eased = 1 - Math.pow(1 - t, 3);
-                  var value = Math.round(target * eased);
-                  entry.target.textContent = value + suffix;
-                  if (t < 1) {
-                    requestAnimationFrame(tick);
-                  } else {
-                    entry.target.classList.add('is-counted');
-                  }
-                }
-                requestAnimationFrame(tick);
-              });
-            }, { threshold: 0.4 });
-            io.observe(el);
-          });
-        }
-        bind();
-        document.addEventListener('astro:page-load', bind);
-      })();
-
-    </script>
   </body>
 </html>

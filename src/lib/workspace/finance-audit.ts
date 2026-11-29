@@ -57,7 +57,7 @@ const TABLES: Record<string, { label: (r: any) => string; fields: [string, strin
   },
 };
 
-export const AUDIT_ACTION_LABELS: Record<AuditRow['action'], string> = { insert: 'Added', update: 'Edited', delete: 'Deleted' };
+const AUDIT_ACTION_LABELS: Record<AuditRow['action'], string> = { insert: 'Added', update: 'Edited', delete: 'Deleted' };
 
 // { what: 'Edited', item: 'Expense "Snacks" (30.00)', changes: 'amount 25.00 → 30.00' }
 export function describeAudit(a: AuditRow): { what: string; item: string; changes: string } {

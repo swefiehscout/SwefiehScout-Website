@@ -79,7 +79,7 @@ body.is-app .ws-logo-mark { width: 30px; height: 30px; }
 body.is-app .ws-logo { font: 600 1rem/1.1 var(--font-sans); color: var(--ink); letter-spacing: -0.01em; white-space: nowrap; }
 body.is-app .ws-header-right { order: 3; margin-left: auto; flex-wrap: nowrap; gap: 4px; }
 
-/* Header links (Admin, Santa Team, Leaders Workspace): quiet text buttons */
+/* Header links (Admin, Leaders Workspace): quiet text buttons */
 body.is-app .ws-guide-link {
   white-space: nowrap; height: 34px; padding: 0 10px; gap: 6px;
   border: 0; border-radius: 6px; background: none; box-shadow: none;
@@ -264,13 +264,13 @@ body.is-app .btn-primary {
 }
 body.is-app .btn-primary:hover { background: var(--color-brand-light); transform: none; box-shadow: none; }
 body.is-app .btn-primary:disabled { opacity: 0.55; }
-body.is-app :is(.ws-edit-btn, .ws-form-cancel, .curr-nav-btn, .curr-nav-today, .curr-export, .ws-add-link, .ws-att-day-nav, .curr-day-nav-btn, .ws-check-again, .ws-content-card-move) {
+body.is-app :is(.ws-edit-btn, .ws-form-cancel, .curr-nav-btn, .curr-nav-today, .curr-export, .ws-add-link, .ws-att-day-nav, .curr-day-nav-btn, .ws-content-card-move) {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   min-height: 34px; padding: 0 12px; border: 1px solid #d9d3cb; border-radius: 6px; background: #fff; box-shadow: none;
   color: var(--ink); font: 500 0.86rem var(--font-sans); text-decoration: none; transform: none;
 }
-body.is-app :is(.ws-edit-btn, .ws-form-cancel, .curr-nav-btn, .curr-nav-today, .curr-export, .ws-add-link, .ws-att-day-nav, .curr-day-nav-btn, .ws-check-again):hover { background: var(--hover); border-color: #cbc4bb; color: var(--ink); transform: none; box-shadow: none; }
-body.is-app :is(.ws-edit-btn, .ws-form-cancel, .curr-nav-btn, .curr-nav-today, .curr-export, .ws-add-link, .ws-att-day-nav, .curr-day-nav-btn, .ws-check-again)[hidden] { display: none !important; }
+body.is-app :is(.ws-edit-btn, .ws-form-cancel, .curr-nav-btn, .curr-nav-today, .curr-export, .ws-add-link, .ws-att-day-nav, .curr-day-nav-btn):hover { background: var(--hover); border-color: #cbc4bb; color: var(--ink); transform: none; box-shadow: none; }
+body.is-app :is(.ws-edit-btn, .ws-form-cancel, .curr-nav-btn, .curr-nav-today, .curr-export, .ws-add-link, .ws-att-day-nav, .curr-day-nav-btn)[hidden] { display: none !important; }
 body.is-app .ws-form-cancel { min-height: 40px; padding: 0 16px; }
 body.is-app .curr-nav-btn, body.is-app .ws-att-day-nav, body.is-app .curr-day-nav-btn { width: 34px; padding: 0; }
 body.is-app .curr-export, body.is-app .curr-export:hover { min-height: 40px; padding: 0 16px; font-weight: 600; background: var(--color-brand); border-color: var(--color-brand); color: #fff; }
@@ -313,18 +313,18 @@ body.is-app .ws-stat-num { order: 2; }
 body.is-app .ws-dash-kpi-num, body.is-app .ws-stat-num {
   font: 600 1.7rem/1.15 var(--font-sans); color: var(--ink); letter-spacing: -0.02em; font-variant-numeric: lining-nums tabular-nums;
 }
-body.is-app .ws-stat-num--sm { font-size: 1.15rem; }
+
 body.is-app .ws-stat--accent .ws-stat-num { color: var(--color-brand); }
 body.is-app .ws-dash-delta { font: 500 0.8rem var(--font-sans); }
 @media (max-width: 720px) {
   body.is-app :is(.ws-dash-kpis, .ws-stat-row) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   body.is-app :is(.ws-dash-kpi, .ws-stat) { padding: 12px 14px; }
   body.is-app .ws-dash-kpi-num, body.is-app .ws-stat-num { font-size: 1.4rem; }
-  body.is-app .ws-stat-num--sm { font-size: 1.05rem; }
+  
 }
 
 /* ---------- Sections instead of cards ---------- */
-body.is-app :is(.ws-dash-card, .ws-statement, div.ws-member-form, .ws-copy-member-block, .ws-optional-block, .ws-sc-custom-panel) {
+body.is-app :is(.ws-dash-card, .ws-statement, div.ws-member-form, .ws-optional-block, .ws-sc-custom-panel) {
   margin: 0 0 28px; padding: 18px 0 0; background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none;
 }
 body.is-app .ws-dash-card:hover { transform: none; box-shadow: none; }
@@ -528,12 +528,8 @@ body.is-app .ws-dash-kpis + .ws-dash-grid, body.is-app .ws-dash-kpis + .ws-dash-
 
 /* A small line under a figure (who, when, what it includes) */
 body.is-app .ws-stat-note { order: 3; display: block; margin-top: 2px; font: 400 0.78rem/1.35 var(--font-sans); color: var(--muted); }
-body.is-app .ws-stat-text { display: flex; flex-direction: column; }
-body.is-app .ws-stat-label { order: 1; }
-body.is-app .ws-stat-num { order: 2; }
 /* Quiet secondary actions (Download PDF next to filters) */
-body.is-app .btn-primary.ws-btn-quiet { background: #fff; color: var(--ink); border: 1px solid #d9d3cb; font-weight: 500; }
-body.is-app .btn-primary.ws-btn-quiet:hover { background: var(--hover); }
+
 /* Cash Box: its three actions sit at the top */
 body.is-app .ws-box-actions { margin: 0 0 22px; }
 @media (max-width: 640px) { body.is-app .ws-box-actions > * { flex: 1 1 100%; } }
@@ -556,7 +552,6 @@ body.is-app .ws-statement-table td { padding: 8px 4px; border-bottom: 1px solid 
 body.is-app .ws-statement-table td:last-child { text-align: right; }
 body.is-app .ws-statement-section td { padding-top: 18px; text-align: left !important; text-transform: none; letter-spacing: 0; font: 600 0.92rem var(--font-sans); color: var(--ink); border-bottom: 1px solid var(--line); }
 body.is-app .ws-statement-total td { font-weight: 600; }
-body.is-app .ws-statement-net td { padding-top: 12px; font-weight: 700; font-size: 1rem; color: var(--ink); border-bottom: 0; border-top: 2px solid var(--ink); }
 
 /* Tables wider than the screen (src/lib/workspace/tables.ts) */
 body.is-app .ws-swipe-hint { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font: 500 0.8rem var(--font-sans); color: var(--muted); }
@@ -634,14 +629,7 @@ body.is-app .ws-stat--out .ws-stat-num { color: var(--color-brand); }
 body.is-app .ws-fin-totals { margin-bottom: 14px; }
 body.is-app .ws-fin-totals + .ws-box-hint { margin-bottom: 24px; }
 /* Entries on the left, the statement beside them on laptops */
-body.is-app .ws-fin-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px 40px; }
-@media (min-width: 1500px) {
-  body.is-app .ws-fin-cols { grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); align-items: start; }
-  body.is-app .ws-fin-side { position: sticky; top: calc(var(--app-bar) + 20px); }
-  body.is-app .ws-fin-side .ws-admin-h3 { margin-top: 28px; }
-}
-@media (max-width: 1499px) { body.is-app .ws-fin-side { order: -1; } body.is-app .ws-fin-side .ws-statement { max-width: 640px; } }
-body.is-app .ws-fin-side .ws-statement { margin: 0; }
+
 /* Cash box: the amount with its actions beside it */
 body.is-app .ws-box-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; padding: 20px 0; margin: 0 0 8px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 body.is-app .ws-box-now p { margin: 0; }
@@ -678,10 +666,6 @@ body.is-app .ws-stmt-net b { color: var(--ink); font-weight: 600; font-variant-n
 body.is-app .ws-stmt-net-total { margin-left: auto; font-size: 1.05rem; color: var(--ink); font-weight: 600; }
 body.is-app .ws-stmt-net-total b { font-size: 1.15rem; }
 @media (max-width: 640px) { body.is-app .ws-stmt-net { flex-direction: column; } body.is-app .ws-stmt-net-total { margin-left: 0; } }
-body.is-app .ws-fin-side { order: 0 !important; }
-body.is-app .ws-fin-cols { display: block; }
-body.is-app .ws-fin-side .ws-statement { max-width: none !important; margin: 0 0 12px; }
-body.is-app .ws-fin-side { position: static !important; }
 
 /* Cash box: how it got there, read left to right like a sum */
 body.is-app .ws-box-breakdown { max-width: none; }
@@ -699,8 +683,6 @@ body.is-app .ws-eq-cell--total .ws-eq-num { font-size: 1.35rem; }
   body.is-app .ws-eq-op { top: 50%; left: 6px; }
   body.is-app .ws-eq-label { font-size: 0.9rem; color: var(--ink-2); }
 }
-body.is-app .ws-fin-cols { display: flex !important; flex-direction: column; }
-body.is-app .ws-fin-cols > .ws-fin-side { order: -1 !important; }
 
 /* Account menu: fits the screen and scrolls when there are many sessions */
 body.is-app .ws-account-menu {
@@ -725,7 +707,6 @@ body.is-app .ws-amt-out { color: var(--color-brand); font-weight: 600; }
 body.is-app [data-panel="finance"]:has(:is([data-subpanel="finance:box"], [data-subpanel="finance:activity"], [data-subpanel="finance:categories"]):not([hidden])) > .ws-fin-bar { display: none; }
 body.is-app [data-panel="finance"]:has([data-subpanel="finance:netincome"]:not([hidden])) [data-fin-actions] .ws-sheet-launch { display: none; }
 body.is-app [data-subpanel="finance:netincome"] .ws-statement > .ws-admin-h3:first-child { margin-top: 0; }
-
 
 /* Admin, People: one short line per person; Edit opens their access below */
 body.is-app .ws-table--people, body.is-app .ws-table--people tbody { display: block; width: 100%; }

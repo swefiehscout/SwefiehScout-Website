@@ -2,9 +2,9 @@
 // groups (native <details>), each day holding its own small .ws-table.
 // Shared by the chronological lists in the Admin console (finance
 // ledger, adjustments, reconciliation history, change requests,
-// activity log) and the Leaders Workspace (finance transactions,
-// inventory adjustments/maintenance, meeting notes, leader assessments,
-// change requests) so they all read and collapse the same way. Row
+// activity log) and the Leaders Workspace (finance activity log, cash
+// box history, inventory adjustments/maintenance, meeting notes, leader
+// assessments, change requests) so they all read and collapse the same way. Row
 // buttons keep working since each list binds them with
 // querySelectorAll on the container plus closest('tr').
 //

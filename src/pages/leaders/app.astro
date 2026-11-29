@@ -22,7 +22,7 @@ const LESSON_LINKS = Object.entries(lessonsData).map(([key, v]) => ({
 }));
 
 ---
-<BaseLayout title="Leaders Workspace" wide>
+<BaseLayout title="Leaders Workspace">
   <div class="ws-shell" data-ws-shell hidden>
 
     <section class="ws-pending" data-ws-pending hidden>
@@ -62,7 +62,7 @@ const LESSON_LINKS = Object.entries(lessonsData).map(([key, v]) => ({
         </div>
         <!-- A direct sibling of .ws-header-right, not nested inside it:
              .ws-group-switch's flex-basis:100% forces it onto its own
-             full-width row, so however many group pills wrap, the
+             full-width row, so however many groups wrap, the
              account button stays in the top-right corner. -->
         <div class="ws-group-switch" data-ws-group-switch></div>
       </header>
@@ -3233,7 +3233,7 @@ const LESSON_LINKS = Object.entries(lessonsData).map(([key, v]) => ({
     // Music only (the one non-troop group with a roster), most band
     // members are already scouts/leaders in one of the 5 troops, so offer
     // to bulk-copy their name/phone across instead of retyping each one
-    // (see the ws-copy-member-block markup). Anyone already copied over
+    // (see the data-copy-member-block markup). Anyone already copied over
     // into THIS group (tracked via members.source_member_id) drops off the
     // list so there's no way to accidentally duplicate someone.
     async function loadCopyPicker() {
@@ -3451,7 +3451,7 @@ const LESSON_LINKS = Object.entries(lessonsData).map(([key, v]) => ({
       });
     }
 
-    // ---------- Approvals (from the public /join form) ------------------
+    // ---------- Approvals (from the public Join Us form) ------------------
     async function refreshApprovalsBadge() {
       if (!state.activeGroup) return;
       const { count, error } = await db
@@ -10504,7 +10504,7 @@ const LESSON_LINKS = Object.entries(lessonsData).map(([key, v]) => ({
       // *_ONLY_TABS fallback below would leave every troop tab visible
       // with no group_key to load it from.
       if (!state.activeGroup) return !SUPPORT_LEADER_TABS.includes(tab);
-      // Music is no longer on the /join form, but requests submitted
+      // Music is no longer on the Join Us form, but requests submitted
       // before that change still need clearing, its Approvals tab shows
       // only while any are pending (see refreshApprovalsBadge).
       if (tab === 'approvals' && state.activeGroup === MUSIC_GROUP_KEY) return !state.musicPendingApprovals;
