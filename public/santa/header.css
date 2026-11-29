@@ -95,6 +95,13 @@
 }
 body.nav-locked { overflow: hidden; }
 
+/* Phones: no frosted glass on the header. backdrop-filter makes the header the
+   containing block for its fixed children, which would trap the menu drawer
+   and its backdrop inside the header's own height. */
+@media (max-width: 979px) {
+  .site-header { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--paper); }
+}
+
 /* =====================================================================
    Footer
    ===================================================================== */
