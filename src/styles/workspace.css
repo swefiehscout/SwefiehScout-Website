@@ -877,3 +877,17 @@ body.is-app .ws-att-calendar .curr-day-cell--has:not(.curr-day-cell--selected) .
 body.is-app .ws-att-dot { background: var(--grp); }
 body.is-app .ws-att-calendar .curr-day-cell--selected .ws-att-dot { background: #fff; }
 body.is-app .ws-progress { flex: none; height: 4px; min-height: 4px; }
+
+/* Fees on phones: one line per member like Attendance; Edit opens Amount and Paid on */
+body.is-app .ws-fee-toggle { display: none; }
+@media (max-width: 640px) {
+  body.is-app [data-panel="fees"] .ws-table--compact-row tbody tr > td.ws-fee-toggle { display: block; order: 4; width: auto; flex: 0 0 auto; margin-left: auto; padding: 0; border: 0; }
+  body.is-app [data-panel="fees"] .ws-table--compact-row tbody tr > td.ws-fee-toggle::before { content: none; }
+  body.is-app [data-panel="fees"] .ws-fee-toggle .ws-edit-btn { min-height: 32px; padding: 0 10px; font-size: 0.82rem; }
+  body.is-app [data-panel="fees"] .ws-table--compact-row td[data-label="Paid"] { order: 5; margin-left: 4px; }
+  body.is-app [data-panel="fees"] .ws-table--compact-row tr:not(.is-open) > td[data-label="Amount"],
+  body.is-app [data-panel="fees"] .ws-table--compact-row tr:not(.is-open) > td[data-label="Paid on"] { display: none !important; }
+  body.is-app [data-panel="fees"] .ws-table--compact-row tr.is-open > td[data-label="Amount"] { order: 6; margin-top: 10px; }
+  body.is-app [data-panel="fees"] .ws-table--compact-row tr.is-open > td[data-label="Paid on"] { order: 7; }
+  body.is-app [data-panel="fees"] .ws-table--compact-row tr.is-open { background: #faf9f7; }
+}

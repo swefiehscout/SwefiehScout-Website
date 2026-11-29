@@ -6,6 +6,7 @@
 //   - Initials circles next to people's names.
 //   - A fleur-de-lis and a "+ Add the first one" button on empty lists.
 //   - A thin progress bar under "x of y paid / present".
+//   - Fees on phones: one line per member; Edit opens the amount.
 
 const GROUP_BY_NAME: Record<string, string> = {
   'Baraem': 'Baraem', 'Ashbal & Zahrat': 'Ashbal-Zahrat', 'Mubtadi': 'Mubtadi', 'Mutaqaddim': 'Mutaqaddim',
@@ -122,6 +123,28 @@ function decorateProgress(root: ParentNode) {
   });
 }
 
+// ---------- Fees on phones: one line per member, Edit opens the amount ----------
+function decorateFees(root: ParentNode) {
+  root.querySelectorAll<HTMLTableRowElement>('[data-panel="fees"] tbody tr').forEach((tr) => {
+    if (!tr.querySelector('[data-fee-amount]') || tr.querySelector('.ws-fee-toggle')) return;
+    const td = document.createElement('td');
+    td.className = 'ws-fee-toggle';
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'ws-edit-btn';
+    b.textContent = 'Edit';
+    b.setAttribute('aria-expanded', 'false');
+    b.addEventListener('click', () => {
+      const open = !tr.classList.contains('is-open');
+      tr.classList.toggle('is-open', open);
+      b.textContent = open ? 'Close' : 'Edit';
+      b.setAttribute('aria-expanded', String(open));
+    });
+    td.append(b);
+    tr.append(td);
+  });
+}
+
 let queued = false;
 function run() {
   if (queued) return;
@@ -134,6 +157,7 @@ function run() {
     decoratePeople(panels);
     decorateEmpty(panels);
     decorateProgress(panels);
+    decorateFees(panels);
   });
 }
 
