@@ -982,7 +982,7 @@ import Icon from '../components/Icon.astro';
         return `<span class="ws-dash-delta ws-dash-delta--flat">– steady</span>`;
       }
       const up = val > 0;
-      return `<span class="ws-dash-delta ${up ? 'ws-dash-delta--up' : 'ws-dash-delta--down'}">${up ? '↑' : '↓'} ${Math.abs(val)}${suffix} vs last period</span>`;
+      return `<span class="ws-dash-delta ${up ? 'ws-dash-delta--up' : 'ws-dash-delta--down'}">${up ? '↑' : '↓'} ${Math.abs(val)}${suffix} vs&nbsp;last&nbsp;period</span>`;
     }
     function populatePeriodSelects(monthSel: any, yearSel: any, withYearOption = false, startOnWholeYear = false) {
       if (monthSel.options.length) return;
@@ -2067,17 +2067,17 @@ import Icon from '../components/Icon.astro';
         <div class="ws-dash-kpi">
           <div class="ws-dash-kpi-head"><span class="ws-dash-kpi-icon">★</span><span class="ws-dash-kpi-label">Active members</span></div>
           <span class="ws-dash-kpi-num">${totalActive}</span>
-          <span class="ws-dash-delta ws-dash-delta--flat">${totalArchived} archived · across ${TROOP_GROUPS.length} troops</span>
+          <span class="ws-dash-delta ws-dash-delta--flat">${totalArchived} archived, across&nbsp;${TROOP_GROUPS.length}&nbsp;troops</span>
         </div>
         <div class="ws-dash-kpi">
-          <div class="ws-dash-kpi-head"><span class="ws-dash-kpi-icon">✓</span><span class="ws-dash-kpi-label">Attendance, last 30 days</span></div>
+          <div class="ws-dash-kpi-head"><span class="ws-dash-kpi-icon">✓</span><span class="ws-dash-kpi-label">Attendance, last&nbsp;30&nbsp;days</span></div>
           <span class="ws-dash-kpi-num">${rate30 != null ? rate30 + '%' : '-'}</span>
           ${rate30 != null ? dashDeltaBadge(ratePrev30 != null ? rate30 - ratePrev30 : null, 'pt') : '<span class="ws-dash-delta ws-dash-delta--flat">No sessions yet</span>'}
         </div>
         <div class="ws-dash-kpi">
           <div class="ws-dash-kpi-head"><span class="ws-dash-kpi-icon">$</span><span class="ws-dash-kpi-label">Fees collected this month</span></div>
           <span class="ws-dash-kpi-num">${feePct}%</span>
-          <span class="ws-dash-delta ws-dash-delta--flat">${totalFeePaid}/${totalActive} paid · ${totalCollected.toFixed(0)} in</span>
+          <span class="ws-dash-delta ws-dash-delta--flat">${totalFeePaid} of ${totalActive} paid, ${totalCollected.toFixed(2)}&nbsp;collected</span>
         </div>
         <div class="ws-dash-kpi">
           <div class="ws-dash-kpi-head"><span class="ws-dash-kpi-icon">±</span><span class="ws-dash-kpi-label">Net this month</span></div>

@@ -891,3 +891,9 @@ body.is-app .ws-fee-toggle { display: none; }
   body.is-app [data-panel="fees"] .ws-table--compact-row tr.is-open > td[data-label="Paid on"] { order: 7; }
   body.is-app [data-panel="fees"] .ws-table--compact-row tr.is-open { background: #faf9f7; }
 }
+body.is-app .ws-progress > span { height: 4px; min-height: 4px; }
+body.is-app :is(.ws-dash-delta, .ws-stat-note, .ws-dash-donut-foot, .ws-att-hint, .ws-person-access) { text-wrap: pretty; }
+/* Phones: figures always 2 per row (the whole-rows rule above is for wider screens) */
+@media (max-width: 720px) {
+  body.is-app :is(.ws-dash-kpis, .ws-stat-row):not(.ws-kpis--split) { --per: 50% !important; }
+}

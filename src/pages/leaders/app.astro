@@ -10100,7 +10100,7 @@ const LESSON_LINKS = Object.entries(lessonsData).map(([key, v]) => ({
         return `<span class="ws-dash-delta ws-dash-delta--flat">– steady</span>`;
       }
       const up = val > 0;
-      return `<span class="ws-dash-delta ${up ? 'ws-dash-delta--up' : 'ws-dash-delta--down'}">${up ? '↑' : '↓'} ${Math.abs(val)}${suffix} vs last period</span>`;
+      return `<span class="ws-dash-delta ${up ? 'ws-dash-delta--up' : 'ws-dash-delta--down'}">${up ? '↑' : '↓'} ${Math.abs(val)}${suffix} vs&nbsp;last&nbsp;period</span>`;
     }
     async function loadDashboard() {
       if (!state.activeGroup) return;
@@ -10229,14 +10229,14 @@ const LESSON_LINKS = Object.entries(lessonsData).map(([key, v]) => ({
           <span class="ws-dash-delta ws-dash-delta--flat">${d.archivedCount} archived</span>
         </div>
         <div class="ws-dash-kpi">
-          <div class="ws-dash-kpi-head"><span class="ws-dash-kpi-icon">✓</span><span class="ws-dash-kpi-label">Attendance, last 30 days</span></div>
+          <div class="ws-dash-kpi-head"><span class="ws-dash-kpi-icon">✓</span><span class="ws-dash-kpi-label">Attendance, last&nbsp;30&nbsp;days</span></div>
           <span class="ws-dash-kpi-num" data-kpi="rate">${d.rate30 != null ? '0%' : '-'}</span>
           ${d.rate30 != null ? dashDeltaBadge(d.ratePrev30 != null ? d.rate30 - d.ratePrev30 : null, 'pt') : '<span class="ws-dash-delta ws-dash-delta--flat">No sessions yet</span>'}
         </div>
         <div class="ws-dash-kpi">
           <div class="ws-dash-kpi-head"><span class="ws-dash-kpi-icon">$</span><span class="ws-dash-kpi-label">Fees collected</span></div>
           <span class="ws-dash-kpi-num" data-kpi="fees">0%</span>
-          <span class="ws-dash-delta ws-dash-delta--flat">${d.paidCount}/${d.totalActive} paid · ${d.collected.toFixed(0)}</span>
+          <span class="ws-dash-delta ws-dash-delta--flat">${d.paidCount} of ${d.totalActive} paid, ${d.collected.toFixed(2)}&nbsp;collected</span>
         </div>
         <div class="ws-dash-kpi">
           <div class="ws-dash-kpi-head"><span class="ws-dash-kpi-icon">±</span><span class="ws-dash-kpi-label">Net this month</span></div>
@@ -10321,7 +10321,7 @@ const LESSON_LINKS = Object.entries(lessonsData).map(([key, v]) => ({
             <span class="ws-dash-donut-label">Collected</span>
           </div>
         </div>
-        <p class="ws-dash-donut-foot">${paidCount} of ${total} paid · ${collected.toFixed(2)} in</p>
+        <p class="ws-dash-donut-foot">${paidCount} of ${total} paid, ${collected.toFixed(2)}&nbsp;collected</p>
       `;
     }
     function renderDashNextMeeting(meeting: any) {
