@@ -14,13 +14,6 @@ const mosaic = [
 ]
 ---
 <BaseLayout title="Home" bleed>
-  <div class="season-bar" data-season hidden>
-    <div class="wrap">
-      <b>Christmas</b>
-      <a href="/christmas">Book a Santa visit for Christmas Eve</a>
-      <a href="/christmas#band">Book the band for your venue</a>
-    </div>
-  </div>
 
   <section class="hero" aria-labelledby="home-title">
     <img class="hero-img" src="/images/photos/hero.jpg" alt="The whole group on the steps of the cathedral on Palm Sunday" fetchpriority="high" style="object-position: 50% 30%" />
@@ -93,13 +86,3 @@ const mosaic = [
 
 </BaseLayout>
 
-<script is:inline>
-  // The Christmas bar shows from 1 November to Christmas Eve (Amman time).
-  document.addEventListener('astro:page-load', function () {
-    var bar = document.querySelector('[data-season]');
-    if (!bar) return;
-    var now = new Date(Date.now() + 3 * 3600e3);
-    var m = now.getUTCMonth(), d = now.getUTCDate();
-    bar.hidden = !(m === 10 || (m === 11 && d <= 24));
-  });
-</script>

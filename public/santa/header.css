@@ -230,3 +230,12 @@ body.nav-locked { overflow: hidden; }
 .subnav { margin-inline: -16px; }
 @media (max-width: 979px) { .subnav { top: 64px; } }
 .brand-text { text-wrap: balance; }
+
+/* Tab bar on phones: English only, so every tab fits without scrolling */
+@media (max-width: 560px) {
+  .subnav ul { justify-content: space-between; gap: 0; }
+  .subnav a { padding: 14px 6px 12px; font-size: 0.9rem; }
+  .subnav li:first-child a { padding-left: 0; }
+  .subnav li:last-child a { padding-right: 0; }
+  .subnav a span { display: none; }
+}

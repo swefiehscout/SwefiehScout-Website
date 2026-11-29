@@ -129,13 +129,6 @@ body.is-site main.site-main { margin: 0; padding: 0; max-width: none; }
   font-size: 0.85rem; color: var(--ink-3); margin-top: 10px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
 }
 
-/* ---------- Seasonal bar (home, Nov to Christmas Eve) ---------- */
-.season-bar { background: #fff; border-bottom: 1px solid var(--line); color: var(--ink-2); font-size: 0.9rem; }
-.season-bar[hidden] { display: none; }
-.season-bar .wrap { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 20px; padding-block: 9px; text-align: center; }
-.season-bar b { color: var(--maroon); font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase; }
-.season-bar a { color: var(--maroon); font-weight: 600; text-decoration: none; border-bottom: 1px solid currentColor; }
-.season-bar a:hover { color: var(--maroon-2); }
 
 .nb { white-space: nowrap; }
 
@@ -671,7 +664,7 @@ body.nav-locked { overflow: hidden; }
   .ct { grid-template-columns: 1fr; }
   .ct-map { min-height: 380px; }
 }
-@media (max-width: 420px) {
+@media (max-width: 480px) {
   .ct-person { grid-template-columns: 44px minmax(0, 1fr); }
   .ct-badge { width: 44px; height: 44px; }
   .ct-btns { grid-column: 1 / -1; }
@@ -685,3 +678,33 @@ body.nav-locked { overflow: hidden; }
 .leaders-gate { grid-template-columns: 1fr; justify-items: center; gap: clamp(28px, 4svh, 44px); }
 .leaders-gate .gate-form { width: min(100%, 480px); }
 .leaders-gate .lg-steps { width: min(100%, 680px); }
+
+/* =====================================================================
+   Phone polish
+   ===================================================================== */
+/* Home title keeps "The Greek Orthodox / Scouts & Guides / of Swefieh" */
+@media (max-width: 430px) { .hero .t-h1 { font-size: 2.05rem; } }
+@media (min-width: 341px) { .nb { white-space: nowrap !important; } }
+/* Facts: each label sits right under its number */
+.facts li { align-content: start; }
+/* Five group cards on two columns: the last one takes the full row */
+@media (max-width: 860px) { .join-wrap .portal-picker-btn:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+/* Tab bars on phones: English only, so every tab fits without scrolling */
+@media (max-width: 560px) {
+  .subnav ul { justify-content: space-between; gap: 0; }
+  .subnav a { padding: 14px 6px 12px; font-size: 0.9rem; }
+  .subnav li:first-child a { padding-left: 0; }
+  .subnav li:last-child a { padding-right: 0; }
+  .subnav a span { display: none; }
+}
+/* Priest names centred, Arabic too */
+.person--cutout [dir='rtl'] { text-align: center; }
+/* Contact: the email fits on one line */
+@media (max-width: 480px) { .ct-num--sm { font-size: 0.92rem; overflow-wrap: normal; } }
+@media (max-width: 380px) { .ct-num--sm { font-size: 0.84rem; } }
+/* Group cards on phones: names like "Ashbal & Zahrat" stay on one line */
+@media (max-width: 430px) {
+  .join-wrap .portal-picker-btn { padding: 18px 14px; }
+  .join-wrap .portal-picker-en { font-size: 1rem; white-space: nowrap; }
+}
+.figures span { text-wrap: balance; }
