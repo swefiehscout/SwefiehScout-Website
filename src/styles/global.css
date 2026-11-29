@@ -3711,9 +3711,8 @@ see that markup's own comment), always claiming the full row width
   font-weight: 700;
   letter-spacing: 0.01em;
 }
-/* ----- Guide link: a small outlined pill next to the account avatar,
-   opening the step-by-step guide (src/pages/leaders/guide.astro) in a
-   new tab so nobody loses their place mid-task. ----- */
+/* ----- Header link pills (Admin, Santa Team): small outlined pills
+   next to the account avatar. ----- */
 .ws-guide-link {
   display: inline-flex;
   align-items: center;

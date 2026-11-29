@@ -77,7 +77,6 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       <li>Wait for an admin to approve you and add you to a group.</li>
       <li>Once you're approved, sign in again and you're in.</li>
     </ol>
-    <a class="auth-steps-guide" href="/leaders/guide" target="_blank" rel="noopener">More help →</a>
   </section>
 
   <script>
@@ -330,14 +329,5 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     }
     .auth-steps-list { margin: 0; padding-left: 1.25rem; display: flex; flex-direction: column; gap: 0.6rem; }
     .auth-steps-list li { line-height: 1.55; font-size: 0.9rem; color: var(--color-text); }
-    .auth-steps-guide {
-      display: inline-block;
-      margin-top: 1.1rem;
-      color: var(--color-brand);
-      font-weight: 600;
-      font-size: 0.85rem;
-      text-decoration: none;
-    }
-    .auth-steps-guide:hover { text-decoration: underline; }
   </style>
 </BaseLayout>

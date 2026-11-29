@@ -54,9 +54,6 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
           <a class="ws-guide-link" href="/admin" data-admin-only hidden title="Admin, access, org-wide reports, and the accounting system">
             <Icon name="pin" size={14} strokeWidth={1.8} /> Admin
           </a>
-          <a class="ws-guide-link" href="/leaders/guide" target="_blank" rel="noopener" title="Leaders Workspace Guide">
-            <Icon name="compass" size={14} strokeWidth={1.8} /> Guide
-          </a>
           <a class="ws-guide-link" href="/santa/admin" target="_blank" rel="noopener" data-astro-reload title="Santa Booking: team sign-in (opens in a new tab)">
             <Icon name="star" size={14} strokeWidth={1.8} /> Santa Team
           </a>
@@ -74,7 +71,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
         </div>
         <!-- A direct sibling of .ws-header-right, not nested inside it,
              .ws-group-switch's own flex-basis:100% (below) always forces
-             it onto its own full-width row under Logo/Admin/Guide/Account,
+             it onto its own full-width row under Logo/Admin/Account,
              so however many group pills there are (9 now, more later),
              the account avatar can never get dragged onto a wrapped line
              of its own and land at the wrong edge, see the bug this
