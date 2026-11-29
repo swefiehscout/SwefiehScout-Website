@@ -103,7 +103,7 @@ export async function signOutEverywhere() {
 }
 
 // ------------------------------------------------------------------
-// Device sessions, see supabase/website/device_sessions_schema.sql for why this
+// Device sessions, see supabase/schema.sql for why this
 // exists instead of just using Supabase's own session list (there isn't
 // one exposed to the client). One row per device/browser this account
 // has signed into; this device's own row id lives in localStorage so it

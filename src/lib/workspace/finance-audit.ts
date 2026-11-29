@@ -1,5 +1,5 @@
 // Turns finance_audit_log rows (written by database triggers, see
-// supabase/website/cash_box_schema.sql) into plain-English lines for the
+// supabase/schema.sql) into plain-English lines for the
 // Finance > Activity Log subtabs in the Leaders Workspace and Admin.
 import { BOX_KIND_LABELS } from './cash-box';
 

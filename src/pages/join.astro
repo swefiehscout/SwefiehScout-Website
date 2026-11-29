@@ -281,7 +281,7 @@ const AGE_RANGES: Partial<Record<GroupKey, string>> = {
         const submitBtn = el('[data-join-submit]');
         submitBtn.disabled = true;
 
-        // Sent through submit_join_request() (audit_followups_schema.sql), which checks for spam.
+        // Sent through submit_join_request() (supabase/schema.sql), which checks for spam.
         const { data, error } = await supabase.rpc('submit_join_request', {
           p_group_key: selectedGroup,
           p_full_name: name,

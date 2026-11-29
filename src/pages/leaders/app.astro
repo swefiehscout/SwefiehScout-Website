@@ -585,7 +585,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
           </div>
 
           <!-- Cash Box: the real cash this group holds. See
-               src/lib/workspace/cash-box.ts / cash_box_schema.sql. -->
+               src/lib/workspace/cash-box.ts / supabase/schema.sql. -->
           <div data-subpanel="finance:box" hidden>
             <p class="ws-att-hint">
               This is your group's <strong>cash box</strong>, the real cash you hold. Every income and expense you add on the
@@ -1666,7 +1666,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
         <!-- ================= Leaders Roster (admin-only, see
              LEADERS_GROUP_KEY): every approved leader, org-wide, editable
              here, but only their own personal-info fields (see
-             leader_profile_fields_schema.sql); role and group access are
+             supabase/schema.sql); role and group access are
              still only ever changed from Admin → People. Archive/Restore mirrors a troop's own Roster/Archive
              tabs exactly (see archiveMember()/restoreMember()),
              leaderarchive below is this same table, just the inactive
@@ -1919,7 +1919,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
           <!-- ---- Settings subtab: the function rubric the Rate subtab
                rates leaders against. Deleting a function doesn't touch
                ratings already logged against it, see
-               leader_assessment_schema.sql's own comment on the
+               supabase/schema.sql on the
                function_name snapshot. ---- -->
           <div data-subpanel="leaderassessment:settings" hidden>
             <p class="ws-att-hint">The functions leaders get assessed against, in the Rate subtab. Add, rename, or retire them here. Existing ratings on a retired function stay on record.</p>
@@ -1953,7 +1953,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
              read-only. Every field here comes from a table/function any
              approved leader can already read (profiles,
              shared_calendar_events, org_next_meetings()), see
-             support_leader_overview_schema.sql for the RLS this needed.
+             supabase/schema.sql for the RLS this needed.
              No member counts anywhere on this tab on purpose, `members`
              stays behind each group's own has_group_access(), real scout
              PII isn't part of this. ==================== -->
@@ -2009,7 +2009,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
         <!-- ================= Next Meetings (Support Leader, see
              SUPPORT_LEADER_TABS): the soonest planned meeting per group,
              date + theme only, org_next_meetings() in
-             support_leader_overview_schema.sql deliberately leaves out
+             supabase/schema.sql deliberately leaves out
              notes/materials/attachments, those stay behind that group's
              own Curriculum tab. ==================== -->
         <section class="ws-panel" data-panel="nextmeetings" hidden>
@@ -2026,7 +2026,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
              all. Anyone approved can add to it; Music's own Event
              Calendar bookings show up on it too, as a read-only marker
              (shared_calendar_music_events(), see shared_calendar_
-             schema.sql), never editable from here. ==================== -->
+             supabase/schema.sql), never editable from here. ==================== -->
         <section class="ws-panel" data-panel="sharedcal" hidden>
           <p class="ws-att-hint">One calendar for the whole organization. Anyone can add a meeting, deadline, or reminder here, and it shows up the same way no matter which group you're viewing it from. Music's own Event Calendar bookings show up too, as a read-only marker, edit those from Music's own tab instead.</p>
           <div class="ws-subtabs">
@@ -3556,7 +3556,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
     // startMoveMember() below. Nothing is approved/created by this, it
     // only moves which group's queue the request sits in, and it works
     // even to a group this leader has no access to themselves (see
-    // join_request_transfer_schema.sql: only access to the request's
+    // supabase/schema.sql: only access to the request's
     // CURRENT group is required, not the destination).
     function startTransferRequest(id: string) {
       const r = state.approvals.find((x: any) => x.id === id);
@@ -4120,7 +4120,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
       renderFinance();
     }
     // Finance > Activity Log, finance_audit_log rows, written by database
-    // triggers on every add/edit/delete (see cash_box_schema.sql).
+    // triggers on every add/edit/delete (see supabase/schema.sql).
     async function loadFinanceAudit() {
       const groupKey = state.activeGroup;
       if (!groupKey) return;
@@ -4245,7 +4245,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
       const { data: logs, error } = await db.from('cash_box_log').select('*').eq('group_key', groupKey).order('created_at', { ascending: false });
       if (groupKey !== state.activeGroup) return;
       if (error) {
-        // Table not created yet (cash_box_schema.sql not run).
+        // Table not created yet (supabase/schema.sql not run).
         console.error(error);
         state.box = null; state.boxLogs = []; state.boxEntries = []; state.boxUnavailable = true;
         renderCashBox();
@@ -6332,7 +6332,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
     // instead, so an archived leader drops out of all of those at once.
     async function fetchAllLeaders() {
       // Only admins can read full profiles (phone, ID, notes...). Everyone else gets the
-      // name/role/groups directory (leader_directory() in security_fixes_schema.sql),
+      // name/role/groups directory (leader_directory() in supabase/schema.sql),
       // which is all Support Overview needs.
       const { data, error } = state.profile?.role === 'admin'
         ? await db.from('profiles').select('*').in('role', ['leader', 'admin']).order('name', { ascending: true })
@@ -6352,7 +6352,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
     }
 
     // ---- Roster + Archive: editable personal-info fields (see
-    // leader_profile_fields_schema.sql) plus Archive/Restore, same
+    // supabase/schema.sql) plus Archive/Restore, same
     // pattern as a troop's own Roster/Archive (archiveMember()/
     // restoreMember() above), role and group access still only ever
     // change from Admin → People, this form never touches either. ----
@@ -6507,7 +6507,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
           phone: els.lmPhone.value.trim() || null,
           // Email isn't in this payload on purpose, it's read-only,
           // auto-filled from auth.users.email at signup (see
-          // leader_email_from_auth_schema.sql), not something this
+          // supabase/schema.sql), not something this
           // form can change.
           birth_date: els.lmDob.value || null,
           national_id: els.lmNid.value.trim() || null,
@@ -6895,7 +6895,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
 
     // ---- Assessment: rate one leader against every function on file,
     // 1-5 stars, one dated row per rating (leader_assessments) rather
-    // than a single overwritten value, see leader_assessment_schema.sql.
+    // than a single overwritten value, see supabase/schema.sql.
     // Functions themselves are managed from the Settings tab below.
     async function ensureLeaderFunctionsLoaded() {
       if (state.leaderFunctionsLoaded) return;
@@ -7138,7 +7138,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
     // separate tab for that). No member counts or financials anywhere
     // here, `members` stays behind each group's own
     // has_group_access(), only org_next_meetings() and profiles/
-    // shared_calendar are read (see support_leader_overview_schema.sql
+    // shared_calendar are read (see supabase/schema.sql
     // for exactly what that opened up and why it's safe: profiles has
     // no PII beyond name/role/groups, and the meetings function returns
     // date + theme only).
@@ -7904,7 +7904,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
     // report (Income Statement, Music/Social Media Finance, Cash Box).
     async function fetchBoxData(groupKey: string) {
       const { data: logs, error } = await db.from('cash_box_log').select('*').eq('group_key', groupKey);
-      if (error) return null; // cash_box_schema.sql not run yet
+      if (error) return null; // supabase/schema.sql not run yet
       const opening = computeBox([], logs || []).opening;
       let entries: any[] = [];
       if (opening) {
@@ -8260,7 +8260,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
     // (so a multi-leader PDF just needs doc.addPage() between calls),
     // profile fields, all-time attendance, then the full ratings
     // history, retired-function names included as-is (function_name is
-    // a snapshot, see leader_assessment_schema.sql).
+    // a snapshot, see supabase/schema.sql).
     function drawLeaderAssessmentSection(doc: any, leader: any, base: any) {
       const y = pdfHeader(doc, 'Leader Assessment', leader.name, 'Leaders');
       const att = leaderAttendanceSummaryFor(leader.id, base.attRows, base.totalMeetings);
@@ -8668,14 +8668,14 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
     // state.activeGroup at all, every group + Admin see the exact same
     // rows). Music's own Event Calendar bookings are pulled in
     // read-only via shared_calendar_music_events(), a SECURITY DEFINER
-    // function (see shared_calendar_schema.sql) since event_bookings'
+    // function (see supabase/schema.sql) since event_bookings'
     // own RLS would otherwise hide it from anyone outside Music. -------
     function scCanManage(item: any) {
       return item.created_by === state.session.user.id || state.profile?.role === 'admin';
     }
     // Support Leader (an approved leader with no group at all) gets
     // view-only Shared Calendar, matches can_edit_shared_calendar() in
-    // support_leader_calendar_readonly_schema.sql, which is the real
+    // supabase/schema.sql, which is the real
     // enforcement; this just keeps the UI from offering a button RLS
     // would reject anyway.
     function canEditSharedCal(): boolean {
@@ -9296,7 +9296,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
       if (error) { console.error(error); showToast('Could not delete.'); return false; }
       return true;
     }
-    // The whole row IS the series (see shared_calendar_schema.sql), so
+    // The whole row IS the series (see supabase/schema.sql), so
     // "All events" is mostly a plain update in place, except the date
     // field shows whichever OCCURRENCE was clicked (scStartEdit), not
     // the series' own anchor date, so payload.event_date can't just be
@@ -10088,7 +10088,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
             if (error) { console.error(error); showToast('Could not save, ' + (error.message || 'unknown error') + '.'); return; }
           } else {
             // member_code is auto-assigned server-side (next free "TGOS&G-####"
-            // in the shared pool, see member_ids_schema.sql) by picking the
+            // in the shared pool, see supabase/schema.sql) by picking the
             // smallest number not currently in use, two leaders (or two
             // troops) adding a member within the same instant can both land
             // on that same number before either row is visible to the other,
@@ -10518,7 +10518,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
     // whatsoever), and 2 read-only, org-wide views built specifically
     // for them: Overview (which already includes a leader-per-group
     // directory, so there's no separate Leaders Roster tab here, see
-    // support_leader_overview_schema.sql for why profiles' own RLS still
+    // supabase/schema.sql for why profiles' own RLS still
     // needed opening up regardless, that directory reads from it) and
     // Next Meetings.
     const SUPPORT_LEADER_TABS = ['supportoverview', 'nextmeetings', 'sharedcal'];

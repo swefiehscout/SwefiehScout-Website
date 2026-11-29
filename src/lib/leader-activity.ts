@@ -6,7 +6,7 @@
 // no admin override needed, a leader always has access to their own
 // rows) and Admin's People > Activity Log subtab (every leader,
 // org-wide, admin-only; logins rely on device_sessions' admin SELECT
-// policy, see supabase/website/device_sessions_schema.sql).
+// policy, see supabase/schema.sql).
 //
 // Deliberately not exhaustive, it covers the core, cross-group actions
 // that exist uniformly for every troop leader (attendance, curriculum,

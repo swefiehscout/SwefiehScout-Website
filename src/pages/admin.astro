@@ -1298,7 +1298,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
     // ---------- Shared Calendar (org-wide, the exact same rows every
     // group's own Shared Calendar tab shows). Music's own Event Calendar
     // bookings are pulled in read-only via shared_calendar_music_events(),
-    // a SECURITY DEFINER function (see shared_calendar_schema.sql). This
+    // a SECURITY DEFINER function (see supabase/schema.sql). This
     // page is admin-only and an admin can manage any entry regardless of
     // who created it, so every entry gets Edit/Delete here. -------------
     // Recurrence is never materialized as rows, one event row is the
@@ -2177,7 +2177,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
       ]);
       if (entriesRes.error) { console.error(entriesRes.error); showToast('Could not load finance totals.'); return; }
       const rows = entriesRes.data || [];
-      // cash_box_log missing = cash_box_schema.sql not run yet; treat as no boxes.
+      // cash_box_log missing = supabase/schema.sql not run yet; treat as no boxes.
       const logs: BoxLog[] = logsRes.error ? [] : (logsRes.data || []);
       const bank = computeBank(state.settings, lastCheckRes.data, logs);
       state.bank = bank;
@@ -2539,7 +2539,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
     }
 
     // ---------- Finance Activity Log: every add/edit/delete on money -------
-    // finance_audit_log, written by database triggers (cash_box_schema.sql).
+    // finance_audit_log, written by database triggers (supabase/schema.sql).
     async function loadFinanceAudit() {
       let q = db.from('finance_audit_log').select('*').order('changed_at', { ascending: false }).limit(500);
       const filter = els.fauditGroup.value;
@@ -4241,7 +4241,7 @@ const dashMarqueePhotos = [...workspaceMarqueePhotos, ...workspaceMarqueePhotos]
     // leader, see fetchLeaderActivity() in src/lib/leader-activity.ts
     // for what's actually covered and how each row's "who" is resolved.
     // Logins are visible here through device_sessions' admin SELECT
-    // policy (see device_sessions_schema.sql).
+    // policy (see supabase/schema.sql).
     const ACTIVITY_TYPE_LABELS: Record<string, string> = { attendance: 'Attendance', curriculum: 'Curriculum', finance: 'Finance', fee: 'Fees', roster: 'Roster', login: 'Sign-in', cashbox: 'Cash box', bank: 'Bank' };
     function populateActivityLogLeaderSelect() {
       const cur = els.alogLeader.value;
