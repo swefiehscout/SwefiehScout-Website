@@ -1,0 +1,8 @@
+---
+interface Props { title: string; titleAr: string; id?: string }
+const { title, titleAr, id } = Astro.props;
+---
+<div class="sec-head">
+  <h2 class="t-h2" id={id}>{title}</h2>
+  <p class="t-ar-h2" dir="rtl" lang="ar">{titleAr}</p>
+</div>

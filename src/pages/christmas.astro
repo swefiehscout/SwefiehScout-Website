@@ -1,0 +1,461 @@
+---
+// Christmas: booking a Santa visit on Christmas Eve is the main thing; the band's Christmas
+// performances (videos with sound, venues played, booking) follow.
+//
+// Videos live in public/videos/christmas/. After adding new ones run `npm run videos`
+// (scripts/prepare-videos.sh) to make web-safe .mp4s and poster images. Every video appears in
+// the row automatically.
+import fs from 'node:fs';
+import path from 'node:path';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SecHead from '../components/site/SecHead.astro';
+
+const VIDEO_DIR = 'videos/christmas';
+const videoFiles = (() => {
+  try {
+    return fs
+      .readdirSync(path.join(process.cwd(), 'public', VIDEO_DIR))
+      .filter((f) => /\.(mp4|webm)$/i.test(f))
+      .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  } catch {
+    return [];
+  }
+})();
+
+type Clip = { src: string; poster?: string };
+function clip(file: string): Clip {
+  const base = file.replace(/\.[^.]+$/, '');
+  const poster = fs.existsSync(path.join(process.cwd(), 'public', VIDEO_DIR, 'posters', `${base}.jpg`))
+    ? `/${VIDEO_DIR}/posters/${encodeURIComponent(base)}.jpg`
+    : undefined;
+  return { src: `/${VIDEO_DIR}/${encodeURIComponent(file)}`, poster };
+}
+const allClips: Clip[] = videoFiles.map((f: string) => clip(f));
+// Five clips playing silently across the hero (the lightest night-time ones).
+const HERO_CLIPS = ['18150646-4c71-4ce6-89c4-ee5b8db94dc9', '2f1bf546-856f-4516-b368-35f4813abb28', '78cfc74c392840908cd35932f419e83f', '883057df-dda9-44ec-aaee-ad110f174140', '6840610da314424f88ec9474e47634f5'];
+const heroClips = HERO_CLIPS.map((b) => allClips.find((c) => c.src.includes(b))).filter(Boolean) as Clip[];
+
+
+const places = [
+  'Madaboun',
+  'Golden Gate Mall',
+  'Orthodox Club',
+  'Sweifieh Village',
+  'The Boulevard',
+  'Grand Hyatt Amman',
+  'Kan Zaman',
+];
+
+const steps = [
+  { en: 'Reserve online', enText: 'Choose your area, mark your home on the map, and pick a free half hour.', ar: 'احجز عبر الإنترنت', arText: 'اختر منطقتك وحدّد بيتك على الخريطة واختر نصف ساعة متاحة.' },
+  { en: 'We call to confirm', enText: 'A scout leader calls you before Christmas Eve to confirm your time and arrange your gift.', ar: 'نتصل للتأكيد', arText: 'يتصل بك أحد القادة قبل ليلة الميلاد لتأكيد الموعد وترتيب الهدية.' },
+  { en: 'Santa knocks', enText: 'On the night, Santa arrives with his scouts, greets the children by name and hands over your gift.', ar: 'بابا نويل يطرق الباب', arText: 'في الليلة، يصل بابا نويل مع الكشافة ويحيّي الأطفال بأسمائهم ويسلّمهم هديتكم.' },
+];
+
+const PHONE_DISPLAY = '+962 79 150 2705';
+const PHONE_TEL = 'tel:+962791502705';
+const WHATSAPP = `https://wa.me/962791502705?text=${encodeURIComponent(
+  "Hello! We'd like to book the Scout Band for a Christmas performance.",
+)}`;
+---
+<BaseLayout title="Christmas" bleed description="Book Santa's Christmas Eve visit to your home with the Greek Orthodox Scouts & Guides, Swefieh, and see the Scout Band's Christmas performances.">
+  <div class="cp">
+    <!-- ================= Hero: Christmas Eve visits ================= -->
+    <section class="xm-hero" aria-labelledby="xm-title">
+      <div class="xm-reels" aria-hidden="true">
+        {heroClips.map((c) => (
+          <video src={c.src} poster={c.poster} muted autoplay loop playsinline preload="metadata"></video>
+        ))}
+      </div>
+      <div class="wrap hero-body xm-body">
+        <p class="t-meta">Christmas Eve · Thursday 24 December</p>
+        <div class="ph-titles">
+          <h1 class="t-h1" id="xm-title">Santa’s Christmas Eve visits</h1>
+          <p class="t-ar-h1" dir="rtl" lang="ar">زيارات بابا نويل ليلة الميلاد</p>
+        </div>
+        <div class="bi hero-leads">
+          <p class="hero-lead">Santa and our scouts come to your home with carols, joy, and the gift you have prepared for your little ones.</p>
+          <p class="hero-lead" dir="rtl" lang="ar">يأتي بابا نويل مع كشافتنا إلى بيتكم بالترانيم والفرح، وبالهدية التي حضّرتموها لأطفالكم.</p>
+        </div>
+        <div class="xm-row">
+          <ul class="xm-facts">
+            <li><b data-cp-days>–</b><span data-cp-days-label>days to Christmas</span></li>
+            <li><b>24 Dec</b><span>Christmas Eve</span></li>
+            <li><b>3–10:30</b><span>PM, visiting hours</span></li>
+          </ul>
+          <div class="btn-row">
+            <a class="btn btn--light" href="/santa/book" data-astro-reload>Book a Santa visit</a>
+            <a class="btn btn--ghost" href="/santa/contact" data-astro-reload>Ask a question</a>
+            <a class="btn btn--ghost xm-team" href="/santa/admin" data-astro-reload>Team sign in</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <nav class="subnav" aria-label="Santa booking">
+      <div class="wrap">
+        <ul>
+          <li><a href="/christmas" aria-current="page">Christmas<span lang="ar">الميلاد</span></a></li>
+          <li><a href="/santa/book" data-astro-reload>Book a visit<span lang="ar">احجز زيارة</span></a></li>
+          <li><a href="/santa/contact" data-astro-reload>Contact<span lang="ar">تواصل</span></a></li>
+          <li><a href="/santa/admin" data-astro-reload>Team sign in<span lang="ar">دخول الفريق</span></a></li>
+        </ul>
+      </div>
+    </nav>
+
+    <section class="section section--alt" aria-labelledby="how-title">
+      <div class="wrap">
+        <SecHead id="how-title" title="How it works" titleAr="كيف يعمل" />
+        <ol class="steps steps--3">
+          {steps.map((s) => (
+            <li><b>{s.en}</b><p>{s.enText}</p><p dir="rtl" lang="ar">{s.ar}: {s.arText}</p></li>
+          ))}
+        </ol>
+        <div class="btn-row mt">
+          <a class="btn btn--solid" href="/santa/book" data-astro-reload>Book a Santa visit</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= The band at Christmas ================= -->
+    {allClips.length > 0 && (
+      <section class="section anchor" id="band" aria-labelledby="cp-videos-title">
+        <div class="wrap cp-section">
+          <SecHead id="cp-videos-title" title="The band at Christmas" titleAr="الفرقة في الميلاد" />
+          <div class="bi">
+            <p class="t-lead">Every December the band brings bagpipes, drums and Christmas spirit to malls, hotels and clubs across Amman. Tap a video to watch it with sound.</p>
+            <p class="t-lead" dir="rtl" lang="ar">كل كانون الأول تحمل الفرقة القِرَب والطبول وروح الميلاد إلى المجمعات والفنادق والنوادي في عمّان. اضغط على أي فيديو لمشاهدته مع الصوت.</p>
+          </div>
+          <div class="cp-rail" data-cp-rail>
+            {allClips.map((c: Clip, i: number) => (
+              <button type="button" class="cp-reel" data-cp-open={i} aria-label={`Play video ${i + 1} of ${allClips.length} with sound`}>
+                <video src={c.src} poster={c.poster} muted playsinline preload="none"></video>
+                <span class="cp-play" aria-hidden="true"></span>
+              </button>
+            ))}
+          </div>
+          <div class="cp-rail-nav">
+            <button type="button" class="cp-arrow" data-cp-prev aria-label="Previous videos">‹</button>
+            <p class="cp-rail-count" data-cp-count aria-live="polite">{allClips.length} videos</p>
+            <button type="button" class="cp-arrow" data-cp-next aria-label="Next videos">›</button>
+          </div>
+        </div>
+      </section>
+    )}
+
+    <section class="section section--alt" aria-labelledby="cp-contact-title">
+      <div class="wrap">
+        <div class="cp-places" aria-label="Where we've played">
+          <p class="cp-eyebrow">Where we’ve played</p>
+          <div class="cp-marquee">
+            <div class="cp-track">
+              {[0, 1].map((dup) => (
+                <p class="cp-places-list" aria-hidden={dup === 1 ? 'true' : undefined}>
+                  {places.map((p) => (<><span>{p}</span><span class="cp-star" aria-hidden="true">✦</span></>))}
+                  <span class="cp-more">and many more</span><span class="cp-star" aria-hidden="true">✦</span>
+                </p>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div class="cp-contact" id="cp-contact">
+          <p class="cp-eyebrow">Book the band · احجز الفرقة</p>
+          <h2 id="cp-contact-title">Make your venue sound like Christmas</h2>
+          <p class="cp-contact-lede">Pricing and availability on request. Call or message us and we’ll plan it with you.</p>
+          <a class="cp-phone" href={PHONE_TEL}>{PHONE_DISPLAY}</a>
+          <div class="cp-contact-actions">
+            <a class="btn btn--solid" href={WHATSAPP} target="_blank" rel="noopener">WhatsApp us</a>
+            <a class="btn btn--line" href={PHONE_TEL}>Call now</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===== Video player (with sound) ===== -->
+  <dialog class="cp-lightbox" data-cp-lightbox aria-label="Video player">
+    <button type="button" class="cp-lb-btn cp-lb-close" data-cp-close aria-label="Close">✕</button>
+    <button type="button" class="cp-lb-btn cp-lb-prev" data-cp-lb-prev aria-label="Previous video">‹</button>
+    <div class="cp-lb-stage" data-cp-stage></div>
+    <button type="button" class="cp-lb-btn cp-lb-next" data-cp-lb-next aria-label="Next video">›</button>
+    <p class="cp-lb-count" data-cp-lb-count></p>
+  </dialog>
+  <script type="application/json" data-cp-media set:html={JSON.stringify(allClips)} />
+</BaseLayout>
+
+<style is:global>
+  /* ======================= Band videos and booking (cp-) ======================= */
+  .cp {
+    --cp-brand: #571607;
+    --cp-brand-dark: #3a0f04;
+    --cp-accent: #143822;
+    --cp-gold: #c9a24e;
+    --cp-gold-deep: #9a7428;
+    --cp-gold-light: #f6e3a1;
+    --cp-cream: #faf3e8;
+    --cp-border: #e6dfd2;
+    --cp-muted: #5b5048;
+    --cp-radius: 0;
+    display: block;
+  }
+  .cp-eyebrow {
+    margin: 0;
+    font: 600 0.8rem var(--f-sans);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--maroon);
+  }
+  .cp-accent { color: var(--cp-accent); }
+  /* Hero buttons jump to a section: stop just below the sticky menu so the whole section shows */
+  html:has(.cp) { scroll-behavior: smooth; }
+  .cp [id] { scroll-margin-top: 96px; }
+  @media (prefers-reduced-motion: reduce) { html:has(.cp) { scroll-behavior: auto; } }
+  .cp h1, .cp h2, .cp h3 { font-family: var(--f-serif); font-weight: 600; letter-spacing: -0.015em; color: var(--ink); }
+
+  /* ---------- Where we've played ---------- */
+  .cp-places {
+    display: grid; justify-items: center; gap: 14px; text-align: center;
+    padding: 26px 16px; border-block: 1px solid var(--line);
+    margin-top: calc(-1 * clamp(20px, 4vh, 48px));
+  }
+  /* a slowly moving band of venue names */
+  .cp-marquee {
+    width: 100%; overflow: hidden;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+            mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  }
+  .cp-track { display: flex; width: max-content; animation: cpMarquee 38s linear infinite; }
+  .cp-marquee:hover .cp-track { animation-play-state: paused; }
+  @keyframes cpMarquee { to { transform: translateX(-50%); } }
+  .cp-places-list {
+    margin: 0; display: flex; align-items: center; gap: 22px; padding-right: 22px; white-space: nowrap;
+    font: 600 clamp(1.3rem, 2.4vw, 1.9rem) var(--f-serif); color: var(--ink);
+  }
+  .cp-star { color: var(--maroon); font-size: 0.5em; }
+  .cp-more { font: 500 0.95rem var(--f-sans); color: var(--ink-3); letter-spacing: 0.04em; }
+  @media (prefers-reduced-motion: reduce) {
+    .cp-track { animation: none; width: auto; justify-content: center; }
+    .cp-track > .cp-places-list[aria-hidden] { display: none; }
+    .cp-places-list { flex-wrap: wrap; justify-content: center; white-space: normal; gap: 8px 16px; padding: 0; }
+  }
+
+  /* ---------- Section heading (same everywhere) ---------- */
+  .cp-section { display: grid; gap: clamp(24px, 4vh, 40px); }
+  .cp-head { display: grid; justify-items: center; gap: 10px; text-align: center; max-width: 760px; margin: 0 auto; }
+  .cp-head h2 { margin: 0; font-size: clamp(1.9rem, min(3.6vw, 6vh), 2.75rem); line-height: 1.12; }
+  .cp-sub { margin: 0; color: var(--ink-2); }
+
+  /* play badge (videos) */
+  .cp-play {
+    position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px;
+    border-radius: 50%; background: rgba(87, 22, 7, 0.82); box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.85);
+    transition: transform 0.25s, opacity 0.25s;
+  }
+  .cp-play::after {
+    content: ''; position: absolute; left: 21px; top: 16px;
+    border-style: solid; border-width: 11px 0 11px 17px; border-color: transparent transparent transparent #fff;
+  }
+  .cp-reel:hover .cp-play { transform: scale(1.08); }
+
+  /* ---------- Videos: one sliding row ---------- */
+  .cp-rail {
+    display: flex; gap: 16px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory;
+    padding: 6px 2px 14px; scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, #000 94%, transparent);
+            mask-image: linear-gradient(90deg, #000 94%, transparent);
+  }
+  .cp-rail::-webkit-scrollbar { display: none; }
+  .cp-reel {
+    all: unset; box-sizing: border-box; position: relative; cursor: pointer; flex: none; scroll-snap-align: start;
+    height: clamp(260px, calc(100svh - 470px), 460px); aspect-ratio: 9 / 16; overflow: hidden;
+    border-radius: 14px; background: #2a0805; border: 1px solid var(--line);
+    box-shadow: 0 12px 26px -16px rgba(87, 22, 7, 0.45); transition: transform 0.3s;
+  }
+  .cp-reel:hover { transform: translateY(-4px); }
+  .cp-reel:focus-visible { outline: 3px solid var(--maroon); outline-offset: 3px; }
+  .cp-reel video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cp-rail-nav { display: flex; align-items: center; justify-content: center; gap: 18px; }
+  .cp-arrow {
+    width: 48px; height: 48px; border-radius: 50%; cursor: pointer; display: grid; place-items: center;
+    font: 400 28px/1 var(--f-serif); padding-bottom: 4px; color: #fff;
+    background: var(--maroon); border: 0; transition: background 0.2s, opacity 0.2s;
+  }
+  .cp-arrow:hover:not(:disabled) { background: var(--maroon-2); }
+  .cp-arrow:disabled { opacity: 0.3; cursor: default; }
+  .cp-arrow:focus-visible { outline: 3px solid var(--maroon); outline-offset: 3px; }
+  .cp-rail-count { margin: 0; min-width: 12ch; text-align: center; font-size: 0.82rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--maroon); }
+
+  /* ---------- Let's talk: the one deep-red band ---------- */
+  .cp-contact {
+    display: grid; justify-items: center; gap: 16px; text-align: center;
+    padding: clamp(40px, 7vw, 72px) clamp(20px, 5vw, 64px);
+    background: #fff; border: 1px solid var(--line); border-top: 3px solid var(--maroon);
+  }
+  .cp-contact h2 { margin: 0; font-size: clamp(2rem, min(4.2vw, 6.4vh), 3rem); line-height: 1.12; text-wrap: balance; }
+  .cp-contact-lede { margin: 0; max-width: 46ch; color: var(--ink-2); line-height: 1.65; }
+  .cp-phone {
+    font: 600 clamp(2.4rem, min(7vw, 9vh), 4rem)/1 var(--f-serif); color: var(--maroon);
+    text-decoration: none; margin: 6px 0; font-variant-numeric: lining-nums;
+  }
+  .cp-phone:hover { color: var(--maroon-2); text-decoration: none; }
+  .cp-contact-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+
+  /* ---------- Phones: no lone words, no lone buttons, everything centred ---------- */
+  /* Every line balances, so no line ends on a lone word (the menu bar stays exactly as on other pages) */
+  .cp, body:has(.cp) .site-footer { text-wrap: balance; }
+  .cp-num { font-variant-numeric: lining-nums; line-height: 1; }
+
+  /* ---------- Video player ---------- */
+  .cp-lightbox { width: 100vw; height: 100vh; max-width: 100vw; max-height: 100vh; margin: 0; padding: 0; border: 0; background: transparent; color: #fff; }
+  .cp-lightbox[open] { display: grid; place-items: center; }
+  .cp-lightbox::backdrop { background: rgba(20, 5, 3, 0.94); backdrop-filter: blur(6px); }
+  .cp-lb-stage video { display: block; max-width: 92vw; max-height: 84vh; border-radius: 14px; background: #000; }
+  .cp-lb-btn {
+    position: fixed; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+    font: 400 26px/1 var(--f-sans); color: #fff;
+    background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.3);
+  }
+  .cp-lb-btn:hover { background: rgba(255, 255, 255, 0.24); }
+  .cp-lb-close { top: 18px; right: 18px; font-size: 20px; }
+  .cp-lb-prev { left: 18px; top: 50%; margin-top: -24px; }
+  .cp-lb-next { right: 18px; top: 50%; margin-top: -24px; }
+  .cp-lb-count { position: fixed; bottom: 14px; left: 0; right: 0; margin: 0; text-align: center; font-size: 0.85rem; color: rgba(255, 255, 255, 0.7); }
+  @media (max-width: 560px) { .cp-lb-prev, .cp-lb-next { top: auto; bottom: 46px; margin-top: 0; } }
+  .steps.steps--3 { grid-template-columns: repeat(3, 1fr); }
+  @media (max-width: 860px) { .steps.steps--3 { grid-template-columns: 1fr; } }
+  .cp-reel { height: clamp(200px, calc(100svh - 76px - 540px), 400px) !important; }
+  .cp-contact { padding-block: clamp(28px, 5svh, 56px); }
+  .cp-places { margin: 0 0 clamp(24px, 4svh, 40px); }
+  /* Hero: five clips side by side, playing silently, under the titles */
+  .xm-hero { position: relative; overflow: hidden; min-height: min(calc(var(--vh-avail) - 40px), 660px); display: grid; align-items: end; color: #fff; background: var(--maroon-deep); }
+  .xm-reels { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+  .xm-reels video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .xm-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20, 8, 4, 0.35) 0%, rgba(20, 8, 4, 0.55) 45%, rgba(20, 8, 4, 0.92) 100%); }
+  .xm-body { z-index: 1; }
+  .xm-hero .t-meta { color: #e8cf9a; }
+  .xm-hero .t-h1 { color: #fff; }
+  .xm-hero .ph-titles .t-ar-h1 { color: #fff; text-align: end; font-weight: 700; }
+  .xm-hero .t-h1, .xm-hero .t-ar-h1, .xm-hero .hero-lead { text-shadow: 0 2px 18px rgba(0, 0, 0, 0.55); }
+  .xm-hero .hero-lead[dir='rtl'] { text-align: right; }
+  .xm-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 18px 32px; margin-top: 6px; }
+  .xm-facts { list-style: none; margin: 0; padding: 0; display: flex; gap: 0; }
+  .xm-facts li { display: grid; gap: 2px; padding: 0 22px; border-left: 1px solid rgba(255, 255, 255, 0.25); }
+  .xm-facts li:first-child { padding-left: 0; border-left: 0; }
+  .xm-facts b { font: 600 1.7rem/1.1 var(--f-serif); color: #fff; font-variant-numeric: lining-nums; }
+  .xm-facts span { font-size: 0.82rem; color: #e7d7cf; }
+  @media (max-width: 760px) {
+    .xm-reels { grid-template-columns: repeat(2, 1fr); }
+    .xm-reels video:nth-child(n + 3) { display: none; }
+    .xm-hero .t-ar-h1 { text-align: right; }
+    .xm-facts li { padding: 0 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .xm-reels video { animation: none; } }
+  .xm-team { border-color: rgba(255, 255, 255, 0.35); }
+  .xm-facts b { white-space: nowrap; }
+  @media (max-width: 420px) {
+    .xm-facts li { padding: 0 10px; }
+    .xm-facts b { font-size: 1.3rem; }
+    .xm-facts span { font-size: 0.75rem; }
+  }
+</style>
+
+<script>
+  let cleanup: Array<() => void> = [];
+
+  function initCountdown() {
+    const num = document.querySelector<HTMLElement>('[data-cp-days]');
+    const label = document.querySelector<HTMLElement>('[data-cp-days-label]');
+    if (!num) return;
+    // Days until Christmas Day, Amman time (UTC+3).
+    const nowAmman = new Date(Date.now() + 3 * 3600e3);
+    const y = nowAmman.getUTCFullYear(), m = nowAmman.getUTCMonth(), d = nowAmman.getUTCDate();
+    if (m === 11 && d === 25) { num.textContent = '🎄'; if (label) label.textContent = 'Merry Christmas!'; return; }
+    let target = Date.UTC(y, 11, 25);
+    const today = Date.UTC(y, m, d);
+    if (today > target) target = Date.UTC(y + 1, 11, 25);
+    const days = Math.round((target - today) / 864e5);
+    num.textContent = String(days);
+    if (label) label.textContent = days === 1 ? 'day to Christmas' : 'days to Christmas';
+  }
+
+  // Video row: arrows and a "1-5 of 16" counter.
+  function initRail() {
+    const rail = document.querySelector<HTMLElement>('[data-cp-rail]');
+    if (!rail) return;
+    const reels = rail.querySelectorAll<HTMLElement>('.cp-reel');
+    const prev = document.querySelector<HTMLButtonElement>('[data-cp-prev]');
+    const next = document.querySelector<HTMLButtonElement>('[data-cp-next]');
+    const count = document.querySelector<HTMLElement>('[data-cp-count]');
+    if (!reels.length) return;
+    const step = () => reels[0].getBoundingClientRect().width + 16;
+    const update = () => {
+      const per = Math.max(1, Math.floor((rail.clientWidth + 8) / step()));
+      const first = Math.min(reels.length, Math.round(rail.scrollLeft / step()) + 1);
+      const last = Math.min(reels.length, first + per - 1);
+      if (count) count.textContent = last > first ? `${first}–${last} of ${reels.length} videos` : `${first} of ${reels.length} videos`;
+      if (prev) prev.disabled = rail.scrollLeft <= 2;
+      if (next) next.disabled = rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 2;
+    };
+    const by = (dir: number) => rail.scrollBy({ left: dir * Math.max(step(), rail.clientWidth - step()), behavior: 'smooth' });
+    prev?.addEventListener('click', () => by(-1));
+    next?.addEventListener('click', () => by(1));
+    const onScroll = () => requestAnimationFrame(update);
+    rail.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', update);
+    update();
+    cleanup.push(() => window.removeEventListener('resize', update));
+  }
+
+  // Full-screen player with sound.
+  function initLightbox() {
+    const dlg = document.querySelector<HTMLDialogElement>('[data-cp-lightbox]');
+    const stage = dlg?.querySelector<HTMLElement>('[data-cp-stage]');
+    const counter = dlg?.querySelector<HTMLElement>('[data-cp-lb-count]');
+    const data = document.querySelector('[data-cp-media]');
+    if (!dlg || !stage || !data) return;
+    const clips: { src: string; poster?: string }[] = JSON.parse(data.textContent || '[]');
+    let i = 0;
+    const show = (k: number) => {
+      i = (k + clips.length) % clips.length;
+      const c = clips[i];
+      stage.innerHTML = '';
+      const v = document.createElement('video');
+      v.src = c.src; if (c.poster) v.poster = c.poster;
+      v.controls = true; v.autoplay = true; v.playsInline = true; v.loop = true;
+      stage.appendChild(v);
+      v.play().catch(() => {});
+      if (counter) counter.textContent = `${i + 1} / ${clips.length}`;
+    };
+    const close = () => { stage.innerHTML = ''; dlg.close(); };
+    document.querySelectorAll<HTMLElement>('[data-cp-open]').forEach((b) => b.addEventListener('click', () => {
+      const k = Number(b.dataset.cpOpen);
+      if (k < 0 || !clips.length) return;
+      document.querySelectorAll<HTMLVideoElement>('.cp video').forEach((v) => v.pause());
+      dlg.showModal(); show(k);
+    }));
+    dlg.querySelector('[data-cp-close]')?.addEventListener('click', close);
+    dlg.querySelector('[data-cp-lb-prev]')?.addEventListener('click', () => show(i - 1));
+    dlg.querySelector('[data-cp-lb-next]')?.addEventListener('click', () => show(i + 1));
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) close(); });
+    dlg.addEventListener('close', () => { stage.innerHTML = ''; });
+    const onKey = (e: KeyboardEvent) => {
+      if (!dlg.open) return;
+      if (e.key === 'ArrowRight') show(i + 1);
+      if (e.key === 'ArrowLeft') show(i - 1);
+    };
+    document.addEventListener('keydown', onKey);
+    cleanup.push(() => document.removeEventListener('keydown', onKey));
+  }
+
+  function init() {
+    if (!document.querySelector('.cp')) return;
+    initCountdown();
+    initRail();
+    initLightbox();
+  }
+  document.addEventListener('astro:page-load', init);
+  document.addEventListener('astro:before-swap', () => {
+    cleanup.forEach((fn) => fn());
+    cleanup = [];
+  });
+</script>

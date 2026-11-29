@@ -1,0 +1,69 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHead from '../components/site/PageHead.astro';
+import SecHead from '../components/site/SecHead.astro';
+import { bandPhotos } from '../data/band-photos';
+import { thumb } from '../lib/scenic-photos';
+
+// The page head already uses ISSA0195; show the rest in the grid.
+const photos = bandPhotos.filter((p) => !p.endsWith('ISSA0195.jpg'));
+const WHATSAPP = `https://wa.me/962791502705?text=${encodeURIComponent("Hello! We'd like to book the Scout Band.")}`;
+---
+<BaseLayout title="Our Band" bleed description="The pipe and drum band of the Greek Orthodox Scouts & Guides, Swefieh. Bagpipes and drums at church feasts, weddings and community events across Jordan.">
+  <PageHead
+    title="Our band"
+    titleAr="فرقتنا الموسيقية"
+    lead="Bagpipes and drums, in the proud tradition of Arab scouting."
+    leadAr="قِرَب وطبول في تقاليد كشفية عربية عريقة."
+    photo="/images/photos/band/ISSA0195.jpg"
+    photoAlt="The pipers marching through Swefieh"
+    photoPosition="50% 45%"
+  />
+
+  <section class="section" aria-labelledby="about-band">
+    <div class="wrap">
+      <SecHead id="about-band" title="About the band" titleAr="عن الفرقة" />
+      <div class="bi t-body">
+        <div>
+          <p>The band brings drums together with the bagpipes, a proud part of Palestinian and Jordanian scout heritage.</p>
+          <p>We founded the first band for children aged 6 to 10, the first of its kind in the Middle East. Our young musicians have already learned many marches, and played at Easter 2026.</p>
+          <p>The band rehearses every Friday and Sunday, and plays at weddings, church feasts and community events across Jordan.</p>
+        </div>
+        <div dir="rtl" lang="ar">
+          <p>تجمع فرقتنا بين قوة الطبول وسحر القِرَب، وهي جزء أصيل من التراث الكشفي الفلسطيني والأردني.</p>
+          <p>أسّسنا أول فرقة للأطفال من ٦ إلى ١٠ سنوات، وهي الأولى من نوعها في الشرق الأوسط. أتقن موسيقيونا الصغار العديد من المسيرات، وعزفوا في عيد الفصح ٢٠٢٦.</p>
+          <p>تتدرب الفرقة كل جمعة وأحد، وتعزف في حفلات الزفاف والأعياد الكنسية والفعاليات المجتمعية في أنحاء الأردن.</p>
+        </div>
+      </div>
+      <ul class="facts">
+        <li><b>6–10</b><span>Ages in our youngest band</span><span dir="rtl" lang="ar">أعمار أصغر فرقة لدينا</span></li>
+        <li><b>2</b><span>Rehearsals a week, Friday and Sunday</span><span dir="rtl" lang="ar">تدريبان أسبوعيًا، الجمعة والأحد</span></li>
+        <li><b>7+</b><span>Christmas venues played</span><span dir="rtl" lang="ar">أماكن عزفنا فيها في الميلاد</span></li>
+        <li><b>1st</b><span>Children's pipe band in the Middle East</span><span dir="rtl" lang="ar">أول فرقة قِرَب للأطفال في الشرق الأوسط</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section section--tight" aria-label="Photos of the band">
+    <div class="wrap grid-photos">
+      {photos.map((src, i) => (
+        <figure class="photo"><img src={thumb(src)} alt="The band performing" loading={i < 3 ? 'eager' : 'lazy'} /></figure>
+      ))}
+    </div>
+  </section>
+
+  <section class="section section--alt" aria-labelledby="book-band">
+    <div class="wrap">
+      <SecHead id="book-band" title="Book the band" titleAr="احجز الفرقة" />
+      <div class="bi">
+        <p class="t-lead">For a wedding, a church feast or an event, call or message us and we will plan it with you.</p>
+        <p class="t-lead" dir="rtl" lang="ar">لحفل زفاف أو عيد كنسي أو فعالية، اتصل بنا أو راسلنا وسنخطط معك لكل التفاصيل.</p>
+      </div>
+      <div class="btn-row mt">
+        <a class="btn btn--solid" href="tel:+962791502705">Call +962 79 150 2705</a>
+        <a class="btn btn--line" href={WHATSAPP} target="_blank" rel="noopener">WhatsApp us</a>
+        <a class="btn btn--line" href="/christmas#band">Booking for Christmas</a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

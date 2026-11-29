@@ -2,81 +2,57 @@
 const year = new Date().getFullYear();
 ---
 <footer class="site-footer">
-  <div class="footer-accent" aria-hidden="true"></div>
-
   <div class="footer-inner">
     <div class="footer-brand">
-      <h3 class="footer-brand-name">Greek Orthodox Scouts &amp; Guides - Swefieh</h3>
-      <p class="footer-brand-name-ar">مجموعة كشافة ومرشدات الروم الأرثوذكس - الصويفية</p>
-      <p class="footer-brand-tagline">
-        Faith, service, and adventure since 2008.<br />
-        <span class="footer-brand-tagline-ar">إيمان، خدمة، ومغامرة منذ ٢٠٠٨.</span>
+      <div class="footer-logo">
+        <img src="/images/logo.png" alt="" width="52" height="52" />
+        <div>
+          <p class="footer-name">The Greek Orthodox Scouts &amp; Guides, Swefieh</p>
+          <p class="footer-name-ar" dir="rtl">مجموعة كشافة ومرشدات الروم الأرثوذكس، الصويفية</p>
+        </div>
+      </div>
+      <p class="footer-address">
+        Presentation of the Lord Cathedral<br />Swefieh, Amman, Jordan
       </p>
-      <p class="footer-brand-address">
-        Presentation of the Lord Cathedral, Swefieh, Amman
-      </p>
     </div>
 
-    <div class="footer-col">
-      <h4 class="footer-h4">Explore</h4>
-      <ul class="footer-links">
-        <li><a href="/">Home</a></li>
-        <li><a href="/about-us">About Us</a></li>
-        <li><a href="/about-us/our-church">Our Church</a></li>
-        <li><a href="/about-us/our-team">Our Team</a></li>
-        <li><a href="/about-us/our-band">Our Band</a></li>
-        {/* Gallery archived 2026-11-08: add <li><a href="/gallery">Gallery</a></li> back to show it again */}
+    <div>
+      <p class="footer-h">About</p>
+      <ul class="footer-list">
+        <li><a href="/about-us">About us</a></li>
+        <li><a href="/about-us#team">Our team</a></li>
+        <li><a href="/about-us#church">Our church</a></li>
+        <li><a href="/our-band">Our band</a></li>
       </ul>
     </div>
 
-    <div class="footer-col">
-      <h4 class="footer-h4">Engage</h4>
-      <ul class="footer-links">
-        <li><a href="/join-us">Join Us</a></li>
-        <li><a href="/christmas-proposal">Christmas Proposal</a></li>
-        <li><a href="/contact-us">Contact</a></li>
+    <div>
+      <p class="footer-h">Take part</p>
+      <ul class="footer-list">
+        <li><a href="/join-us">Join us</a></li>
+        <li><a href="/join-us#register">Register a member</a></li>
+        <li><a href="/christmas">Christmas: Santa and the band</a></li>
+        <li><a href="/leaders">Leaders sign in</a></li>
       </ul>
     </div>
 
-    <div class="footer-col">
-      <h4 class="footer-h4">Connect</h4>
-      <ul class="footer-contact-list">
-        <li>
-          <a class="footer-contact-item" href="mailto:info@swefieh-orthodox-scout.com">
-            <span class="footer-contact-icon" aria-hidden="true">✉</span>
-            <span class="footer-contact-text">info@swefieh-orthodox-scout.com</span>
-          </a>
-        </li>
-        <li>
-          <a class="footer-contact-item" href="tel:+962796441145">
-            <span class="footer-contact-icon" aria-hidden="true">☏</span>
-            <span class="footer-contact-text">
-              <span class="footer-contact-label">Leader Wasan</span>
-              +962 7 9644 1145
-            </span>
-          </a>
-        </li>
-        <li>
-          <a class="footer-contact-item" href="tel:+962798312286">
-            <span class="footer-contact-icon" aria-hidden="true">☏</span>
-            <span class="footer-contact-text">
-              <span class="footer-contact-label">Leader Mina</span>
-              +962 7 9831 2286
-            </span>
-          </a>
-        </li>
+    <div>
+      <p class="footer-h">Contact</p>
+      <ul class="footer-list">
+        <li><a href="mailto:info@swefieh-orthodox-scout.com">info@swefieh-orthodox-scout.com</a></li>
+        <li><a href="tel:+962796441145"><small>Leader Wasan</small>+962 7 9644 1145</a></li>
+        <li><a href="tel:+962798312286"><small>Leader Mina</small>+962 7 9831 2286</a></li>
       </ul>
-
-      <div class="footer-social" aria-label="Social links">
-        <a class="footer-social-btn" href="https://www.instagram.com/theorthodoxscout" target="_blank" rel="noopener" aria-label="Instagram">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <div class="footer-social">
+        <a href="https://www.instagram.com/theorthodoxscout" target="_blank" rel="noopener" aria-label="Instagram">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
             <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
             <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
           </svg>
         </a>
-        <a class="footer-social-btn" href="https://www.facebook.com/share/1Eh8bqpyn2/" target="_blank" rel="noopener" aria-label="Facebook">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <a href="https://www.facebook.com/share/1Eh8bqpyn2/" target="_blank" rel="noopener" aria-label="Facebook">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
           </svg>
         </a>
@@ -85,9 +61,7 @@ const year = new Date().getFullYear();
   </div>
 
   <div class="footer-bottom">
-    <p class="footer-copy">
-      © {year} The Greek Orthodox Scouts &amp; Guides - Swefieh ·
-      <span class="footer-copy-ar">مجموعة كشافة ومرشدات الروم الأرثوذكس - الصويفية</span>
-    </p>
+    <p>© {year} The Greek Orthodox Scouts &amp; Guides, Swefieh</p>
+    <p dir="rtl">© {year} مجموعة كشافة ومرشدات الروم الأرثوذكس، الصويفية</p>
   </div>
 </footer>

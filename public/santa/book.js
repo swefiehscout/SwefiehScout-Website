@@ -1,6 +1,6 @@
 // Public booking form.
 (function () {
-  const { sb, toMin, slotLabel, normPhone, esc, page, parseMapsLink, isShortMapsLink, pinPicker } = window.Santa;
+  const { sb, toMin, slotLabel, normPhone, esc, parseMapsLink, isShortMapsLink, pinPicker } = window.Santa;
   const $ = (id) => document.getElementById(id);
 
   let config = null;
@@ -262,7 +262,6 @@
 
   // ---------- Start ----------
   async function start() {
-    page();
     const { data, error } = await window.Santa.publicConfig();
     if (error || !data) {
       console.error(error);

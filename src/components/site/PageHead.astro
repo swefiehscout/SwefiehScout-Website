@@ -1,0 +1,49 @@
+---
+// Top of every inner page. With a photo: a full-width photo hero with the
+// title in English and Arabic on top of it. Without one: the same titles
+// on the plain page.
+interface Props {
+  title: string;
+  titleAr: string;
+  lead?: string;
+  leadAr?: string;
+  parent?: { href: string; label: string };
+  photo?: string;
+  photoAlt?: string;
+  photoPosition?: string;
+  short?: boolean;
+}
+const { title, titleAr, lead, leadAr, parent, photo, photoAlt = '', photoPosition, short } = Astro.props;
+---
+{photo ? (
+  <header class={`hero hero--page${short ? ' hero--short' : ''}`}>
+    <img class="hero-img" src={photo} alt={photoAlt} style={photoPosition ? `object-position: ${photoPosition}` : undefined} fetchpriority="high" />
+    <div class="wrap hero-body">
+      {parent && <p class="hero-crumb"><a href={parent.href}>{parent.label}</a></p>}
+      <div class="ph-titles">
+        <h1 class="t-h1">{title}</h1>
+        <p class="t-ar-h1" dir="rtl" lang="ar">{titleAr}</p>
+      </div>
+      {(lead || leadAr) && (
+        <div class="bi hero-leads">
+          <p class="hero-lead">{lead}</p>
+          <p class="hero-lead" dir="rtl" lang="ar">{leadAr}</p>
+        </div>
+      )}
+    </div>
+  </header>
+) : (
+  <header class="ph wrap">
+    {parent && <p class="ph-crumb"><a href={parent.href}>{parent.label}</a> /</p>}
+    <div class="ph-titles">
+      <h1 class="t-h1">{title}</h1>
+      <p class="t-ar-h1" dir="rtl" lang="ar">{titleAr}</p>
+    </div>
+    {(lead || leadAr) && (
+      <div class="ph-leads bi">
+        <p class="t-lead">{lead}</p>
+        <p class="t-lead" dir="rtl" lang="ar">{leadAr}</p>
+      </div>
+    )}
+  </header>
+)}

@@ -1,172 +1,51 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import Icon from '../components/Icon.astro';
-import { joinUsMarqueePhotos } from '../lib/scenic-photos';
-
-const marqueePhotos = [...joinUsMarqueePhotos, ...joinUsMarqueePhotos];
-
-const reasons = [
-  {
-    icon: 'sparkle',
-    title: 'Lead',
-    titleAr: 'القيادة',
-    blurb: 'Develop teamwork, problem-solving, and communication.',
-    blurbAr: 'تعلّم العمل الجماعي وحلّ المشكلات والتواصل.',
-  },
-  {
-    icon: 'cross',
-    title: 'Believe',
-    titleAr: 'الإيمان',
-    blurb: 'Explore the teachings of the Orthodox Church.',
-    blurbAr: 'استكشاف تعاليم الكنيسة الأرثوذكسية.',
-  },
-  {
-    icon: 'heart',
-    title: 'Serve',
-    titleAr: 'الخدمة',
-    blurb: 'Join community projects with lasting impact.',
-    blurbAr: 'مشاريع ذات أثر دائم في المجتمع.',
-  },
-  {
-    icon: 'flag',
-    title: 'Adventure',
-    titleAr: 'المغامرة',
-    blurb: 'Outdoor camps, hikes, and events year-round.',
-    blurbAr: 'مخيمات وفعاليات في الهواء الطلق.',
-  },
-  {
-    icon: 'star',
-    title: 'Belong',
-    titleAr: 'الانتماء',
-    blurb: 'Join a 15+ year scouting tradition.',
-    blurbAr: 'إرث كشفي يمتد لأكثر من ١٥ عامًا.',
-  },
-  {
-    icon: 'flower',
-    title: 'Grow',
-    titleAr: 'النمو',
-    blurb: 'Build skills, confidence, and character.',
-    blurbAr: 'بناء المهارات والثقة والشخصية.',
-  },
-] as const;
+import PageHead from '../components/site/PageHead.astro';
+import SecHead from '../components/site/SecHead.astro';
+import JoinForm from '../components/site/JoinForm.astro';
 
 const steps = [
-  {
-    n: 1,
-    title: 'Reach Out',
-    titleAr: 'تواصل معنا',
-    blurb: 'Call or message a leader. The numbers are on our Contact Us page.',
-    blurbAr: 'اتصل أو راسل أحد القادة. الأرقام في صفحة التواصل.',
-  },
-  {
-    n: 2,
-    title: 'Visit',
-    titleAr: 'زورنا',
-    blurb: 'Come to the cathedral and meet a leader.',
-    blurbAr: 'تعال إلى الكاتدرائية وقابل أحد القادة.',
-  },
-  {
-    n: 3,
-    title: 'Register',
-    titleAr: 'سجّل',
-    blurb: 'Sign up online with the Register Now button below. A leader will approve you into the group.',
-    blurbAr: 'سجّل عبر الإنترنت من زر التسجيل في الأسفل، وسيوافق أحد القادة على انضمامك إلى المجموعة.',
-  },
-  {
-    n: 4,
-    title: 'Begin',
-    titleAr: 'ابدأ',
-    blurb: 'Start your adventure with us.',
-    blurbAr: 'انطلق في مغامرتك معنا.',
-  },
+  { en: 'Get in touch', enText: 'Call or message a leader. The numbers are below.', ar: 'تواصل معنا', arText: 'اتصل أو راسل أحد القادة. الأرقام في الأسفل.' },
+  { en: 'Visit', enText: 'Come to the cathedral and meet the leaders.', ar: 'زورنا', arText: 'تعال إلى الكاتدرائية وتعرّف على القادة.' },
+  { en: 'Register', enText: 'Fill in the online form. A leader of the group reviews every request.', ar: 'سجّل', arText: 'املأ النموذج الإلكتروني، ويراجع أحد قادة المرحلة كل طلب.' },
+  { en: 'Start', enText: 'Your first meeting with your group.', ar: 'ابدأ', arText: 'أول لقاء لك مع مرحلتك.' },
 ];
 ---
-<BaseLayout title="Join Us" wide>
-  <section class="page-hero" data-animate>
-    <h1 class="page-h1">
-      Join Us
-      <span class="page-h1-ar">انضم إلينا</span>
-    </h1>
-    <p class="page-tag">
-      A family united by faith, values, and service. Whether you want to lead,
-      believe, serve, or adventure, there's a place for you here.
-    </p>
-    <p class="page-tag-ar">
-      عائلة متحدة بالإيمان والقيم والخدمة. سواء أردت القيادة، الإيمان، الخدمة،
-      أو المغامرة، فلدينا مكانٌ لك.
-    </p>
-  </section>
+<BaseLayout title="Join Us" bleed description="How to join the Greek Orthodox Scouts & Guides in Swefieh: ages 4 to 25, five groups by age, and a short online registration.">
+  <PageHead
+    title="Join us"
+    titleAr="انضم إلينا"
+    lead="Children and young people from 4 to 25 are welcome. Parents and members of the community can help as volunteers."
+    leadAr="نرحّب بالأطفال والشباب من سن ٤ إلى ٢٥ عامًا، ويمكن لأولياء الأمور وأبناء المجتمع المساهمة كمتطوعين."
+    photo="/images/photos/more/IMG_9091.JPG"
+    photoAlt="Two of our leaders smiling at a training day"
+    photoPosition="50% 30%"
+  />
 
-  <section class="section-stack" data-animate>
-    <h2 class="section-h2">Why Join Us</h2>
-    <p class="section-h2-ar">لماذا تنضم إلينا</p>
-  </section>
-
-  <section class="reasons-grid">
-    {reasons.map((r, i) => (
-      <div class="reason-card" data-animate data-animate-delay={String((i % 5) + 1)}>
-        <span class="reason-icon" aria-hidden="true"><Icon name={r.icon} size={24} /></span>
-        <h3 class="reason-title">{r.title}</h3>
-        <p class="reason-title-ar">{r.titleAr}</p>
-        <p class="reason-blurb">{r.blurb}</p>
-        <p class="reason-blurb-ar">{r.blurbAr}</p>
+  <section class="section section--alt" aria-labelledby="how-title">
+    <div class="wrap">
+      <SecHead id="how-title" title="How to join" titleAr="كيف تنضم" />
+      <ol class="steps">
+        {steps.map((s) => (
+          <li><b>{s.en}</b><p>{s.enText}</p><p dir="rtl" lang="ar">{s.ar}: {s.arText}</p></li>
+        ))}
+      </ol>
+      <div class="btn-row mt">
+        <a class="btn btn--solid" href="#register">Register a member</a>
+        <a class="btn btn--line" href="/contact-us">Contact a leader</a>
       </div>
-    ))}
-  </section>
-
-  <section class="band-marquee" aria-label="Photos from the troop" data-animate>
-    <div class="band-marquee-track" style={`--n: ${joinUsMarqueePhotos.length}`}>
-      {marqueePhotos.map((src, i) => (
-        <div class="band-marquee-slide">
-          <img src={i < 4 ? src : undefined} data-src={i < 4 ? undefined : src} alt="" loading="lazy" aria-hidden={i >= joinUsMarqueePhotos.length} />
-        </div>
-      ))}
-    </div>
-    <div class="band-marquee-fade band-marquee-fade--start" aria-hidden="true"></div>
-    <div class="band-marquee-fade band-marquee-fade--end" aria-hidden="true"></div>
-  </section>
-
-  <section class="who-card" data-animate>
-    <div class="who-eyebrow">Who Can Join · من يمكنه الانضمام</div>
-    <p class="who-text">
-      <strong>Ages 4 to 25.</strong> Parents and community members are welcome
-      to volunteer and support our young leaders.
-    </p>
-    <p class="who-text-ar">
-      <strong>من سنّ ٤ إلى ٢٥ عامًا.</strong> ندعو أيضًا أولياء الأمور وأعضاء
-      المجتمع للمشاركة كمتطوّعين أو داعمين.
-    </p>
-  </section>
-
-  <section class="section-stack" data-animate>
-    <h2 class="section-h2">How to Join</h2>
-    <p class="section-h2-ar">كيف تنضم إلينا</p>
-  </section>
-
-  <section class="steps-grid">
-    {steps.map((s, i) => (
-      <div class="step-card" data-animate data-animate-delay={String(i + 1)}>
-        <div class="step-num" aria-hidden="true">{s.n}</div>
-        <h3 class="step-title">{s.title}</h3>
-        <p class="step-title-ar">{s.titleAr}</p>
-        <p class="step-blurb">{s.blurb}</p>
-        <p class="step-blurb-ar">{s.blurbAr}</p>
-      </div>
-    ))}
-  </section>
-
-  <section class="join-cta" data-animate>
-    <h2 class="join-cta-title">Ready to start?</h2>
-    <p class="join-cta-title-ar">جاهز للبدء؟</p>
-    <p class="join-cta-tag">
-      Whether you're a scout, parent, or supporter, your involvement makes a difference.
-    </p>
-    <p class="join-cta-tag-ar">
-      سواء كنت كشفيًا، وليّ أمر، أو داعمًا، مشاركتك تصنع فرقًا.
-    </p>
-    <div class="join-cta-buttons">
-      <a class="btn-primary" href="/join">Register Now</a>
-      <a class="btn-secondary" href="/contact-us">Contact Us</a>
     </div>
   </section>
+
+  <section class="section anchor" id="register" aria-labelledby="register-title">
+    <div class="wrap">
+      <SecHead id="register-title" title="Register a member" titleAr="تسجيل عضو جديد" />
+      <div class="bi" style="margin-bottom: 28px">
+        <p class="t-lead">Members meet in five groups by age. Pick the group, fill in the details, and a leader of the group will review the request.</p>
+        <p class="t-lead" dir="rtl" lang="ar">يلتقي الأعضاء في خمس مراحل حسب العمر. اختر المرحلة واملأ البيانات، وسيراجع أحد قادة المرحلة الطلب.</p>
+      </div>
+      <JoinForm />
+    </div>
+  </section>
+
 </BaseLayout>

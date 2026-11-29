@@ -1,5 +1,5 @@
 #!/bin/bash
-# Prepares Christmas Proposal videos for the web. Run after dropping new
+# Prepares the Christmas page videos for the web. Run after dropping new
 # videos into public/videos/christmas/:  npm run videos
 #
 # For every video there that hasn't been processed yet:

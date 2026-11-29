@@ -1,59 +1,81 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
----
-<BaseLayout title="Contact Us" wide>
-  <section class="page-hero" data-animate>
-    <h1 class="page-h1">
-      Get in Touch
-      <span class="page-h1-ar">تواصل معنا</span>
-    </h1>
-    <p class="page-tag">
-      We're always happy to welcome new members, answer your questions, or
-      plan community events together.
-    </p>
-    <p class="page-tag-ar">
-      يسعدنا الترحيب بالأعضاء الجدد، الإجابة عن أسئلتكم، والتخطيط معكم للفعاليات.
-    </p>
-  </section>
+import PageHead from '../components/site/PageHead.astro';
 
-  <div class="contact-layout contact-layout--solo">
-    <aside class="contact-info" data-animate>
-      <h2 class="info-h2">Reach Us Directly</h2>
-      <div class="info-list">
-        <a class="info-item" href="mailto:info@swefieh-orthodox-scout.com">
-          <span class="info-icon" aria-hidden="true">✉</span>
-          <span class="info-text">
-            <span class="info-label">Email</span>
-            <span class="info-value">info@swefieh-orthodox-scout.com</span>
-          </span>
-        </a>
-        <a class="info-item" href="tel:+962796441145">
-          <span class="info-icon" aria-hidden="true">☏</span>
-          <span class="info-text">
-            <span class="info-label">Leader Wasan</span>
-            <span class="info-value">+962 7 9644 1145</span>
-          </span>
-        </a>
-        <a class="info-item" href="tel:+962798312286">
-          <span class="info-icon" aria-hidden="true">☏</span>
-          <span class="info-text">
-            <span class="info-label">Leader Mina</span>
-            <span class="info-value">+962 7 9831 2286</span>
-          </span>
-        </a>
-        <div class="info-item">
-          <span class="info-icon" aria-hidden="true">⌖</span>
-          <span class="info-text">
-            <span class="info-label">Address</span>
-            <span class="info-value">Presentation of the Lord Cathedral, Swefieh, Amman</span>
-          </span>
+const PLACE = 'Presentation of the Lord Greek Orthodox Cathedral, Swefieh, Amman';
+const MAPS = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(PLACE);
+const EMBED = 'https://www.google.com/maps?q=' + encodeURIComponent(PLACE) + '&z=16&output=embed';
+const wa = (n: string) => `https://wa.me/${n}`;
+
+const people = [
+  { initial: 'W', name: 'Leader Wasan', nameAr: 'وسن', show: '+962 7 9644 1145', num: '962796441145' },
+  { initial: 'M', name: 'Leader Mina', nameAr: 'مينا', show: '+962 7 9831 2286', num: '962798312286' },
+  { initial: '♪', name: 'Band bookings', nameAr: 'حجز الفرقة', show: '+962 79 150 2705', num: '962791502705' },
+];
+---
+<BaseLayout title="Contact Us" bleed description="Contact the Greek Orthodox Scouts & Guides, Swefieh: leaders' phone numbers, band bookings, email and address.">
+  <PageHead
+    title="Contact us"
+    titleAr="تواصل معنا"
+    lead="Questions about joining, the band or an event? Call a leader or send us an email."
+    leadAr="لديك سؤال عن الانضمام أو الفرقة أو فعالية؟ اتصل بأحد القادة أو راسلنا عبر البريد الإلكتروني."
+    photo="/images/photos/church-panorama.jpg"
+    photoAlt="View over Swefieh at sunset"
+    photoPosition="50% 60%"
+    short
+  />
+
+  <section class="section">
+    <div class="wrap ct">
+      <div class="ct-list">
+        <div class="sub-head"><h2 class="t-h3">Talk to us</h2><p class="t-ar-h3" lang="ar">كلّمونا</p></div>
+        <ul class="ct-people">
+          {people.map((p) => (
+            <li class="ct-person">
+              <span class="ct-badge" aria-hidden="true">{p.initial}</span>
+              <span class="ct-who">
+                <b>{p.name}</b>
+                <small lang="ar">{p.nameAr}</small>
+                <a class="ct-num" href={`tel:+${p.num}`}>{p.show}</a>
+              </span>
+              <span class="ct-btns">
+                <a class="ct-btn ct-btn--call" href={`tel:+${p.num}`} aria-label={`Call ${p.name}`}>
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z" /></svg>
+                </a>
+                <a class="ct-btn ct-btn--wa" href={wa(p.num)} target="_blank" rel="noopener" aria-label={`WhatsApp ${p.name}`}>
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3a.5.5 0 0 0 0-.5l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z" /></svg>
+                </a>
+              </span>
+            </li>
+          ))}
+          <li class="ct-person">
+            <span class="ct-badge" aria-hidden="true">@</span>
+            <span class="ct-who">
+              <b>Email</b>
+              <small lang="ar">البريد الإلكتروني</small>
+              <a class="ct-num ct-num--sm" href="mailto:info@swefieh-orthodox-scout.com">info@swefieh-orthodox-scout.com</a>
+            </span>
+            <span class="ct-btns">
+              <a class="ct-btn ct-btn--call" href="mailto:info@swefieh-orthodox-scout.com" aria-label="Send an email">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2" /><path d="m22 7-10 6L2 7" /></svg>
+              </a>
+            </span>
+          </li>
+        </ul>
+        <p class="ct-social">
+          <a href="https://www.instagram.com/theorthodoxscout" target="_blank" rel="noopener">Instagram</a>
+          <a href="https://www.facebook.com/share/1Eh8bqpyn2/" target="_blank" rel="noopener">Facebook</a>
+        </p>
+      </div>
+
+      <div class="ct-map">
+        <iframe src={EMBED} title="Map: Presentation of the Lord Cathedral, Swefieh" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+        <div class="ct-place">
+          <p><b>Presentation of the Lord Cathedral</b>Swefieh, Amman</p>
+          <p dir="rtl" lang="ar">كاتدرائية دخول السيد إلى الهيكل، الصويفية</p>
+          <a class="btn btn--solid" href={MAPS} target="_blank" rel="noopener">Directions</a>
         </div>
       </div>
-      <div class="info-social">
-        <a class="btn-social" href="https://www.instagram.com/theorthodoxscout" target="_blank" rel="noopener">Instagram</a>
-        <a class="btn-social" href="https://www.facebook.com/share/1Eh8bqpyn2/" target="_blank" rel="noopener">Facebook</a>
-      </div>
-    </aside>
-
-  </div>
+    </div>
+  </section>
 </BaseLayout>

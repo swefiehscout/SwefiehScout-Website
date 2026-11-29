@@ -59,7 +59,4 @@ export function thumb(src: string): string {
 
 const ALL = listMore().concat(CURATED_EXTRAS).concat(bandPhotos).map(thumb);
 
-export const homeMarqueePhotos = shuffleSeeded(ALL, 11);
-export const joinUsMarqueePhotos = shuffleSeeded(ALL, 73);
-export const aboutUsMarqueePhotos = shuffleSeeded(ALL, 137);
 export const workspaceMarqueePhotos = shuffleSeeded(ALL, 211);

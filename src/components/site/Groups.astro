@@ -1,0 +1,17 @@
+---
+// The five scouting groups, youngest to oldest: the same cards as the
+// registration form on Join Us. Each one opens the form with that group picked.
+import { JOINABLE_GROUPS, AGE_RANGES } from '../../lib/curriculum/constants';
+---
+<div class="join-wrap">
+  <div class="portal-picker-grid">
+    {JOINABLE_GROUPS.map((g) => (
+      <a class="portal-picker-btn" href={`/join-us?group=${encodeURIComponent(g.key)}#register`}>
+        <span class="portal-picker-en">{g.en}</span>
+        <span class="portal-picker-ar" lang="ar">{g.ar}</span>
+        {AGE_RANGES[g.key] && <span class="portal-picker-age">Ages {AGE_RANGES[g.key]}</span>}
+        <span class="portal-picker-go" aria-hidden="true">Register →</span>
+      </a>
+    ))}
+  </div>
+</div>

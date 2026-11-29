@@ -1,12 +1,20 @@
 ---
 // Leaders Workspace, sign in / create account (Supabase Auth).
 import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHead from '../components/site/PageHead.astro';
 ---
-<BaseLayout title="Leaders Workspace">
-  <section class="page-hero" data-animate>
-    <h1 class="page-h1">Leaders Workspace</h1>
-    <p class="page-tag">Sign in to your group's workspace.</p>
-  </section>
+<BaseLayout title="Leaders Workspace" bleed>
+  <PageHead
+    title="Leaders Workspace"
+    titleAr="مساحة القادة"
+    lead="Sign in to your group's workspace: roster, attendance, fees and more."
+    leadAr="سجّل الدخول إلى مساحة مرحلتك: الأعضاء والحضور والاشتراكات وغيرها."
+    photo="/images/photos/more/IMG_9086.JPG"
+    photoAlt="A priest speaking to the leaders at a training day"
+    photoPosition="50% 40%"
+    short
+  />
+  <div class="wrap section leaders-gate">
 
   <div class="gate-form auth-card">
     <div data-auth-view="form">
@@ -67,16 +75,16 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     </div>
   </div>
 
-  <section class="auth-steps" aria-label="How signing up works">
-    <h2 class="auth-steps-h2">How it works</h2>
-    <ol class="auth-steps-list">
-      <li>Tap Create account and enter your name, email, and a password.</li>
-      <li>Check your email and tap the confirmation link. No email after a few minutes? Come back and tap Resend.</li>
-      <li>Come back here and sign in.</li>
-      <li>Wait for an admin to approve you and add you to a group.</li>
-      <li>Once you're approved, sign in again and you're in.</li>
+  <section class="lg-steps" aria-labelledby="how-title">
+    <div class="sub-head"><h2 class="t-h3" id="how-title">How it works</h2><p class="t-ar-h3" lang="ar">كيف يعمل</p></div>
+    <ol>
+      <li><span>Create an account</span><span dir="rtl" lang="ar">أنشئ حسابًا</span></li>
+      <li><span>Confirm your email</span><span dir="rtl" lang="ar">أكّد بريدك الإلكتروني</span></li>
+      <li><span>An admin approves you, then sign in</span><span dir="rtl" lang="ar">يوافق أحد المسؤولين، ثم سجّل الدخول</span></li>
     </ol>
   </section>
+
+  </div>
 
   <script>
     import { supabase, supabaseConfigured, signIn, signUp, resetPassword, updatePassword, getSession, isSessionExpired, signOut } from '../lib/workspace/auth';
@@ -307,26 +315,4 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     document.addEventListener('astro:page-load', bind);
   </script>
 
-  <style>
-    /* Mirrors .gate-form's width so this reads as the sign-in card's
-       companion, not an unrelated block, same reasoning that applies
-       to the rest of this page's sizing. */
-    .auth-steps {
-      max-width: 460px;
-      margin: 1.5rem auto 0;
-      background: var(--color-surface);
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius-lg);
-      padding: 1.5rem 1.75rem;
-      box-shadow: var(--shadow-sm);
-    }
-    .auth-steps-h2 {
-      font-family: var(--font-display);
-      color: var(--color-brand-dark);
-      font-size: 1.1rem;
-      margin: 0 0 0.9rem;
-    }
-    .auth-steps-list { margin: 0; padding-left: 1.25rem; display: flex; flex-direction: column; gap: 0.6rem; }
-    .auth-steps-list li { line-height: 1.55; font-size: 0.9rem; color: var(--color-text); }
-  </style>
 </BaseLayout>

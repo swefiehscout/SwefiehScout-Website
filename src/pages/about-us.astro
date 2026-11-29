@@ -1,127 +1,248 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { getCollection } from 'astro:content';
-import { aboutUsMarqueePhotos } from '../lib/scenic-photos';
+import PageHead from '../components/site/PageHead.astro';
+import SecHead from '../components/site/SecHead.astro';
+import { thumb } from '../lib/scenic-photos';
 
-// Sub-page card grid for About Us's children (pages with parent: about-us).
-const allPages = await getCollection('pages');
-const children = allPages
-  .filter((p) => p.data.parent === 'about-us')
-  .sort((a, b) => a.data.title.localeCompare(b.data.title));
+const sections = [
+  { id: 'story', en: 'Our story', ar: 'قصتنا' },
+  { id: 'patron', en: 'Our patron', ar: 'شفيعنا' },
+  { id: 'team', en: 'Our team', ar: 'فريقنا' },
+  { id: 'church', en: 'Our church', ar: 'كنيستنا' },
+];
 
-const marqueePhotos = [...aboutUsMarqueePhotos, ...aboutUsMarqueePhotos];
+const leaders = [
+  { photo: '/images/photos/leader-naeem.jpg', name: 'Dr. Naeem Eibef', nameAr: 'د. نعيم ايبف', role: 'General Leader', roleAr: 'القائد العام للمجموعة' },
+  { photo: '/images/photos/leader-fadi.jpg', name: 'Fadi Eibef', nameAr: 'فادي ايبف', role: 'Deputy General Leader and Band Leader', roleAr: 'نائب القائد العام وقائد الفرقة الموسيقية' },
+];
+
+const training = [
+  { n: '12', en: 'leaders completed Unit Leader training', ar: 'قائدًا أنهوا دورة قائد وحدة' },
+  { n: '30', en: 'leaders completed Assistant Unit Leader training', ar: 'قائدًا أنهوا دورة مساعد قائد وحدة' },
+  { n: '10', en: 'leaders earned the Wood Badge', ar: 'قادة حصلوا على الشارة الخشبية' },
+  { n: '5', en: 'leaders completed trauma protection courses', ar: 'قادة أنهوا دورات الحماية من الصدمات' },
+];
+
+const milestones = [
+  { year: '2008', en: 'The group is founded at the Presentation of the Lord Cathedral in Swefieh.', ar: 'تأسيس المجموعة في كاتدرائية دخول السيد إلى الهيكل في الصويفية.' },
+  { year: '2016', en: 'Officially registered by Leader Naeem Eibef and Leader George Zayer.', ar: 'التسجيل الرسمي بقيادة القائد نعيم ايبف والقائد جورج زاير.' },
+  { year: '2018', en: 'First general assembly.', ar: 'أول جمعية عمومية.' },
+  { year: '2019', en: 'The administrative board is elected.', ar: 'انتخاب المجلس الإداري.' },
+  { year: '2024', en: 'We host the first Orthodox scout and guide gathering, under Bishop Christoforos.', ar: 'استضافة أول لقاء كشفي أرثوذكسي برعاية المطران خريستوفوروس.' },
+  { year: 'Now', yearAr: 'اليوم', en: 'More than 160 members in five groups, trained leaders, and a pipe band that plays across Jordan.', ar: 'أكثر من ١٦٠ عضوًا في خمس مراحل، وقادة مدرَّبون، وفرقة موسيقية تعزف في أنحاء الأردن.', now: true },
+];
+
+const priests = [
+  { photo: '/images/photos/priest-khristoforos.webp', name: 'Archimandrite Khristoforos Haddad', nameAr: 'الأرشمندريت خريستوفوروس حداد' },
+  { photo: '/images/photos/priest-dabour.webp', name: 'Father Dr. Ibrahim Dabour', nameAr: 'الأب الدكتور إبراهيم دبور' },
+  { photo: '/images/photos/priest-alexandrous.webp', name: 'Father Alexandrous Makhamreh', nameAr: 'الأب ألكسندروس مخامرة' },
+  { photo: '/images/photos/priest-nikoforos.webp', name: 'Father Nikoforos Hanhan', nameAr: 'الأب نيكوفوروس حنحن' },
+];
 ---
-<BaseLayout title="About Us" wide>
-  <section class="hero hero-split" data-animate>
-    <figure class="hero-split-photo">
-      <img src="/images/photos/band/ISSA0195.jpg" alt="The Greek Orthodox Scouts & Guides, Swefieh" />
-    </figure>
-    <div class="hero-split-content">
-      <h1 class="page-h1">
-        About Us
-        <span class="page-h1-ar">من نحن</span>
-      </h1>
+<BaseLayout title="About Us" bleed description="Who we are: the story, patron saint, leaders and church of the Greek Orthodox Scouts & Guides, Swefieh.">
+  <PageHead
+    title="About us"
+    titleAr="من نحن"
+    lead="A scouting family of more than 160 members at the Presentation of the Lord Cathedral in Swefieh, growing together in faith, friendship and service since 2008."
+    leadAr="عائلة كشفية تضم أكثر من ١٦٠ عضوًا في كاتدرائية دخول السيد إلى الهيكل في الصويفية، نكبر معًا في الإيمان والمحبة والخدمة منذ عام ٢٠٠٨."
+    photo="/images/photos/band/ISSA7521.jpg"
+    photoAlt="The band in formation on the plaza"
+    photoPosition="50% 55%"
+  />
 
-      <p class="hero-meta">
-        <span>Est. 2008</span>
-        <span class="hero-meta-sep" aria-hidden="true">·</span>
-        <span>Swefieh, Amman</span>
-        <span class="hero-meta-sep" aria-hidden="true">·</span>
-        <span>160+ members</span>
-      </p>
+  <nav class="subnav" aria-label="On this page" data-subnav>
+    <div class="wrap">
+      <ul>
+        {sections.map((s) => (
+          <li><a href={`#${s.id}`} data-subnav-link={s.id}>{s.en}<span lang="ar">{s.ar}</span></a></li>
+        ))}
+      </ul>
+    </div>
+  </nav>
 
-      <p class="page-tag">
-        Faith, service, and adventure, rooted in the Orthodox tradition.
-      </p>
-      <p class="page-tag-ar">
-        إيمان، خدمة، ومغامرة، متجذّرون في التقاليد الأرثوذكسية.
-      </p>
-
-      <p class="hero-intro">
-        A scouting family of <strong>160+ active members</strong> at the Presentation of the Lord Cathedral in Swefieh, growing together in faith, fellowship, and service.
-      </p>
-      <p class="hero-intro-ar">
-        عائلة كشفية تضم أكثر من ١٦٠ عضوًا نشطًا في كاتدرائية دخول السيد إلى الهيكل، نكبر معًا في الإيمان والمحبة والخدمة.
-      </p>
-
-      <div class="hero-cta">
-        <a class="btn-primary" href="/join-us">Join Us</a>
-        <a class="btn-secondary" href="/contact-us">Contact</a>
+  <!-- ============ Story, mission, vision ============ -->
+  <section class="section anchor" id="story" aria-labelledby="story-title">
+    <div class="wrap aw">
+      <div class="aw-side">
+        <div class="aw-title">
+          <h2 class="t-h2" id="story-title">Who we are</h2>
+          <p class="t-ar-h2" lang="ar">من نحن</p>
+        </div>
+        <figure class="photo aw-photo">
+          <img src="/images/photos/gallery/sabt-al-noor.jpg" alt="The band leading the Holy Light procession" loading="lazy" />
+        </figure>
+      </div>
+      <div class="aw-rows">
+        <div class="aw-row">
+          <p class="aw-label">Our story<span lang="ar">قصتنا</span></p>
+          <div class="aw-text">
+            <p>It started in 2008 at the Presentation of the Lord Cathedral in Swefieh, with scouting that grows out of the Orthodox faith. Eighteen years on, we are a family of more than 160 members: five groups from age 4 to 25, trained leaders, and a pipe band heard at church feasts across Jordan.</p>
+            <p dir="rtl" lang="ar">بدأت الحكاية عام ٢٠٠٨ في كاتدرائية دخول السيد إلى الهيكل في الصويفية، بكشفية تنبع من الإيمان الأرثوذكسي. وبعد ثمانية عشر عامًا، صرنا عائلة من أكثر من ١٦٠ عضوًا: خمس مراحل من سن ٤ إلى ٢٥، وقادة مدرَّبون، وفرقة موسيقية تُسمع في الأعياد الكنسية في أنحاء الأردن.</p>
+          </div>
+        </div>
+        <div class="aw-row">
+          <p class="aw-label">Mission<span lang="ar">الرسالة</span></p>
+          <div class="aw-text aw-text--big">
+            <p>Empowering scouts to lead with faith, serve with heart, and build a stronger community rooted in the Orthodox spirit.</p>
+            <p dir="rtl" lang="ar">تمكين الكشافة من القيادة بالإيمان، والخدمة بقلبٍ مخلص، وبناء مجتمع أقوى متجذر في الروح الأرثوذكسية.</p>
+          </div>
+        </div>
+        <div class="aw-row">
+          <p class="aw-label">Vision<span lang="ar">الرؤية</span></p>
+          <div class="aw-text aw-text--big">
+            <p>To inspire a generation of faith-driven leaders united by service, fellowship, and the Orthodox spirit.</p>
+            <p dir="rtl" lang="ar">إلهام جيل من القادة المؤمنين المتحدين بروح الخدمة والأخوة الأرثوذكسية.</p>
+          </div>
+        </div>
       </div>
     </div>
   </section>
 
-  {children.length > 0 && (
-    <section class={`sub-pages-grid sub-pages-grid--${children.length}`}>
-      {children.map((c, i) => (
-        <a
-          class="sub-page-card"
-          href={'/' + c.data.slug}
-          data-animate
-          data-animate-delay={String((i % 5) + 1)}
-        >
-          <span class="sub-page-icon" aria-hidden="true">
-            {c.data.navIcon === 'cross' && (
-              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20" /><path d="M5 8h14" /></svg>
-            )}
-            {c.data.navIcon === 'star' && (
-              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.7 6.2.6-4.7 4.2 1.4 6.1L12 16.8l-5.5 2.8 1.4-6.1L3.2 9.3l6.2-.6L12 3z" /></svg>
-            )}
-            {c.data.navIcon === 'music' && (
-              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></svg>
-            )}
-          </span>
-          <h3 class="sub-page-title">{c.data.title}</h3>
-          {c.data.titleAr && <p class="sub-page-title-ar">{c.data.titleAr}</p>}
-          <span class="sub-page-arrow" aria-hidden="true">→</span>
-        </a>
-      ))}
-    </section>
-  )}
-
-  <section class="band-marquee" aria-label="Photos from the troop" data-animate>
-    <div class="band-marquee-track" style={`--n: ${aboutUsMarqueePhotos.length}`}>
-      {marqueePhotos.map((src, i) => (
-        <div class="band-marquee-slide">
-          <img src={i < 4 ? src : undefined} data-src={i < 4 ? undefined : src} alt="" loading="lazy" aria-hidden={i >= aboutUsMarqueePhotos.length} />
+  <!-- ============ Patron ============ -->
+  <section class="section section--alt anchor" id="patron" aria-labelledby="patron-title">
+    <div class="wrap feature feature--flip feature--icon">
+      <figure class="photo feature-photo feature-photo--tall feature-photo--icon">
+        <img src="/images/photos/saint-george-icon.jpg" alt="Icon of Saint George slaying the dragon" loading="lazy" />
+      </figure>
+      <div class="feature-text">
+        <SecHead id="patron-title" title="Our patron" titleAr="شفيعنا" />
+        <div class="t-body stack">
+          <p>Saint George, soldier and martyr, is the patron saint of scouts. Born in Lydda, Palestine, in 280 AD, he stood firm in his Christian faith under the persecutions of Emperor Diocletian, and was martyred on 23 April 303 AD. We follow his example of courage, faith and service.</p>
+          <p dir="rtl" lang="ar">القديس جاورجيوس، الجندي والشهيد، هو شفيع الكشّافة. وُلد في اللد بفلسطين عام ٢٨٠م، وثبت على إيمانه المسيحي في وجه اضطهادات الإمبراطور ديوكليتيانوس، واستُشهد في ٢٣ نيسان عام ٣٠٣م. نقتدي به في الشجاعة والإيمان والخدمة.</p>
         </div>
-      ))}
+      </div>
     </div>
-    <div class="band-marquee-fade band-marquee-fade--start" aria-hidden="true"></div>
-    <div class="band-marquee-fade band-marquee-fade--end" aria-hidden="true"></div>
   </section>
 
-  <article class="prose">
-    <h2 dir="auto">Our Patron</h2>
-    <p dir="auto">
-      Saint George (soldier, martyr, and dragon-slayer) is the patron saint of scouts. Born in Lydda, Palestine, in 280 AD, he stood firm in his Christian faith under the persecutions of Emperor Diocletian, and was martyred on April 23, 303 AD. We follow his example: courage, faith, and service.
-    </p>
+  <!-- ============ Team ============ -->
+  <section class="band band--plain anchor" id="team" aria-label="Our administrative board">
+    <img src="/images/photos/board.jpg" alt="The administrative board of the group" loading="lazy" style="object-position: 50% 55%" />
+    <div class="wrap">
+      <div class="band-body">
+        <h2 class="t-h2">The administrative board</h2>
+        <p class="t-ar-h3" lang="ar" style="color:#f3e6d8">المجلس الإداري للمجموعة</p>
+      </div>
+    </div>
+  </section>
 
-    <h2 dir="auto">شفيع الكشافة</h2>
-    <p dir="auto">
-      القديس جاورجيوس، الجندي والشهيد وقاتل التنين، هو شفيع الكشّافة. وُلد في اللد بفلسطين عام ٢٨٠م، وثبت على إيمانه المسيحي في وجه اضطهادات الإمبراطور ديوكليتيانوس، واستُشهد في ٢٣ نيسان عام ٣٠٣م. نقتدي به في الشجاعة والإيمان والخدمة.
-    </p>
+  <section class="section section--alt" aria-labelledby="team-title">
+    <div class="wrap">
+      <SecHead id="team-title" title="Our team" titleAr="فريقنا" />
+      <div class="team-top">
+        <div class="people people--2">
+          {leaders.map((l) => (
+            <figure class="person">
+              <div class="photo"><img src={thumb(l.photo)} alt={l.name} loading="lazy" style="object-position: 50% 32%" /></div>
+              <b>{l.name}</b>
+              <span dir="rtl" lang="ar">{l.nameAr}</span>
+              <small dir="rtl" lang="ar">{l.roleAr}</small>
+            </figure>
+          ))}
+        </div>
+        <div class="team-text" dir="rtl" lang="ar">
+          <p>يتدرّب قادتنا في الجمعية الأردنية للكشافة والمرشدات (عمّان)، ويعتزّ كثير منهم بحمل الشارة الخشبية، علامة التدريب القيادي المتقدّم.</p>
+          <p>يضم مجلسنا وزراء وكهنة ومهنيين وأولياء أمور، ويترأسه <strong>الإيكونوموس الدكتور إبراهيم دبور</strong>.</p>
+        </div>
+      </div>
+    </div>
+  </section>
 
-    <h2 dir="auto">Who Are We?</h2>
-    <p dir="auto">
-      A scouting family of over 160 active members, rooted in the Orthodox Christian faith. Since 2008, we've grown together at the Presentation of the Lord Cathedral in Swefieh, building lifelong skills, lifelong friendships, and a deeper connection to God.
-    </p>
+  <section class="section" aria-labelledby="training-title">
+    <div class="wrap">
+      <SecHead id="training-title" title="Training" titleAr="التدريب" />
+      <ul class="figures">
+        {training.map((t) => (
+          <li><b>{t.n}</b><span>{t.en}</span><span dir="rtl" lang="ar">{t.ar}</span></li>
+        ))}
+      </ul>
+      <div class="bi t-body mt">
+        <p>Five years in a row of Orthodox leadership preparation programmes. Members certified in Basic and Advanced Life Support look after our events and camps.</p>
+        <p dir="rtl" lang="ar">خمس سنوات متتالية من برامج إعداد القادة الأرثوذكسيين. وأعضاء معتمدون في الإسعافات الأولية والإنعاش المتقدّم يرافقون فعالياتنا ومخيماتنا.</p>
+      </div>
+    </div>
+  </section>
 
-    <h2 dir="auto">من نحن؟</h2>
-    <p dir="auto">
-      عائلة كشفية من أكثر من ١٦٠ عضوًا نشطًا، متجذّرة في الإيمان المسيحي الأرثوذكسي. منذ تأسيسها عام ٢٠٠٨ في كاتدرائية دخول السيد إلى الهيكل بالصويفية، نكبر معًا في الإيمان والمحبة والخدمة.
-    </p>
+  <section class="section section--alt" aria-labelledby="ms-title">
+    <div class="wrap">
+      <SecHead id="ms-title" title="Milestones" titleAr="محطات" />
+      <ol class="tl">
+        {milestones.map((m) => (
+          <li class={m.now ? 'tl-now' : undefined}>
+            <span class="tl-dot" aria-hidden="true"></span>
+            <time>{m.year}{m.yearAr && <span lang="ar">{m.yearAr}</span>}</time>
+            <p dir="rtl" lang="ar">{m.ar}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
 
-    <h2 dir="auto">Our Mission</h2>
-    <blockquote dir="auto"><p>"Empowering scouts to lead with faith, serve with heart, and build a stronger community rooted in the Orthodox spirit."</p></blockquote>
+  <!-- ============ Church ============ -->
+  <section class="band band--plain anchor" id="church" aria-label="Inside the cathedral">
+    <img src="/images/photos/church-interior.jpg" alt="Inside the cathedral, with its Byzantine icons" loading="lazy" />
+    <div class="wrap">
+      <div class="band-body">
+        <h2 class="t-h2">The Presentation of the Lord Cathedral</h2>
+        <p class="t-ar-h3" lang="ar" style="color:#f3e6d8">كاتدرائية دخول السيد إلى الهيكل</p>
+      </div>
+    </div>
+  </section>
 
-    <h2 dir="auto">رسالتنا</h2>
-    <blockquote dir="auto"><p>"تمكين الكشافة من القيادة بالإيمان، والخدمة بقلبٍ مخلص، وبناء مجتمع أقوى متجذر في الروح الأرثوذكسية."</p></blockquote>
+  <section class="section section--alt" aria-labelledby="church-title">
+    <div class="wrap">
+      <SecHead id="church-title" title="Our church" titleAr="كنيستنا" />
+      <div class="bi t-body">
+        <p>The Presentation of the Lord Cathedral is our spiritual home. Its priests lead our prayers, mentor our scouts, and remind us that scouting is more than adventure: it is a way of growing closer to God through humble service.</p>
+        <p dir="rtl" lang="ar">كاتدرائية دخول السيد إلى الهيكل هي بيتنا الروحي. يقيم كهنتها الصلوات ويرشدون كشافتنا، ويذكّروننا بأن الكشفية ليست مجرد مغامرة، بل طريق للتقرّب إلى الله وخدمة الآخرين بالمحبة والتواضع.</p>
+      </div>
+      <div class="people people--4 mt">
+        {priests.map((p) => (
+          <figure class="person person--cutout">
+            <div class="photo"><img src={p.photo} alt={p.name} loading="lazy" /></div>
+            <b>{p.name}</b>
+            <span dir="rtl" lang="ar">{p.nameAr}</span>
+          </figure>
+        ))}
+      </div>
+    </div>
+  </section>
 
-    <h2 dir="auto">Our Vision</h2>
-    <blockquote dir="auto"><p>"To inspire a generation of faith-driven leaders united by service, fellowship, and the Orthodox spirit."</p></blockquote>
+  <section class="section" aria-labelledby="cathedral-title">
+    <div class="wrap">
+      <SecHead id="cathedral-title" title="The cathedral" titleAr="الكاتدرائية" />
+      <div class="bi t-body">
+        <div>
+          <p>The cathedral belongs to the Greek Orthodox Metropolis of Philadelphia, and was built in 1985, in the reign of His Majesty King Hussein and under Patriarch Diodoros I.</p>
+          <p>The ground floor seats about 600 people beneath columns painted with icons of saints and apostles. The upper gallery seats about 100 and opens for the Akathist Hymn and Holy Week.</p>
+          <p>The halls beneath the church host youth programmes, baptisms, weddings and our scouting activities. The Youth Hall by the eastern entrance is where young people meet and grow in faith together.</p>
+        </div>
+        <div dir="rtl" lang="ar">
+          <p>تتبع الكاتدرائية مطرانية الروم الأرثوذكس في فيلادلفيا، وقد بُنيت عام ١٩٨٥ في عهد جلالة الملك الحسين بن طلال رحمه الله، وفي عهد البطريرك ذيوذوروس الأول.</p>
+          <p>يتسع الطابق الأرضي لنحو ٦٠٠ شخص تحت أعمدة مرسومة بأيقونات القديسين والرسل، ويتسع الطابق العلوي لنحو ١٠٠ شخص ويُفتح في مدائح السيدة العذراء وأسبوع الآلام.</p>
+          <p>تستضيف القاعات أسفل الكنيسة البرامج الشبابية وحفلات العماد والزفاف وأنشطتنا الكشفية، وقاعة الشبيبة بجانب المدخل الشرقي هي مكان لقاء الشباب ونموّهم في الإيمان معًا.</p>
+        </div>
+      </div>
+      <p class="btn-row mt">
+        <a class="btn btn--line" href="https://www.instagram.com/presentationofthelordcathedral" target="_blank" rel="noopener">Cathedral on Instagram</a>
+        <a class="btn btn--line" href="https://www.facebook.com/profile.php?id=61567862633827" target="_blank" rel="noopener">Cathedral on Facebook</a>
+      </p>
+    </div>
+  </section>
 
-    <h2 dir="auto">رؤيتنا</h2>
-    <blockquote dir="auto"><p>"إلهام جيل من القادة المؤمنين المتحدين بروح الخدمة والأخوة الأرثوذكسية."</p></blockquote>
-  </article>
 </BaseLayout>
+
+<script is:inline>
+  // Highlight the section you are reading in the sticky menu.
+  document.addEventListener('astro:page-load', function () {
+    var nav = document.querySelector('[data-subnav]');
+    if (!nav || !('IntersectionObserver' in window)) return;
+    var links = nav.querySelectorAll('[data-subnav-link]');
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        links.forEach(function (a) { a.classList.toggle('is-current', a.dataset.subnavLink === e.target.id); });
+      });
+    }, { rootMargin: '-35% 0px -60% 0px' });
+    document.querySelectorAll('section.anchor').forEach(function (s) { io.observe(s); });
+  });
+</script>

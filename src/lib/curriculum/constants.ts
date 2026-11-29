@@ -1,5 +1,5 @@
 // Shared group/calendar config for the Leaders Workspace, Admin, the
-// /join form and the Curriculum tab (groups, months, weekdays, the
+// registration form on Join Us and the Curriculum tab (groups, months, weekdays, the
 // activity bank, Shared Calendar colors). Kept free of any Node-only
 // imports (no `node:fs`, unlike leader-portal.ts) because this module is
 // imported by client-side script as well as the Astro frontmatter.
@@ -50,12 +50,21 @@ export const NON_TROOP_GROUP_KEYS: GroupKey[] = [MUSIC_GROUP_KEY, GENERAL_GROUP_
 // Leaders (no scouts).
 export const TROOP_GROUPS = GROUPS.filter((g) => !NON_TROOP_GROUP_KEYS.includes(g.key));
 
-// Everything the public /join form can offer, the 5 troops only.
+// Everything the public registration form can offer, the 5 troops only.
 // General and Social Media have no roster, Leaders is admin-assigned,
 // and Music's band is picked from existing troop members (the Roster
 // tab's copy-members picker) or added by hand,
 // nobody signs up for it directly.
 export const JOINABLE_GROUPS = TROOP_GROUPS;
+
+// Age guidance for each troop, shown on the public site and the join form.
+export const AGE_RANGES: Partial<Record<GroupKey, string>> = {
+  'Baraem': '4–6',
+  'Ashbal-Zahrat': '6–10',
+  'Mubtadi': '11–15',
+  'Mutaqaddim': '15–18',
+  'Jawalah': '18+',
+};
 
 // The meeting types Leaders' own Attendance tab can log against, either
 // a general leadership meeting, or one of the 5 troops' own regular

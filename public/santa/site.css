@@ -50,15 +50,14 @@ a { color: inherit; }
 :focus-visible { outline: 2px solid var(--gold-light); outline-offset: 3px; }
 
 /* ---------- Ornaments ---------- */
-.flourish { display: block; width: 220px; max-width: 70%; height: 18px; margin: 0 auto; color: var(--gold); }
-.flourish svg { display: block; width: 100%; height: 100%; }
+
 .eyebrow {
   font: 600 12px var(--font-display); letter-spacing: .24em; text-transform: uppercase; color: var(--gold);
   text-align: center; margin: 0;
 }
 
 /* ---------- Buttons ---------- */
-.btn-gold, .submit {
+ .submit {
   display: inline-flex; align-items: center; justify-content: center; gap: 12px; cursor: pointer; text-decoration: none;
   text-align: center; line-height: 1.4;
   border: 0; border-radius: 999px; padding: 17px 40px;
@@ -67,8 +66,8 @@ a { color: inherit; }
   box-shadow: 0 1px 0 rgba(255,255,255,.6) inset, 0 12px 30px -10px rgba(0,0,0,.6), 0 0 0 1px rgba(110,70,10,.35);
   transition: transform .2s ease, box-shadow .2s ease;
 }
-.btn-gold:hover, .submit:hover { transform: translateY(-1px); box-shadow: 0 1px 0 rgba(255,255,255,.6) inset, 0 16px 34px -10px rgba(0,0,0,.65), 0 0 0 1px rgba(110,70,10,.35); }
-.btn-gold::before, .btn-gold::after, .submit::before, .submit::after { content: "✦"; font-size: 10px; opacity: .7; }
+ .submit:hover { transform: translateY(-1px); box-shadow: 0 1px 0 rgba(255,255,255,.6) inset, 0 16px 34px -10px rgba(0,0,0,.65), 0 0 0 1px rgba(110,70,10,.35); }
+ .submit::before, .submit::after { content: "✦"; font-size: 10px; opacity: .7; }
 .submit { width: 100%; }
 .submit:disabled { opacity: .6; cursor: progress; transform: none; }
 
@@ -179,8 +178,6 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 .closed h2 { font: 700 30px var(--font-display); margin: 0; color: var(--gold-light); }
 .closed p { margin: 0; font: italic 20px var(--font-script); color: var(--on-velvet-muted); }
 
-/* ---------- Home: steps ---------- */
-.steps { display: grid; gap: 34px 22px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); width: 100%; padding-top: 24px; }
 .step {
   background: var(--ivory); border-radius: 4px; padding: 46px 24px 28px; text-align: center; position: relative;
   display: grid; gap: 8px; justify-items: center; align-content: start;
@@ -211,28 +208,13 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 .sent { background: var(--ok-soft); color: var(--ok); border-radius: 6px; padding: 12px 14px; font-weight: 500; text-align: center; }
 
 /* ---------- Footer ---------- */
-.foot { color: var(--on-velvet-muted); text-align: center; display: grid; gap: 10px; justify-items: center; margin-top: 8px; }
-.foot .org { font: 600 11px var(--font-display); letter-spacing: .22em; text-transform: uppercase; color: var(--on-velvet-muted); }
-.foot small { font: italic 16px var(--font-script); opacity: .85; }
-.foot .team { font: 500 12px var(--font-body); letter-spacing: .12em; text-transform: uppercase; color: var(--on-velvet-muted); text-decoration: none; opacity: .7; }
-.foot .team:hover { opacity: 1; color: var(--gold-light); }
 
 @media (prefers-reduced-motion: reduce) {
-  .btn-gold, .submit, .slot { transition: none; }
+   .submit, .slot { transition: none; }
 }
 
-/* ---------- Home: larger badge, standout reserve button ---------- */
-.btn-gold.big {
-  font-size: 18px; letter-spacing: .22em; padding: 24px 62px; gap: 16px;
-  background: linear-gradient(110deg, #c99a40 0%, #f3dc92 22%, #fff4cf 30%, #f3dc92 38%, #d4ad57 60%, #b98d38 100%);
-  background-size: 250% 100%;
-  animation: shimmer 4.5s ease-in-out infinite, halo 2.8s ease-in-out infinite;
-}
-.btn-gold.big::before, .btn-gold.big::after { font-size: 13px; }
-@keyframes shimmer { 0% { background-position: 100% 0; } 55%, 100% { background-position: 0% 0; } }
 @keyframes halo {
   0%, 100% { box-shadow: 0 1px 0 rgba(255,255,255,.6) inset, 0 14px 34px -10px rgba(0,0,0,.6), 0 0 0 1px rgba(110,70,10,.35), 0 0 0 0 rgba(241,217,142,.45); }
   50% { box-shadow: 0 1px 0 rgba(255,255,255,.6) inset, 0 14px 34px -10px rgba(0,0,0,.6), 0 0 0 1px rgba(110,70,10,.35), 0 0 0 14px rgba(241,217,142,0), 0 0 46px 6px rgba(241,217,142,.35); }
 }
-@media (max-width: 520px) { .btn-gold.big { font-size: 15px; letter-spacing: .16em; padding: 20px 30px; } }
-@media (prefers-reduced-motion: reduce) { .btn-gold.big { animation: none; } }
+

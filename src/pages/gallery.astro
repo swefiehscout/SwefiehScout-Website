@@ -34,7 +34,7 @@ const albums = [
 ] as const;
 ---
 <BaseLayout title="Gallery" wide>
-  <section class="page-hero" data-animate>
+  <section class="page-hero">
     <h1 class="page-h1">
       Gallery
       <span class="page-h1-ar">معرض الصور</span>
@@ -50,8 +50,8 @@ const albums = [
       <button
         type="button"
         class="album-card"
-        data-animate
-        data-animate-delay={String((i % 5) + 1)}
+       
+       
       >
         <div class="album-art">
           <img class="album-cover" src={thumb(album.cover)} alt={album.title} loading="lazy" />
@@ -70,7 +70,7 @@ const albums = [
     ))}
   </section>
 
-  <p class="gallery-footnote" data-animate>
+  <p class="gallery-footnote">
     Albums are private, please contact a troop leader for access.<br />
     <span dir="rtl">الألبومات خاصة - يرجى التواصل مع أحد القادة للحصول على صلاحية الوصول.</span>
   </p>

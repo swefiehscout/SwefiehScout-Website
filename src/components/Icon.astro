@@ -6,14 +6,11 @@
 interface Props {
   name:
     | 'sparkle'
-    | 'cross'
     | 'star'
     | 'heart'
     | 'flag'
     | 'music'
-    | 'flower'
     | 'fleur'
-    | 'arrow-right'
     | 'phone'
     | 'envelope'
     | 'pin'
@@ -64,12 +61,6 @@ const sw = strokeWidth;
       <path d="M15.6 8.4l2.8-2.8" />
     </>
   )}
-  {name === 'cross' && (
-    <>
-      <path d="M12 2v20" />
-      <path d="M5 8h14" />
-    </>
-  )}
   {name === 'star' && (
     <path d="M12 3l2.6 5.7 6.2.6-4.7 4.2 1.4 6.1L12 16.8l-5.5 2.8 1.4-6.1L3.2 9.3l6.2-.6L12 3z" />
   )}
@@ -89,15 +80,6 @@ const sw = strokeWidth;
       <circle cx="18" cy="16" r="3" />
     </>
   )}
-  {name === 'flower' && (
-    <>
-      <circle cx="12" cy="12" r="2" />
-      <path d="M12 4a3 3 0 0 1 3 3 3 3 0 0 1-3 3 3 3 0 0 1-3-3 3 3 0 0 1 3-3z" />
-      <path d="M20 12a3 3 0 0 1-3 3 3 3 0 0 1-3-3 3 3 0 0 1 3-3 3 3 0 0 1 3 3z" />
-      <path d="M12 20a3 3 0 0 1-3-3 3 3 0 0 1 3-3 3 3 0 0 1 3 3 3 3 0 0 1-3 3z" />
-      <path d="M4 12a3 3 0 0 1 3-3 3 3 0 0 1 3 3 3 3 0 0 1-3 3 3 3 0 0 1-3-3z" />
-    </>
-  )}
   {name === 'fleur' && (
     <>
       <path d="M12 3c-1.5 2-1.5 4 0 6 1.5-2 1.5-4 0-6z" />
@@ -106,12 +88,6 @@ const sw = strokeWidth;
       <path d="M12 9v12" />
       <path d="M8 21h8" />
       <path d="M5 13c0 4 3 7 7 7s7-3 7-7" />
-    </>
-  )}
-  {name === 'arrow-right' && (
-    <>
-      <path d="M5 12h14" />
-      <path d="M13 6l6 6-6 6" />
     </>
   )}
   {name === 'phone' && (

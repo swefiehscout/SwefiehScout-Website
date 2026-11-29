@@ -1,40 +1,22 @@
 ---
-// Public member sign-up form, no login required. A parent/new member
-// picks a group and fills in the same fields the leaders' Roster form
-// uses; it lands in `join_requests` for a leader/admin of that group to
-// approve (which creates the real roster member) or reject. English
-// only, by request, unlike the rest of the public site, this form
-// doesn't pair English/Arabic.
-import BaseLayout from '../layouts/BaseLayout.astro';
-import { JOINABLE_GROUPS, type GroupKey } from '../lib/curriculum/constants';
-
-// Age guidance for parents picking a group.
-const AGE_RANGES: Partial<Record<GroupKey, string>> = {
-  'Baraem': '4–6',
-  'Ashbal-Zahrat': '6–10',
-  'Mubtadi': '11–15',
-  'Mutaqaddim': '15–18',
-  'Jawalah': '18+',
-};
+// The public registration form (no login). A parent or new member picks a
+// group and fills in the same fields the leaders' Roster form uses; it lands
+// in join_requests for a leader or admin of that group to approve or reject.
+// English only, by request.
+import { JOINABLE_GROUPS, AGE_RANGES } from '../../lib/curriculum/constants';
 ---
-<BaseLayout title="Join a Group">
-  <section class="page-hero" data-animate>
-    <h1 class="page-h1">Join a Group</h1>
-    <p class="page-tag">
-      New here? Fill this in and a leader will approve you into the group.
-    </p>
-  </section>
-
   <div class="join-wrap" data-join-wrap>
 
     <!-- Step 1: pick a group -->
     <section class="portal-picker" data-join-step-group>
-      <p class="portal-picker-label">Which group are you joining?</p>
+      <p class="portal-picker-label">Choose a group · اختر المرحلة</p>
       <div class="portal-picker-grid">
         {JOINABLE_GROUPS.map((g) => (
           <button type="button" class="portal-picker-btn" data-join-group={g.key}>
             <span class="portal-picker-en">{g.en}</span>
+            <span class="portal-picker-ar" lang="ar">{g.ar}</span>
             {AGE_RANGES[g.key] && <span class="portal-picker-age">Ages {AGE_RANGES[g.key]}</span>}
+            <span class="portal-picker-go" aria-hidden="true">Register →</span>
           </button>
         ))}
       </div>
@@ -161,7 +143,7 @@ const AGE_RANGES: Partial<Record<GroupKey, string>> = {
   </div>
 
   <script>
-    import { supabase, supabaseConfigured } from '../lib/curriculum/supabase';
+    import { supabase, supabaseConfigured } from '../../lib/curriculum/supabase';
 
     let selectedGroup: string | null = null;
     function el(sel: string): any { return document.querySelector(sel); }
@@ -235,7 +217,7 @@ const AGE_RANGES: Partial<Record<GroupKey, string>> = {
 
     function bind() {
       const form = el('[data-join-form]');
-      if (form.dataset.bound) return;
+      if (!form || form.dataset.bound) return;
       form.dataset.bound = '1';
       bindEnglishOnlyInputs();
 
@@ -250,6 +232,9 @@ const AGE_RANGES: Partial<Record<GroupKey, string>> = {
           el('[data-join-step-form]').removeAttribute('hidden');
         });
       });
+      // Arriving from a group card elsewhere (?group=Baraem): open that group's form.
+      const preset = new URLSearchParams(location.search).get('group');
+      if (preset) (document.querySelector(`[data-join-group="${CSS.escape(preset)}"]`) as any)?.click();
       el('[data-join-change-group]').addEventListener('click', () => {
         selectedGroup = null;
         el('[data-join-step-form]').hidden = true;
@@ -321,4 +306,3 @@ const AGE_RANGES: Partial<Record<GroupKey, string>> = {
 
     document.addEventListener('astro:page-load', bind);
   </script>
-</BaseLayout>

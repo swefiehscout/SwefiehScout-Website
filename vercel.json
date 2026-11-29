@@ -1,8 +1,9 @@
 {
   "redirects": [
-    { "source": "/santa", "destination": "/santa/", "permanent": true },
-    { "source": "/santa/index", "destination": "/santa/", "permanent": true },
-    { "source": "/santa/index.html", "destination": "/santa/", "permanent": true },
+    { "source": "/santa", "destination": "/christmas", "permanent": true },
+    { "source": "/santa/", "destination": "/christmas", "permanent": true },
+    { "source": "/santa/index", "destination": "/christmas", "permanent": true },
+    { "source": "/santa/index.html", "destination": "/christmas", "permanent": true },
     { "source": "/santa/:page(book|contact|admin).html", "destination": "/santa/:page", "permanent": true }
   ],
   "rewrites": [

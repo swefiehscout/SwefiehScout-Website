@@ -112,32 +112,9 @@
     return { map, set, get: () => pos, view: (lat, lng, z) => map.setView([lat, lng], z || 15) };
   }
 
-  // ================= Public page footer =================
-
-  const FLOURISH = `<svg viewBox="0 0 220 18" aria-hidden="true"><defs>
-    <linearGradient id="fl-l" x1="0" x2="1"><stop offset="0" stop-color="currentColor" stop-opacity="0"/><stop offset="1" stop-color="currentColor"/></linearGradient>
-    <linearGradient id="fl-r" x1="1" x2="0"><stop offset="0" stop-color="currentColor" stop-opacity="0"/><stop offset="1" stop-color="currentColor"/></linearGradient></defs>
-    <rect x="0" y="8.5" width="86" height="1" fill="url(#fl-l)"/><rect x="134" y="8.5" width="86" height="1" fill="url(#fl-r)"/>
-    <circle cx="93" cy="9" r="1.6" fill="currentColor"/><circle cx="127" cy="9" r="1.6" fill="currentColor"/>
-    <path d="M101 9 L105 5 L109 9 L105 13Z M111 9 L115 5 L119 9 L115 13Z" fill="none" stroke="currentColor" stroke-width="1"/>
-    <path d="M110 1.5 L112 7 L117.5 9 L112 11 L110 16.5 L108 11 L102.5 9 L108 7Z" fill="currentColor"/></svg>`;
-
-  function footer() {
-    return `<span class="flourish">${FLOURISH}</span>
-      <span class="org">${esc(cfg.ORG_NAME_EN)}</span>
-      <small>Spreading Christmas joy across Amman since 2008</small>
-      <a class="team" href="admin.html">Team sign in</a>`;
-  }
-
-  // Fills the footer on a public page.
-  function page() {
-    const f = document.querySelector(".foot");
-    if (f) f.innerHTML = footer();
-  }
-
   // The public settings, fetched once per page and shared (home uses them in three places).
   let configReq = null;
   const publicConfig = () => configReq || (configReq = sb.rpc("public_config"));
 
-  window.Santa = { cfg, sb, demo: !!demo, publicConfig, toMin, fromMin, clock, slotLabel, normPhone, waNumber, km, esc, mapsUrl, navUrl, page, parseMapsLink, isShortMapsLink, pinPicker };
+  window.Santa = { cfg, sb, demo: !!demo, publicConfig, toMin, fromMin, clock, slotLabel, normPhone, waNumber, km, esc, mapsUrl, navUrl, parseMapsLink, isShortMapsLink, pinPicker };
 })();
