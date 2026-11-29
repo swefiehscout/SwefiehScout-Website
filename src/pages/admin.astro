@@ -4156,11 +4156,13 @@ import Icon from '../components/Icon.astro';
         </label>
       `).join('');
       return realChecks + `
-        <span class="ws-group-check-divider">or</span>
-        <label class="ws-group-check ws-group-check--special">
-          <input type="checkbox" data-calendar-only-check ${preselect && groups.length === 0 && role !== 'pending' ? 'checked' : ''} />
-          Support Leader
-        </label>
+        <span class="ws-group-check-or">
+          <span class="ws-group-check-divider">or</span>
+          <label class="ws-group-check ws-group-check--special">
+            <input type="checkbox" data-calendar-only-check ${preselect && groups.length === 0 && role !== 'pending' ? 'checked' : ''} />
+            Support Leader
+          </label>
+        </span>
       `;
     }
     // Wired up after every innerHTML assignment to a Groups cell (initial
