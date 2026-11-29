@@ -664,7 +664,7 @@ import Icon from '../components/Icon.astro';
           </div>
 
           <div data-subpanel="people:roster">
-            <p class="ws-att-hint">Press Edit (or Review for someone new) to change what a person can open. Admins open everything; a Support Leader with no group sees an overview and the Shared Calendar only.</p>
+            <p class="ws-att-hint">Press Edit to change what a person can open.</p>
             <input type="search" class="ws-search" placeholder="Search people…" data-people-search />
             <div class="ws-table-wrap">
               <table class="ws-table ws-table--people">
@@ -4182,8 +4182,8 @@ import Icon from '../components/Icon.astro';
     // What a person can open, in plain words, for the collapsed row.
     function accessSummary(role: string, groups: string[]): string {
       if (role === 'pending') return 'Waiting for approval';
-      if (role === 'admin') return 'Everything (admin)';
-      if (!groups.length) return 'Support Leader: overview and Shared Calendar';
+      if (role === 'admin') return 'Admin';
+      if (!groups.length) return 'Support Leader';
       return groups.map((k) => GROUPS.find((g) => g.key === k)?.en || k).join(', ');
     }
     function renderPeople(profiles: any) {
