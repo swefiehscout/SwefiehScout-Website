@@ -1050,7 +1050,7 @@
       if (!confirm(`Delete ${c.name}?${uses.length ? `\n\n${uses.map((a) => a.name_en).join(", ")} will have no car until you choose one.` : ""}`)) return;
       const { data: gone, error } = await sb.from("cars").delete().eq("id", c.id).select("id");
       if (error) return toast("Not deleted: " + error.message);
-      if (!gone?.length) return toast("Not deleted: only an admin can delete.");
+      if (!gone?.length) return toast("Not deleted. Refresh the page and try again.");
       S.cars = S.cars.filter((x) => x.id !== c.id);
       S.overrides = S.overrides.filter((o) => o.car_id !== c.id);
       S.areas.forEach((a) => { if (a.car_id === c.id) a.car_id = null; if (a.car2_id === c.id) a.car2_id = null; });
@@ -1065,7 +1065,7 @@
       if (!confirm(`Delete the area ${a.name_en}?`)) return;
       const { data: gone, error } = await sb.from("areas").delete().eq("id", a.id).select("id");
       if (error) return toast("Not deleted: " + error.message);
-      if (!gone?.length) return toast("Not deleted: only an admin can delete.");
+      if (!gone?.length) return toast("Not deleted. Refresh the page and try again.");
       S.areas = S.areas.filter((x) => x.id !== a.id);
       toast(`${a.name_en} deleted`);
       render();
