@@ -224,7 +224,7 @@ table.grid { border-collapse: separate; border-spacing: 0; width: 100%; table-la
   .grid.one .fam .x.st-new { color: var(--call); font-weight: 600; }
   .grid.one .fam .x.st-confirmed { color: var(--ok); font-weight: 600; }
   .grid.one .fam .x.st-done { color: var(--done); font-weight: 600; }
-  .grid.one .fam span .far { display: none; }   /* shown in its own column instead */
+  .grid.one .fam span .far, .grid.one .fam span .asked { display: none; }   /* shown in its own column instead */
 }
 .cellbox { display: grid; gap: 4px; min-height: 36px; }
 .fam {
@@ -236,6 +236,11 @@ table.grid { border-collapse: separate; border-spacing: 0; width: 100%; table-la
 .fam.confirmed { background: var(--ok-soft); border-color: var(--ok); }
 .fam.done { background: var(--done-soft); border-color: var(--done); }
 .fam .far { color: var(--call); font-weight: 600; }
+/* Placed at a different time from the one asked for: a dot before the name (still there when the
+   card is too short for the area line) and "Asked 6:30 PM" in front of the area. */
+.fam .asked { font-style: normal; color: var(--brand); font-weight: 600; }
+.fam.moved b::before, .legend .dot.asked { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--brand); margin-inline-end: 4px; vertical-align: 1px; }
+.legend .dot.asked { width: 9px; height: 9px; vertical-align: 0; }
 .fam.selected { outline: 3px solid var(--ink); outline-offset: 1px; }
 .slotbtn {
   border: 1px dashed var(--line); background: none; border-radius: 8px; min-height: 40px; color: #b7aeb0; cursor: pointer; font-size: 18px; width: 100%;

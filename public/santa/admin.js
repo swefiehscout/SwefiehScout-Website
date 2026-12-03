@@ -354,13 +354,15 @@
     let html = intro("Schedule", "Each car's visits through the night. Drag a family to another spot, or drop them on another family to swap. On a phone: tap a family, then tap where they should go.");
     html += `<div class="row">
       <div class="chips"><button class="chip" data-view="grid" aria-pressed="${S.schedView === "grid"}">All cars</button><button class="chip" data-view="car" aria-pressed="${S.schedView === "car"}">One car</button></div>
-      <div class="legend"><span><i style="background:var(--call-soft);border-left:3px solid var(--call)"></i>To call</span><span><i style="background:var(--ok-soft);border-left:3px solid var(--ok)"></i>Confirmed</span><span><i style="background:var(--done-soft);border-left:3px solid var(--done)"></i>Visited</span><span><i style="border:1px dashed #bbb"></i>Free</span><span><i style="background:#ebe6e2"></i>Blocked</span></div></div>`;
+      <div class="legend"><span><i style="background:var(--call-soft);border-left:3px solid var(--call)"></i>To call</span><span><i style="background:var(--ok-soft);border-left:3px solid var(--ok)"></i>Confirmed</span><span><i style="background:var(--done-soft);border-left:3px solid var(--done)"></i>Visited</span><span><i style="border:1px dashed #bbb"></i>Free</span><span><i style="background:#ebe6e2"></i>Blocked</span><span><i class="dot asked"></i>Asked for another time</span></div></div>`;
     if (moving) html += `<div class="moving-bar"><b>Moving ${esc(moving.name)}</b><span>Tap a green spot, or another family to swap.</span><button class="btn small" id="cancel-move">Cancel</button></div>`;
 
+    // Placed at a different time from the one the family asked for.
+    const askedOther = (b) => b.slot_time && b.preferred_time && hhmm(b.preferred_time) !== hhmm(b.slot_time);
     const fam = (b) => {
-      const hop = hopBefore(b);
-      return `<button class="fam ${b.status}${S.moving === b.id ? " selected" : ""}" draggable="true" data-fam="${b.id}" title="${esc([`${b.name} · ${STATUS[b.status]}`, b.notes && "Notes: " + b.notes, b.admin_notes && "Team notes: " + b.admin_notes].filter(Boolean).join("\n"))}">
-        <b>${esc(S.schedView === "grid" ? b.name.replace(/\s+family$/i, "") : b.name)}</b><span>${hop != null && hop > hopLimit() ? `<em class="far">${hop.toFixed(1)} km from last stop · </em>` : ""}${esc(areaName(b.area_id))}</span>${S.schedView === "grid" ? "" : oneCols(b, hop)}</button>`;
+      const hop = hopBefore(b), moved = askedOther(b);
+      return `<button class="fam ${b.status}${moved ? " moved" : ""}${S.moving === b.id ? " selected" : ""}" draggable="true" data-fam="${b.id}" title="${esc([`${b.name} · ${STATUS[b.status]}`, moved && `Asked for ${shortTime(hhmm(b.preferred_time))}, now ${shortTime(hhmm(b.slot_time))}`, b.notes && "Notes: " + b.notes, b.admin_notes && "Team notes: " + b.admin_notes].filter(Boolean).join("\n"))}">
+        <b>${esc(S.schedView === "grid" ? b.name.replace(/\s+family$/i, "") : b.name)}</b><span>${moved ? `<em class="asked">Asked ${esc(shortTime(hhmm(b.preferred_time)))} · </em>` : ""}${hop != null && hop > hopLimit() ? `<em class="far">${hop.toFixed(1)} km from last stop · </em>` : ""}${esc(areaName(b.area_id))}</span>${S.schedView === "grid" ? "" : oneCols(b, hop)}</button>`;
     };
     // One car on a wide screen: the planning details, one column each (labels in ONE_COLS).
     const oneCols = (b, hop) => {
