@@ -577,13 +577,13 @@
       <div class="muted" style="font-size:13px">Waiting since ${esc(dateTime(b.created_at))}</div>
       ${opts.length ? `
         <div class="rec"><span class="tag">Recommended</span> <b>${esc(opts[0].car.name)} at ${esc(shortTime(opts[0].slot))}</b><span class="muted">: ${esc(reason(opts[0]))}.</span></div>
-        <div class="tbl-wrap"><table class="tbl opts"><thead><tr><th>Time</th><th>Compared to wanted</th><th>Car</th><th>Distance</th><th></th></tr></thead><tbody>
+        <div class="tbl-wrap"><table class="tbl opts stack"><thead><tr><th>Time</th><th>Compared to wanted</th><th>Car</th><th>Distance</th><th></th></tr></thead><tbody>
         ${opts.map((o, i) => `<tr class="${i === 0 ? "best" : ""}">
-          <td class="num"><b>${esc(shortTime(o.slot))}</b></td>
-          <td>${o.diff === 0 ? `<span class="pill confirmed">Exact time</span>` : esc(diffText(o.diff))}</td>
-          <td>${esc(o.car.name)}${o.home ? ` <span class="pill confirmed">their car</span>` : ""}</td>
-          <td>${o.info ? `<span class="dist ${distClass(o.info.d)}">${o.info.d < 0.1 ? "Same area" : o.info.d.toFixed(1) + " km"}</span> <span class="muted" style="font-size:13px">from ${esc(o.info.from)}</span>` : `<span class="muted">No location</span>`}</td>
-          <td style="text-align:end"><button class="btn small ${i === 0 ? "good" : ""}" data-place="${b.id}|${o.car.id}|${o.slot}">Place</button></td></tr>`).join("")}
+          <td class="num st-title"><b>${esc(shortTime(o.slot))}</b></td>
+          <td data-label="Compared to wanted">${o.diff === 0 ? `<span class="pill confirmed">Exact time</span>` : esc(diffText(o.diff))}</td>
+          <td data-label="Car">${esc(o.car.name)}${o.home ? ` <span class="pill confirmed">their car</span>` : ""}</td>
+          <td class="st-full" data-label="Distance">${o.info ? `<span class="dist ${distClass(o.info.d)}">${o.info.d < 0.1 ? "Same area" : o.info.d.toFixed(1) + " km"}</span> <span class="muted" style="font-size:13px">from ${esc(o.info.from)}</span>` : `<span class="muted">No location</span>`}</td>
+          <td class="st-act" style="text-align:end"><button class="btn small ${i === 0 ? "good" : ""}" data-place="${b.id}|${o.car.id}|${o.slot}">Place</button></td></tr>`).join("")}
         </tbody></table></div>`
         : `<div class="note">No free place within two hours of ${esc(shortTime(hhmm(b.preferred_time)))}. Free a spot on the Schedule, or let a nearby car take an extra visit (tap an empty or full spot on the Schedule).</div>`}
       <div><button class="btn small danger" data-remove="${b.id}">Remove from waitlist</button></div>
@@ -603,7 +603,7 @@
         ${stops.map((b, i) => {
           const d = i ? km(...point(stops[i - 1]), ...point(b)) : null;
           return `<div class="stop"><span class="no">${i + 1}</span>
-            <div><b>${esc(shortTime(hhmm(b.slot_time)))} · ${esc(b.name)}</b><div class="hop ${d != null && d > hopLimit() ? "far" : ""}">${esc(areaName(b.area_id))}${d != null ? ` · ${d.toFixed(1)} km from stop ${i}` : ""}${b.lat == null ? " · no pin, using area centre" : ""}</div></div>
+            <div><b>${esc(shortTime(hhmm(b.slot_time)))} · ${esc(b.name)}</b><div class="hop ${d != null && d > hopLimit() ? "far" : ""}">${esc(areaName(b.area_id))}${d != null ? ` · ${d.toFixed(1)} km from stop&nbsp;${i}` : ""}${b.lat == null ? " · no pin, using area centre" : ""}</div></div>
             <button class="btn small" data-moveit="${b.id}">Move</button></div>`;
         }).join("") || `<div class="empty">No visits for this car yet.</div>`}
       </div></div>`;
@@ -649,14 +649,14 @@
       </div>
       ${carChips(carId, "data-doncar")}
       <div class="panel"><h3>${esc(carName(carId))}</h3>
-        ${stops.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Time</th><th>Family</th><th style="width:120px">Amount (JD)</th><th style="width:160px">How they gave</th><th style="width:150px">Collected by</th><th></th></tr></thead><tbody>
+        ${stops.length ? `<div class="tbl-wrap"><table class="tbl stack don"><thead><tr><th>Time</th><th>Family</th><th style="width:120px">Amount (JD)</th><th style="width:160px">How they gave</th><th style="width:150px">Collected by</th><th></th></tr></thead><tbody>
         ${stops.map((b) => `<tr data-don="${b.id}">
-          <td class="num">${esc(shortTime(hhmm(b.slot_time)))}</td>
-          <td><b>${esc(b.name)}</b><div class="muted">${esc(areaName(b.area_id))} · said ${esc(PAY[b.payment_method])}</div></td>
-          <td><input type="number" min="0" step="0.5" inputmode="decimal" data-k="amount" value="${b.amount ?? ""}" placeholder="0"></td>
-          <td><select data-k="donation_method">${payOpts(b.donation_method || b.payment_method)}</select></td>
-          <td><select data-k="collected_by">${carOpts(b.collected_by ?? b.car_id)}</select></td>
-          <td class="saved" data-saved></td></tr>`).join("")}
+          <td class="num st-time">${esc(shortTime(hhmm(b.slot_time)))}</td>
+          <td class="st-title"><b>${esc(b.name)}</b><div class="muted">${esc(areaName(b.area_id))} · said ${esc(PAY[b.payment_method])}</div></td>
+          <td data-label="Amount (JD)"><input type="number" min="0" step="0.5" inputmode="decimal" data-k="amount" value="${b.amount ?? ""}" placeholder="0"></td>
+          <td data-label="How they gave"><select data-k="donation_method">${payOpts(b.donation_method || b.payment_method)}</select></td>
+          <td data-label="Collected by"><select data-k="collected_by">${carOpts(b.collected_by ?? b.car_id)}</select></td>
+          <td class="saved st-act" data-saved></td></tr>`).join("")}
         </tbody></table></div>` : `<div class="empty">No visits for this car.</div>`}
       </div>
       <div class="panel"><div class="row"><h3 style="flex:1">By car</h3><button class="btn small" id="don-xls">Export to Excel</button></div>
@@ -968,31 +968,31 @@
     </div>
     <div class="panel"><h3>Cars</h3>
       <p class="muted" style="margin:0">Leave Starts / Ends empty to use the night's hours. Fill them in to give one car different hours, for example to keep Car 3 out until 12:00 AM. Column position sets the order cars appear in, left to right (1 comes first). Untick Running to take a car out and keep its bookings (they show up as "please check" on the Bookings page). Delete is only for a car with no bookings, such as one added by mistake.</p>
-      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Name</th><th>Driver</th><th>Driver phone</th><th>Starts</th><th>Ends</th><th title="Lower numbers appear first in the schedule, lists and exports">Column position</th><th>Running</th><th>Areas it covers</th><th></th></tr></thead><tbody>
+      <div class="tbl-wrap"><table class="tbl stack setup"><thead><tr><th>Name</th><th>Driver</th><th>Driver phone</th><th>Starts</th><th>Ends</th><th title="Lower numbers appear first in the schedule, lists and exports">Column position</th><th>Running</th><th>Areas it covers</th><th></th></tr></thead><tbody>
       ${S.cars.map((c) => `<tr>
-        <td><input data-car="${c.id}" data-k="name" value="${esc(c.name)}"></td>
-        <td><input data-car="${c.id}" data-k="driver" value="${esc(c.driver)}"></td>
-        <td><input data-car="${c.id}" data-k="phone" value="${esc(c.phone)}" placeholder="07…"></td>
-        <td style="width:120px"><input type="time" data-car="${c.id}" data-k="start_time" value="${hhmm(c.start_time)}" title="Leave empty to use the night's hours"></td>
-        <td style="width:120px"><input type="time" data-car="${c.id}" data-k="end_time" value="${hhmm(c.end_time)}" title="Leave empty to use the night's hours"></td>
-        <td style="width:80px"><input type="number" data-car="${c.id}" data-k="sort" value="${c.sort}"></td>
-        <td><input type="checkbox" data-car="${c.id}" data-k="active" ${c.active ? "checked" : ""}></td>
-        <td class="muted">${esc(S.areas.filter((a) => servesArea(a, c.id)).map((a) => a.name_en).join(", ") || "-")}</td>
-        <td><button class="btn small danger" data-del-car="${c.id}">Delete</button></td></tr>`).join("")}
+        <td class="st-title" data-label="Name"><input data-car="${c.id}" data-k="name" value="${esc(c.name)}"></td>
+        <td data-label="Driver"><input data-car="${c.id}" data-k="driver" value="${esc(c.driver)}"></td>
+        <td data-label="Driver phone"><input data-car="${c.id}" data-k="phone" value="${esc(c.phone)}" placeholder="07…"></td>
+        <td style="width:120px" data-label="Starts"><input type="time" data-car="${c.id}" data-k="start_time" value="${hhmm(c.start_time)}" title="Leave empty to use the night's hours"></td>
+        <td style="width:120px" data-label="Ends"><input type="time" data-car="${c.id}" data-k="end_time" value="${hhmm(c.end_time)}" title="Leave empty to use the night's hours"></td>
+        <td style="width:80px" data-label="Column position"><input type="number" data-car="${c.id}" data-k="sort" value="${c.sort}"></td>
+        <td class="st-check" data-label="Running"><input type="checkbox" data-car="${c.id}" data-k="active" ${c.active ? "checked" : ""}></td>
+        <td class="muted st-full" data-label="Areas it covers">${esc(S.areas.filter((a) => servesArea(a, c.id)).map((a) => a.name_en).join(", ") || "-")}</td>
+        <td class="st-act"><button class="btn small danger" data-del-car="${c.id}">Delete</button></td></tr>`).join("")}
       </tbody></table></div>
       <div><button class="btn" id="add-car">+ Add a car</button></div>
     </div>
     <div class="panel"><h3>Areas</h3>
       <p class="muted" style="margin:0">Families can only book their area's car. Give a busy area a second car to share it: the website then books whichever of the two has more room at that time (if both have the same, the one with fewer visits that night). If they're full at the time they want, they can join the waitlist and the team places them from there. The coordinates are used when a family doesn't drop a pin. Untick Shown to hide an area from the booking form; Delete is only for an area with no bookings.</p>
-      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Area</th><th>Its car</th><th>Second car</th><th>Lat</th><th>Lng</th><th>Shown</th><th></th></tr></thead><tbody>
+      <div class="tbl-wrap"><table class="tbl stack setup"><thead><tr><th>Area</th><th>Its car</th><th>Second car</th><th>Lat</th><th>Lng</th><th>Shown</th><th></th></tr></thead><tbody>
       ${S.areas.map((a) => `<tr>
-        <td><input data-area="${a.id}" data-k="name_en" value="${esc(a.name_en)}"></td>
-        <td><select data-area="${a.id}" data-k="car_id">${carOpts(a.car_id)}</select></td>
-        <td><select data-area="${a.id}" data-k="car2_id">${carOpts(a.car2_id)}</select></td>
-        <td style="width:110px"><input type="number" step="0.0001" data-area="${a.id}" data-k="lat" value="${a.lat ?? ""}"></td>
-        <td style="width:110px"><input type="number" step="0.0001" data-area="${a.id}" data-k="lng" value="${a.lng ?? ""}"></td>
-        <td><input type="checkbox" data-area="${a.id}" data-k="active" ${a.active ? "checked" : ""}></td>
-        <td><button class="btn small danger" data-del-area="${a.id}">Delete</button></td></tr>`).join("")}
+        <td class="st-title" data-label="Area"><input data-area="${a.id}" data-k="name_en" value="${esc(a.name_en)}"></td>
+        <td data-label="Its car"><select data-area="${a.id}" data-k="car_id">${carOpts(a.car_id)}</select></td>
+        <td data-label="Second car"><select data-area="${a.id}" data-k="car2_id">${carOpts(a.car2_id)}</select></td>
+        <td style="width:110px" data-label="Lat"><input type="number" step="0.0001" data-area="${a.id}" data-k="lat" value="${a.lat ?? ""}"></td>
+        <td style="width:110px" data-label="Lng"><input type="number" step="0.0001" data-area="${a.id}" data-k="lng" value="${a.lng ?? ""}"></td>
+        <td class="st-check" data-label="Shown"><input type="checkbox" data-area="${a.id}" data-k="active" ${a.active ? "checked" : ""}></td>
+        <td class="st-act"><button class="btn small danger" data-del-area="${a.id}">Delete</button></td></tr>`).join("")}
       </tbody></table></div>
       <div><button class="btn" id="add-area">+ Add an area</button></div>
     </div>

@@ -295,6 +295,37 @@ table.tbl { width: 100%; border-collapse: collapse; }
 .tbl td input, .tbl td select { min-height: 38px; padding: 6px 9px; }
 .tbl-wrap { overflow-x: auto; }
 .saved { color: var(--ok); font-size: 13px; }
+/* Phones: wide tables (Setup cars and areas, Donations, Waitlist choices) become one block per row,
+   each box with its label above it, two to a line, so nothing needs a sideways swipe. */
+@media (max-width: 640px) {
+  .tbl.stack thead { display: none; }
+  .tbl.stack, .tbl.stack tbody { display: block; }
+  .tbl.stack tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .tbl.stack tr:first-child { padding-top: 2px; }
+  .tbl.stack tr:last-child { border-bottom: 0; padding-bottom: 2px; }
+  .tbl.stack td { display: grid; gap: 4px; align-content: start; padding: 0; border: 0; width: auto !important; min-width: 0; text-align: start !important; background: none !important; }
+  .tbl.stack td[data-label]::before { content: attr(data-label); font-size: 12.5px; color: var(--muted); font-weight: 500; }
+  .tbl.stack .st-title, .tbl.stack .st-full, .tbl.stack .st-time { grid-column: 1 / -1; }
+  .tbl.stack .st-title::before { display: none; }
+  .tbl.stack td input:not([type=checkbox]), .tbl.stack td select { min-height: 42px; }
+  .tbl.stack td > .pill, .tbl.stack td > .dist { justify-self: start; }
+  .tbl.stack .st-title input { font-weight: 600; font-size: 16px; }
+  .tbl.stack .st-check { display: flex; align-items: center; gap: 8px; align-self: end; min-height: 42px; }
+  .tbl.stack .st-check::before { order: 2; font-size: 15px; color: var(--ink); }
+  .tbl.stack .st-check input { width: 20px; height: 20px; }
+  .tbl.stack .st-act { grid-column: 2; justify-self: end; align-self: end; }
+  .tbl.stack .st-act:empty { display: none; }
+  /* Waitlist: the time with its Place button on one line, the details under it */
+  .tbl.opts.stack .st-title { grid-column: 1; grid-row: 1; align-self: center; font-size: 17px; }
+  .tbl.opts.stack .st-act { grid-row: 1; }
+  .tbl.opts.stack tr.best { background: #f5faf6; border-radius: 10px; padding-inline: 10px; }
+  /* Donations: time over the family's name */
+  .tbl.don .st-time { font-weight: 600; margin-bottom: -8px; }
+  .tbl.don .st-title div { white-space: normal; }
+  /* An odd number of figures: the last one takes the full width, so the rows stay even */
+  .tiles { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .tiles > .tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
 
 /* Activity log */
 .logday { font-size: 14px; color: var(--muted); padding: 14px 0 6px; border-bottom: 1px solid var(--line); }
