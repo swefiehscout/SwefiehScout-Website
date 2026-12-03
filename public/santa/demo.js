@@ -132,7 +132,8 @@
       const match0 = (r) => q.filters.every(([c, v]) => r[c] === v || String(r[c]) === String(v));
       const before = q.op === "update" ? rows.filter(match0).map((r) => ({ ...r })) : null;
       const match = (r) => q.filters.every(([c, v]) => r[c] === v || String(r[c]) === String(v))
-        && (q.ins || []).every(([c, vs]) => vs.some((v) => String(r[c]) === String(v)));
+        && (q.ins || []).every(([c, vs]) => vs.some((v) => String(r[c]) === String(v)))
+        && (!q.ors || q.ors.some(([c, v]) => String(r[c]) === String(v)));
       let out;
       if (q.op === "select") out = rows.filter(match);
       else if (q.op === "update") {
@@ -160,16 +161,25 @@
         rows.push({ ...q.payload }); out = [q.payload];
       } else if (q.op === "delete") {
         out = rows.filter(match); db[table] = rows.filter((r) => !match(r));
+        // Same as the database's foreign keys when a car or area goes.
+        const ids = out.map((r) => r.id);
+        if (table === "cars") {
+          (db.areas || []).forEach((a) => { if (ids.includes(a.car_id)) a.car_id = null; if (ids.includes(a.car2_id)) a.car2_id = null; });
+          db.slot_overrides = (db.slot_overrides || []).filter((o) => !ids.includes(o.car_id));
+        }
+        if (table === "areas") (db.bookings || []).forEach((b) => { if (ids.includes(b.area_id)) b.area_id = null; });
       }
       if (q.op !== "select") { logChange(table, q.op, out, before); save(); }
       for (const [c, asc] of q.order.slice().reverse()) out = out.slice().sort((a, b) => (a[c] > b[c] ? 1 : a[c] < b[c] ? -1 : 0) * (asc ? 1 : -1));
       if (q.lt) out = out.filter((r) => r[q.lt[0]] < q.lt[1]);
       if (q.limit) out = out.slice(0, q.limit);
       out = JSON.parse(JSON.stringify(out));
+      if (q.head) return { data: null, count: out.length, error: null };
       return { data: q.single ? out[0] ?? null : out, error: null };
     };
     const b = {
-      select() { if (q.op !== "select") q.returning = true; return b; },
+      select(_c, o) { if (q.op !== "select") q.returning = true; if (o?.head) q.head = true; return b; },
+      or(str) { q.ors = str.split(",").map((p) => { const [c, , v] = p.split("."); return [c, v]; }); return b; },
       order(c, o) { q.order.push([c, o?.ascending !== false]); return b; },
       eq(c, v) { q.filters.push([c, v]); return b; },
       in(c, vs) { (q.ins = q.ins || []).push([c, vs]); return b; },

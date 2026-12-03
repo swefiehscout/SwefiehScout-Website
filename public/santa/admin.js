@@ -965,8 +965,8 @@
       <div><button class="btn primary" id="save-settings">Save</button></div>
     </div>
     <div class="panel"><h3>Cars</h3>
-      <p class="muted" style="margin:0">Leave Starts / Ends empty to use the night's hours. Fill them in to give one car different hours, for example to keep Car 3 out until 12:00 AM. Column position sets the order cars appear in, left to right (1 comes first). Switch a car off instead of deleting it; its bookings stay and show up as "please check" on the Bookings page.</p>
-      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Name</th><th>Driver</th><th>Driver phone</th><th>Starts</th><th>Ends</th><th title="Lower numbers appear first in the schedule, lists and exports">Column position</th><th>Running</th><th>Areas it covers</th></tr></thead><tbody>
+      <p class="muted" style="margin:0">Leave Starts / Ends empty to use the night's hours. Fill them in to give one car different hours, for example to keep Car 3 out until 12:00 AM. Column position sets the order cars appear in, left to right (1 comes first). Untick Running to take a car out and keep its bookings (they show up as "please check" on the Bookings page). Delete is only for a car with no bookings, such as one added by mistake.</p>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Name</th><th>Driver</th><th>Driver phone</th><th>Starts</th><th>Ends</th><th title="Lower numbers appear first in the schedule, lists and exports">Column position</th><th>Running</th><th>Areas it covers</th><th></th></tr></thead><tbody>
       ${S.cars.map((c) => `<tr>
         <td><input data-car="${c.id}" data-k="name" value="${esc(c.name)}"></td>
         <td><input data-car="${c.id}" data-k="driver" value="${esc(c.driver)}"></td>
@@ -975,20 +975,22 @@
         <td style="width:120px"><input type="time" data-car="${c.id}" data-k="end_time" value="${hhmm(c.end_time)}" title="Leave empty to use the night's hours"></td>
         <td style="width:80px"><input type="number" data-car="${c.id}" data-k="sort" value="${c.sort}"></td>
         <td><input type="checkbox" data-car="${c.id}" data-k="active" ${c.active ? "checked" : ""}></td>
-        <td class="muted">${esc(S.areas.filter((a) => servesArea(a, c.id)).map((a) => a.name_en).join(", ") || "-")}</td></tr>`).join("")}
+        <td class="muted">${esc(S.areas.filter((a) => servesArea(a, c.id)).map((a) => a.name_en).join(", ") || "-")}</td>
+        <td><button class="btn small danger" data-del-car="${c.id}">Delete</button></td></tr>`).join("")}
       </tbody></table></div>
       <div><button class="btn" id="add-car">+ Add a car</button></div>
     </div>
     <div class="panel"><h3>Areas</h3>
-      <p class="muted" style="margin:0">Families can only book their area's car. Give a busy area a second car to share it: the website then books whichever of the two has more room at that time (if both have the same, the one with fewer visits that night). If they're full at the time they want, they can join the waitlist and the team places them from there. The coordinates are used when a family doesn't drop a pin.</p>
-      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Area</th><th>Its car</th><th>Second car</th><th>Lat</th><th>Lng</th><th>Shown</th></tr></thead><tbody>
+      <p class="muted" style="margin:0">Families can only book their area's car. Give a busy area a second car to share it: the website then books whichever of the two has more room at that time (if both have the same, the one with fewer visits that night). If they're full at the time they want, they can join the waitlist and the team places them from there. The coordinates are used when a family doesn't drop a pin. Untick Shown to hide an area from the booking form; Delete is only for an area with no bookings.</p>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Area</th><th>Its car</th><th>Second car</th><th>Lat</th><th>Lng</th><th>Shown</th><th></th></tr></thead><tbody>
       ${S.areas.map((a) => `<tr>
         <td><input data-area="${a.id}" data-k="name_en" value="${esc(a.name_en)}"></td>
         <td><select data-area="${a.id}" data-k="car_id">${carOpts(a.car_id)}</select></td>
         <td><select data-area="${a.id}" data-k="car2_id">${carOpts(a.car2_id)}</select></td>
         <td style="width:110px"><input type="number" step="0.0001" data-area="${a.id}" data-k="lat" value="${a.lat ?? ""}"></td>
         <td style="width:110px"><input type="number" step="0.0001" data-area="${a.id}" data-k="lng" value="${a.lng ?? ""}"></td>
-        <td><input type="checkbox" data-area="${a.id}" data-k="active" ${a.active ? "checked" : ""}></td></tr>`).join("")}
+        <td><input type="checkbox" data-area="${a.id}" data-k="active" ${a.active ? "checked" : ""}></td>
+        <td><button class="btn small danger" data-del-area="${a.id}">Delete</button></td></tr>`).join("")}
       </tbody></table></div>
       <div><button class="btn" id="add-area">+ Add an area</button></div>
     </div>
@@ -1031,6 +1033,43 @@
       if (error) return toast("Not saved: " + error.message);
       S.cars.push(data); render();
     };
+    // Delete only what nothing is booked on. Asked of the database, not just
+    // this page, in case a family booked since the page loaded.
+    const bookedOn = async (col, id) => {
+      const q = sb.from("bookings").select("id", { count: "exact", head: true });
+      const { count, error } = await (col === "car" ? q.or(`car_id.eq.${id},collected_by.eq.${id}`) : q.eq("area_id", id));
+      return error ? { error } : { count: count || 0 };
+    };
+    const plural = (n) => `${n} booking${n === 1 ? "" : "s"}`;
+    $("main").querySelectorAll("[data-del-car]").forEach((el) => (el.onclick = async () => {
+      const c = carById(Number(el.dataset.delCar)); if (!c) return;
+      const r = await bookedOn("car", c.id);
+      if (r.error) return toast("Couldn't check: " + r.error.message);
+      if (r.count) return toast(`${c.name} has ${plural(r.count)} (cancelled ones count too). Move them or untick Running instead.`);
+      const uses = S.areas.filter((a) => servesArea(a, c.id));
+      if (!confirm(`Delete ${c.name}?${uses.length ? `\n\n${uses.map((a) => a.name_en).join(", ")} will have no car until you choose one.` : ""}`)) return;
+      const { data: gone, error } = await sb.from("cars").delete().eq("id", c.id).select("id");
+      if (error) return toast("Not deleted: " + error.message);
+      if (!gone?.length) return toast("Not deleted: only an admin can delete.");
+      S.cars = S.cars.filter((x) => x.id !== c.id);
+      S.overrides = S.overrides.filter((o) => o.car_id !== c.id);
+      S.areas.forEach((a) => { if (a.car_id === c.id) a.car_id = null; if (a.car2_id === c.id) a.car2_id = null; });
+      toast(uses.length ? `${c.name} deleted. Choose a car for ${uses.map((a) => a.name_en).join(", ")}.` : `${c.name} deleted`);
+      render();
+    }));
+    $("main").querySelectorAll("[data-del-area]").forEach((el) => (el.onclick = async () => {
+      const a = areaById(Number(el.dataset.delArea)); if (!a) return;
+      const r = await bookedOn("area", a.id);
+      if (r.error) return toast("Couldn't check: " + r.error.message);
+      if (r.count) return toast(`${a.name_en} has ${plural(r.count)} (cancelled ones count too). Untick Shown to hide it instead.`);
+      if (!confirm(`Delete the area ${a.name_en}?`)) return;
+      const { data: gone, error } = await sb.from("areas").delete().eq("id", a.id).select("id");
+      if (error) return toast("Not deleted: " + error.message);
+      if (!gone?.length) return toast("Not deleted: only an admin can delete.");
+      S.areas = S.areas.filter((x) => x.id !== a.id);
+      toast(`${a.name_en} deleted`);
+      render();
+    }));
     $("add-area").onclick = async () => {
       const { data, error } = await sb.from("areas").insert({ name_en: "New area", name_ar: "", sort: 50 }).select().single();
       if (error) return toast("Not saved: " + error.message);
