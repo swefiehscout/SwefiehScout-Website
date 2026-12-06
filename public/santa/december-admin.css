@@ -476,15 +476,6 @@ details.earlier > .dlist-inner { display: grid; gap: 6px; }
 .drawer header h2 small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); }
 
 /* One sign in for both Santa admins: pick which one to open. */
-.pick-admin { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.pick-admin legend { font-weight: 500; margin-bottom: 6px; padding: 0; }
-.pick-admin label { display: block; cursor: pointer; }
-.pick-admin input { position: absolute; opacity: 0; pointer-events: none; }
-.pick-admin span { display: grid; gap: 1px; text-align: center; padding: 10px 6px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; height: 100%; box-sizing: border-box; }
-.pick-admin small { color: var(--muted); font-size: 12.5px; font-weight: 400; }
-.pick-admin label:first-of-type input:checked + span { border-color: #8c1d23; background: #fbeeee; color: #8c1d23; }
-.pick-admin label:last-of-type input:checked + span { border-color: #1d4a2e; background: #eaf3ec; color: #1d4a2e; }
-.pick-admin input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 /* December's own area list in Setup. */
 .area-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px; }
