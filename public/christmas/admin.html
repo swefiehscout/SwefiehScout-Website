@@ -315,10 +315,19 @@ table.tbl { width: 100%; border-collapse: collapse; }
   .tbl.stack .st-check input { width: 20px; height: 20px; }
   .tbl.stack .st-act { grid-column: 2; justify-self: end; align-self: end; }
   .tbl.stack .st-act:empty { display: none; }
-  /* Waitlist: the time with its Place button on one line, the details under it */
-  .tbl.opts.stack .st-title { grid-column: 1; grid-row: 1; align-self: center; font-size: 17px; }
-  .tbl.opts.stack .st-act { grid-row: 1; }
+  /* Waitlist: each free time on one compact row (time, car, how close to what they wanted, Place),
+     the distance on a small line under it. Only the recommended one shows until "Show more". */
+  .tbl.opts.stack tr { grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px 12px; padding: 10px 0; align-items: center; }
+  .tbl.opts.stack td[data-label]::before { display: none; }
+  .tbl.opts.stack .st-title { grid-column: 1; grid-row: 1 / 3; align-self: center; font-size: 16px; }
+  .tbl.opts.stack .st-car { grid-column: 2; grid-row: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-weight: 600; }
+  .tbl.opts.stack .st-diff { grid-column: 2; grid-row: 2; display: block; font-size: 13.5px; color: var(--muted); }
+  .tbl.opts.stack .st-full { grid-column: 2 / -1; grid-row: 3; display: block; font-size: 13px; }
+  .tbl.opts.stack .st-act { grid-column: 3; grid-row: 1 / 3; align-self: center; }
   .tbl.opts.stack tr.best { background: #f5faf6; border-radius: 10px; padding-inline: 10px; }
+  .wcard:not(.open) .tbl.opts.stack tr:not(.best) { display: none; }
+  .wcard button.wmore { display: inline-flex; justify-self: start; }
+  .wcard .rec { display: none; }   /* the highlighted first row says the same */
   /* Donations: time over the family's name */
   .tbl.don .st-time { font-weight: 600; margin-bottom: -8px; }
   .tbl.don .st-title div { white-space: normal; }
@@ -465,6 +474,68 @@ pre.wa { white-space: pre-wrap; background: var(--bg); border-radius: 10px; padd
 .pick-admin label:first-of-type input:checked + span { border-color: #8c1d23; background: #fbeeee; color: #8c1d23; }
 .pick-admin label:last-of-type input:checked + span { border-color: #1d4a2e; background: #eaf3ec; color: #1d4a2e; }
 .pick-admin input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
+/* Phones: the switch between Christmas Eve and December days, always visible under the top bar. */
+.mobile-bar .bar-gap { flex: 1; }
+.mobile-bar .switch { flex: 1 0 100%; margin: 0; }
+.mobile-bar .switch a { min-height: 38px; font-size: 14px; }
+@media (max-width: 899px) { .mobile-bar { flex-wrap: wrap; row-gap: 8px; padding-bottom: 8px; } }
+.wcard .wmore { display: none; }
+/* ===== Phones: everything at a glance, like the laptop (nothing removed, just tighter) ===== */
+.chk-more { display: none; }
+@media (max-width: 640px) {
+  /* Figures: smaller tiles */
+  .tiles { gap: 8px; }
+  .tile { padding: 10px 12px; border-radius: 12px; }
+  .tile b { font-size: 22px; }
+  .tile span { font-size: 13px; line-height: 1.3; }
+  /* Booking rows: time and status on the first line, then the name, then area, phone and number */
+  .item { grid-template-columns: minmax(0, 1fr) auto; gap: 1px 10px; padding: 9px 12px; border-radius: 12px; }
+  .item .when { grid-column: 1; grid-row: 1; display: flex; gap: 6px; align-items: baseline; min-width: 0; }
+  .item .when b { display: inline; font-size: 14px; }
+  .item .who { grid-column: 1 / -1; grid-row: 2; min-width: 0; }
+  .item .who b { font-size: 15px; }
+  .item .who div { font-size: 13px; }
+  .item .act { grid-column: 2; grid-row: 1; justify-content: flex-end; gap: 6px; flex-wrap: nowrap; }
+  .item .act .btn.small { min-height: 30px; padding: 0 10px; font-size: 13px; }
+  .list { gap: 6px; }
+  /* "Please check": the first 3 lines, then Show all */
+  .checks .row { flex-wrap: nowrap; align-items: center; }
+  .checks .row .btn { flex: none; }
+  .checks .row span { min-width: 0; font-size: 13.5px; }
+  .checks:not(.open) .row:nth-of-type(n+4) { display: none; }
+  .checks .chk-more { display: inline-flex; justify-self: start; }
+}
+@media (max-width: 640px) {
+  /* Donations: the time and family on one line, then amount, how they gave and who collected it side by side */
+  .tbl.don.stack tr { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr) minmax(0, 1fr); gap: 6px 8px; padding: 10px 0; }
+  .tbl.don.stack td[data-label]::before { display: none; }
+  .tbl.don.stack .st-time { grid-column: 1; grid-row: 1; margin: 0; align-self: start; font-size: 14px; }
+  .tbl.don.stack .st-title { grid-column: 2 / 4; grid-row: 1; }
+  .tbl.don.stack .st-title b { font-size: 15px; }
+  .tbl.don.stack .st-title div { font-size: 12.5px; }
+  .tbl.don.stack td input:not([type=checkbox]), .tbl.don.stack td select { min-height: 40px; font-size: 14px; padding-inline: 8px; }
+  .tbl.don.stack .st-act { grid-column: 3; grid-row: 1; align-self: start; justify-self: end; font-size: 12px; }
+}
+/* Setup on phones: the main settings two to a line; long notes show 2 lines until tapped. */
+.st-sum, .st-edit { display: none; }
+@media (max-width: 640px) {
+  .g2.g2-phone { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 10px; }
+  .g2.g2-phone .f span { font-size: 12.5px; line-height: 1.25; }
+  p.help:not(.open) { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
+  /* Setup cars and areas: one short line each (name, then a summary) until Edit opens all the fields */
+  .tbl.setup.stack tr { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; padding: 10px 0; }
+  .tbl.setup.stack tr:not(.open) td:not(.st-title):not(.st-sum):not(.st-edit) { display: none; }
+  .tbl.setup.stack .st-title { grid-column: 1; grid-row: 1; }
+  .tbl.setup.stack .st-edit { display: grid; grid-column: 2; grid-row: 1; align-self: center; }
+  .tbl.setup.stack .st-sum { display: block; grid-column: 1 / -1; grid-row: 2; font-size: 13px; color: var(--muted); }
+  .tbl.setup.stack tr.open .st-sum { display: none; }
+}
+/* Phones: long Setup lists show their first 6 until Show all. */
+.fold-more { display: none; }
+@media (max-width: 640px) {
+  .fold:not(.open) > :nth-child(n+7) { display: none !important; }
+  .fold-more { display: inline-flex; justify-self: start; }
+}
 </style>
 </head>
 <body>
@@ -521,7 +592,7 @@ pre.wa { white-space: pre-wrap; background: var(--bg); border-radius: 10px; padd
     <div class="foot"><span class="who"></span><button class="btn small js-logout">Sign out</button></div>
   </aside>
   <div class="content">
-    <header class="mobile-bar"><img src="/santa/logo.png" alt=""><b>Santa Booking</b><button class="btn small gate js-gate js-gate-short" hidden></button><button class="btn primary small js-add">+ Add</button></header>
+    <header class="mobile-bar"><img src="/santa/logo.png" alt="Santa Booking"><span class="bar-gap"></span><button class="btn small gate js-gate js-gate-short" hidden></button><button class="btn primary small js-add">+ Add</button><nav class="switch" aria-label="Christmas Eve or December days"><a href="/christmas/admin" aria-current="page">Christmas Eve</a><a href="/christmas/december-admin">December days</a></nav></header>
     <main id="main"></main>
   </div>
   <nav class="bottom-nav" aria-label="Sections">

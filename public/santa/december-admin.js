@@ -21,7 +21,7 @@
   const S = {
     me: "", isOwner: false, team: [], tab: "calendar", day: null,
     settings: null, days: [], cars: [], dayCars: [], overrides: [], visits: [], areas: [],
-    dayCar: "all", sheetDay: null, sheetCar: null, filter: "all", search: "", moving: null,
+    dayCar: null, sheetDay: null, sheetCar: null, filter: "all", search: "", moving: null,
     log: null, logMore: false, logQ: "", pendingRender: false,
   };
   const T = window.SantaDecTiming(() => ({ settings: S.settings, days: S.days, cars: S.cars,
@@ -245,6 +245,7 @@
   function render() {
     if (!S.settings) return;
     if (S.tab !== "day") S.moving = null;
+    document.body.classList.remove("fit-grid");
     document.body.classList.toggle("moving", !!S.moving);
     const sel = S.tab === "day" ? "calendar" : S.tab;
     document.querySelectorAll(".tab[data-tab]").forEach((t) => t.setAttribute("aria-selected", t.dataset.tab === sel));
@@ -255,11 +256,11 @@
     if (more) more.setAttribute("aria-selected", ["setup", "activity"].includes(S.tab));
     renderGate();
     if (S.tab === "activity" && !S.isOwner) S.tab = "calendar";
-    (({ calendar: viewCalendar, day: viewDay, bookings: viewBookings, sheets: viewSheets, setup: viewSetup, activity: viewActivity })[S.tab] || viewCalendar)();
+    (({ calendar: viewCalendar, day: viewDay, bookings: viewBookings, donations: viewDonations, sheets: viewSheets, setup: viewSetup, activity: viewActivity })[S.tab] || viewCalendar)();
   }
   const intro = (title, text) => `<div class="intro"><h2>${title}</h2>${text ? `<p>${text}</p>` : ""}</div>`;
   const go = (tab) => { S.tab = tab; render(); scrollTo(0, 0); };
-  const openDay = (d) => { if (!d) return; S.day = d; S.dayCar = "all"; go("day"); };
+  const openDay = (d) => { if (!d) return; S.day = d; S.dayCar = null; go("day"); };
 
   // Shared clicks on cards and buttons in the main area.
   function wireCommon() {
@@ -360,8 +361,9 @@
     const cols = lanes.map((l) => ({ key: l.key, title: l.car ? l.car.name : "Visits", sub: l.car ? (l.car.driver || "No driver yet") : "", lane: l }));
     if (multi && live.some((v) => T.laneOf(v) === "none")) cols.unshift({ key: "none", title: "No car yet", sub: "Drag each to a car", un: true });
     const narrow = innerWidth < 820;
+    // Like Christmas Eve: a phone starts on one car, but All cars can still be chosen.
+    if (S.dayCar == null) S.dayCar = multi && narrow ? String(cols.find((c) => !c.un)?.key ?? cols[0].key) : "all";
     if (S.dayCar !== "all" && !cols.some((c) => String(c.key) === String(S.dayCar))) S.dayCar = "all";
-    if (multi && narrow && S.dayCar === "all") S.dayCar = String(cols.find((c) => !c.un)?.key ?? cols[0].key);
     const shown = S.dayCar === "all" ? cols : cols.filter((c) => String(c.key) === String(S.dayCar));
     const one = shown.length === 1;
     const slots = T.slotList(d);
@@ -577,7 +579,33 @@
     $("d-add").onclick = () => quickAdd({ day: d });
     $("main").querySelector("[data-sheet]").onclick = () => { S.sheetDay = d; S.sheetCar = null; go("sheets"); };
     $("ds-edit").onclick = () => daySettings(d);
+    fitGrid();
   }
+  // Like Christmas Eve: size the schedule's rows so the whole day fits on screen with no scrolling.
+  // A cell holding two families gets two row-units. Below a set height the area line is hidden.
+  function fitGrid() {
+    const wrap = $("main").querySelector(".grid-wrap"), table = wrap?.querySelector("table");
+    if (!table) return;
+    const rows = [...table.tBodies[0].rows];
+    const units = rows.map((r) => Math.max(1, ...[...r.cells].map((c) => c.querySelectorAll(".fam").length + (c.querySelector(".fam") && c.querySelector(".slotbtn") ? 1 : 0))));
+    const total = units.reduce((a, b) => a + b, 0) || 1;
+    wrap.style.maxHeight = "none";
+    document.body.classList.add("fit-grid");
+    const size = (room) => {
+      const unit = Math.max(16, Math.floor(room / total));
+      table.style.setProperty("--unit", unit + "px");
+      table.classList.toggle("tiny", unit < 24);
+      rows.forEach((r, i) => (r.style.height = unit * units[i] + "px"));
+    };
+    size(16 * total);
+    const padBottom = parseFloat(getComputedStyle(wrap.parentElement).paddingBottom) || 0;
+    size(table.tBodies[0].offsetHeight + innerHeight - wrap.getBoundingClientRect().bottom - padBottom - 2);
+    const spill = document.documentElement.scrollHeight - innerHeight;
+    if (spill > 0) size(table.tBodies[0].offsetHeight - spill - 2);
+    const inner = wrap.scrollHeight - wrap.clientHeight;
+    if (inner > 0) size(table.tBodies[0].offsetHeight - inner - 1);
+  }
+  addEventListener("resize", () => { if (S.tab === "day") fitGrid(); });
   // Put a day back to the usual: running, Car 1 only, the season's hours. Bookings in other cars move
   // to Car 1 if it has room at their time; if one doesn't fit, nothing changes.
   async function resetDay(d) {
@@ -760,13 +788,15 @@
         <button class="tile" data-filter="done"><b>${count("done")}</b><span>Visited so far</span></button>
         <button class="tile" data-filter="done"><b>${esc(jd(sv.reduce((t, v) => t + (Number(v.amount) || 0), 0)))}</b><span>Paid so far${(() => { const by = Object.keys(PAY).filter((k) => k !== "none").map((k) => [k, sv.filter((v) => v.pay_method === k).reduce((t, v) => t + Number(v.amount || 0), 0)]).filter(([, n]) => n); return by.length ? " (" + by.map(([k, n]) => `${PAY[k]} ${jd(n)}`).join(", ") + ")" : ""; })()}</span></button>
       </div>
-      ${probs.length ? `<div class="panel" style="border-color:var(--call)"><h3>Please check</h3>
-        ${probs.slice(0, 12).map(([d, w]) => `<div class="row"><button class="btn small" data-day="${d}">${esc(dayShort(d))}</button><span class="muted">${esc(w)}</span></div>`).join("")}</div>` : ""}
+      ${probs.length ? `<div class="panel checks" style="border-color:var(--call)"><h3>Please check</h3>
+        ${probs.slice(0, 12).map(([d, w]) => `<div class="row"><button class="btn small" data-day="${d}">${esc(dayShort(d))}</button><span class="muted">${esc(w)}</span></div>`).join("")}${Math.min(12, probs.length) > 3 ? `<button class="btn small chk-more" data-chkmore>Show all ${Math.min(12, probs.length)}</button>` : ""}</div>` : ""}
       <input class="search" id="keep-search" type="search" placeholder="Find a family: name, phone, booking number, area or day" value="${esc(S.search)}" autocomplete="off">
       <div class="chips">${FILTERS.map(([k, t]) => `<button class="chip" data-filter="${k}" aria-pressed="${S.filter === k}">${t}<span class="n">${k === "all" ? sv.filter((v) => v.status !== "cancelled").length : count(k)}</span></button>`).join("")}</div>
       <div class="list">${list.map(itemHtml).join("") || `<div class="empty">${q ? "No family matches your search." : "Nothing here yet."}</div>`}</div>`;
     $("keep-search").oninput = (e) => { S.search = e.target.value; render(); $("keep-search").focus(); $("keep-search").setSelectionRange(S.search.length, S.search.length); };
     wireCommon();
+    // Phones: the first 3 "Please check" lines, then Show all.
+    $("main").querySelectorAll("[data-chkmore]").forEach((el) => (el.onclick = () => { el.closest(".checks").classList.add("open"); el.remove(); }));
   }
   function itemHtml(v) {
     const when = `<b>${esc(dayShort(v.day))}</b><span>${v.visit_time ? esc(tclock(v.visit_time)) : "No time"}${isMulti(v.day) ? " · " + esc(carName(v.car_id)) : ""}</span>`;
@@ -776,6 +806,72 @@
       <div class="who"><b>${esc(v.name)}</b> ${kindTag(v)}<div>${esc(areaName(v.area_id))} · <span class="num">${esc(v.phone)}</span> · ${esc(v.ref)}</div></div>
       <div class="act"><span class="pill ${v.status}">${STATUS[v.status]}</span>${v.pay_method ? `<span class="pill${v.pay_method === "none" ? "" : " money"}">${esc(v.pay_method === "none" ? "Didn't pay" : jd(v.amount))}</span>` : ""}${act}</div>
     </div>`;
+  }
+
+  // ===== Donations: like Christmas Eve's, day by day =====
+  // Pick a day on the small calendar; its bookings show in time order (by car) with the amount and
+  // how they paid, saved as you type. A dot marks a day that has passed with payments not recorded.
+  function viewDonations() {
+    const today = todayJo(), sv = seasonVisits().filter((v) => v.status !== "cancelled" || v.pay_method);
+    const onDay = (d) => sv.filter((v) => v.day === d && v.visit_time).sort(byTime);
+    const missing = (d) => d <= today && onDay(d).some((v) => v.status !== "cancelled" && !v.pay_method);
+    if (!S.payDay || !inSeason(S.payDay)) S.payDay = inSeason(today) && onDay(today).length ? today
+      : [...visitDays()].reverse().find((d) => d <= today && missing(d)) || visitDays().find((d) => d >= today && onDay(d).length) || visitDays()[0];
+    const d = S.payDay, list = onDay(d), cars = carsOn(d), multi = cars.length >= 2;
+    const groups = multi ? cars.map((c) => [c, list.filter((v) => v.car_id === c.id)]).concat([[null, list.filter((v) => !cars.some((c) => c.id === v.car_id))]]).filter(([, l]) => l.length) : [[cars[0], list]];
+    const howOpts = (v) => `<option value="">Not recorded</option>` + Object.entries(PAY).map(([k, t]) => `<option value="${k}" ${v.pay_method === k ? "selected" : ""}>${t}</option>`).join("");
+    const row = (v) => `<div class="prow" data-pay="${v.id}">
+        <span class="ptime num">${esc(tclock(v.visit_time))}</span>
+        <span class="pwho"><b>${esc(v.name)}</b> ${kindTag(v)}<span class="muted">${esc(areaName(v.area_id))}${v.pay_plan ? ` · said ${esc(PAY[v.pay_plan])}` : ""} · <span class="pill ${v.status}">${STATUS[v.status]}</span></span></span>
+        <input type="number" min="0" step="0.5" inputmode="decimal" data-k="amount" value="${v.amount ?? ""}" placeholder="JD" aria-label="Amount (JD) for ${esc(v.name)}">
+        <select data-k="pay_method" aria-label="How ${esc(v.name)} paid">${howOpts(v)}</select>
+        <span class="saved" data-saved></span></div>`;
+    $("main").innerHTML = intro("Donations", "Pick a day, then record what each family gave and how. Everything saves as you type.") + `
+      <div class="tiles" id="pay-tiles"></div>
+      <div class="paydays">${seasonDays().map((x) => isEve(x)
+        ? `<button class="eve" disabled title="Christmas Eve has its own donations page">24<small>Eve</small></button>`
+        : `<button data-payday="${x}" aria-pressed="${x === d}" class="${onDay(x).length ? "has" : ""}${x < today ? " past" : ""}">${Number(x.slice(8))}<small>${onDay(x).length ? plural(onDay(x).length, "visit") : fmt(x, { weekday: "short" })}</small>${missing(x) ? `<i class="pdot" title="Payments not recorded yet"></i>` : ""}</button>`).join("")}</div>
+      <div class="panel"><h3>${esc(dayLong(d))}</h3>
+        ${list.length ? groups.map(([c, l]) => `${multi ? `<div class="pcar">${esc(c ? c.name : "No car")}${c && c.driver ? ` · ${esc(c.driver)}` : ""}</div>` : ""}<div class="plist">${l.map(row).join("")}</div>`).join("")
+          : `<div class="empty">No bookings on this day.</div>`}
+      </div>`;
+    const tiles = () => {
+      const got = sv.filter((v) => v.pay_method), sum = (k) => got.filter((v) => !k || v.pay_method === k).reduce((n, v) => n + Number(v.amount || 0), 0);
+      const due = sv.filter((v) => v.status !== "cancelled" && v.day <= today);
+      $("pay-tiles").innerHTML = `<div class="tile money"><b>${jd(sum())}</b><span>Total recorded</span></div>
+        ${["cash", "cliq", "transfer"].map((k) => `<div class="tile"><b>${jd(sum(k))}</b><span>${PAY[k]}</span></div>`).join("")}
+        <div class="tile"><b>${due.filter((v) => v.pay_method).length} <span class="muted" style="font-size:16px">of ${due.length}</span></b><span>Visits so far with a payment recorded</span></div>`;
+    };
+    tiles();
+    $("main").querySelectorAll("[data-payday]").forEach((el) => (el.onclick = () => { S.payDay = el.dataset.payday; render(); }));
+    $("main").querySelectorAll("[data-pay]").forEach((r) => {
+      const v = visitById(r.dataset.pay), amt = r.querySelector("[data-k=amount]"), how = r.querySelector("[data-k=pay_method]"), saved = r.querySelector("[data-saved]");
+      let timer;
+      const save = async (typing) => {
+        // An amount with no method takes what they said they'd pay with (else cash); Didn't pay means 0.
+        if (amt.value !== "" && Number(amt.value) > 0 && !how.value) how.value = v.pay_plan || "cash";
+        if (how.value === "none") amt.value = "";
+        const patch = { amount: amt.value === "" ? null : Number(amt.value), pay_method: how.value || null };
+        if (patch.amount === v.amount && patch.pay_method === v.pay_method) return;
+        // A closed booking (Visited or Cancelled) always keeps a payment: it can't be cleared here.
+        if (["done", "cancelled"].includes(v.status) && (!patch.pay_method || (patch.pay_method !== "none" && !(patch.amount > 0)))) {
+          if (typing) return;
+          amt.value = v.amount ?? ""; how.value = v.pay_method || "";
+          return toast(`${v.name} is ${STATUS[v.status].toLowerCase()}, so the payment can't be empty. Choose Didn't pay if they gave nothing.`);
+        }
+        saved.textContent = "Saving…";
+        const { error } = await sb.from("dec_visits").update(patch).eq("id", v.id);
+        if (error) { saved.textContent = ""; return toast("Not saved: " + error.message); }
+        Object.assign(v, patch);
+        saved.textContent = "Saved";
+        tiles();
+        const btn = $("main").querySelector(`[data-payday="${d}"] .pdot`);
+        if (btn && !missing(d)) btn.remove();
+      };
+      amt.oninput = () => { clearTimeout(timer); timer = setTimeout(() => save(true), 700); };
+      amt.onchange = () => { clearTimeout(timer); save(); };
+      how.onchange = () => save();
+    });
   }
 
   // ===== Driver sheets =====
@@ -888,7 +984,7 @@
     const s = S.settings;
     $("main").innerHTML = intro("Setup", "The usual December day: Car 1 on these hours. To add cars, set drivers or change a car's hours, open the day from the Calendar and use its settings. Changes here never delete bookings.") + `
     <div class="panel"><h3>The season and the usual hours</h3>
-      <div class="g2">
+      <div class="g2 g2-phone">
         <label class="f"><span>Year (bookings cover 1 to 31 December)</span><input type="number" min="2025" max="2100" id="s-season_year" value="${s.season_year}"></label>
         <label class="f"><span>Minutes per visit (including driving)</span><input type="number" min="5" id="s-slot_minutes" value="${s.slot_minutes}"></label>
         <label class="f"><span>First visit starts</span><input type="time" id="s-start_time" value="${hhmm(s.start_time)}"></label>
@@ -907,16 +1003,19 @@
         : `<button data-toggle="${d}" aria-pressed="${dayInfo(d).open}">${Number(d.slice(8))}<small>${fmt(d, { weekday: "short" })}</small></button>`).join("")}</div>
     </div>
     <div class="panel"><h3>Areas</h3>
-      <p class="muted" style="margin:0">December's own list (Christmas Eve keeps its own). The area only tells the driver where the family is; it never limits the times or the car. Untick Shown to hide an area from the booking page; Delete is only for an area with no bookings.</p>
+      <p class="muted help" style="margin:0">December's own list (Christmas Eve keeps its own). The area only tells the driver where the family is; it never limits the times or the car. Untick Shown to hide an area from the booking page; Delete is only for an area with no bookings.</p>
       ${!S.areas.some((a) => a.active) ? `<div class="note">No areas yet. Add at least one so families can book.</div>` : ""}
-      <div class="area-list">${sortAreas().map((a) => `<div class="area-row${a.active ? "" : " off"}">
+      <div class="area-list fold">${sortAreas().map((a) => `<div class="area-row${a.active ? "" : " off"}">
         <input data-area="${a.id}" data-k="name_en" value="${esc(a.name_en)}" aria-label="Area name">
         <label class="area-shown" title="Shown on the booking page"><input type="checkbox" data-area="${a.id}" data-k="active" ${a.active ? "checked" : ""}> Shown</label>
         <button class="area-del" data-del-area="${a.id}" aria-label="Delete ${esc(a.name_en)}" title="Delete">×</button></div>`).join("")}</div>
+      ${S.areas.length > 6 ? `<button class="btn small fold-more" data-fold>Show all ${S.areas.length} areas</button>` : ""}
       <div class="row"><input id="area-new" placeholder="New area, e.g. Swefieh" style="flex:1;min-width:180px"><button class="btn" id="area-add">+ Add an area</button></div>
     </div>
     ${demo ? `<div class="panel"><h3>Demo data</h3><p class="muted" style="margin:0">This is sample data kept in this browser only. Start it again from scratch:</p><div><button class="btn danger" id="demo-reset">Reset the demo</button></div></div>` : ""}`;
 
+    $("main").querySelectorAll("p.help").forEach((el) => (el.onclick = () => el.classList.toggle("open")));
+    $("main").querySelectorAll("[data-fold]").forEach((el) => (el.onclick = () => { el.closest(".panel").querySelector(".fold").classList.add("open"); el.remove(); }));
     $("save-settings").onclick = async () => {
       const patch = { contact_phone: $("s-contact_phone").value.trim(), start_time: $("s-start_time").value, end_time: $("s-end_time").value, requests_open: $("s-requests_open").checked };
       for (const k of ["season_year", "slot_minutes", "default_capacity", "cutoff_days"]) patch[k] = Math.max(0, Math.floor(Number($("s-" + k).value)));
@@ -1462,7 +1561,6 @@
   document.querySelectorAll(".js-logout").forEach((b) => (b.onclick = signOut));
   // Phone: the "More" tab opens the remaining sections.
   document.querySelector("[data-more]").onclick = () => modal("More", `<div class="menu">
-      <a class="btn" href="/christmas/admin">Christmas Eve admin ›</a>
       <button class="btn" data-m="setup">Setup</button>
       <button class="btn js-xls2">Excel export</button>
       ${S.isOwner ? `<button class="btn" data-m="activity">Activity log</button>${demoLocal ? "" : `<button class="btn js-demo2">${demo ? "■ Exit demo" : "▶ Demo mode"}</button>`}` : ""}

@@ -245,7 +245,7 @@
     if (error) return toast("Not saved: " + error.message);
     Object.assign(car, patch);
     render();
-    toast(`${car.name} now works ${shortTime(fromMin(carStart(car)))} – ${shortTime(fromMin(carEnd(car)))}`, async () => {
+    toast(`${car.name} now works ${shortTime(fromMin(carStart(car)))} to ${shortTime(fromMin(carEnd(car)))}`, async () => {
       const { error } = await sb.from("cars").update(before).eq("id", car.id);
       if (error) { toast("Not saved: " + error.message); return false; }
       Object.assign(car, before); render();
@@ -313,14 +313,16 @@
         <button class="tile wait" data-go="waitlist"><b>${count("waitlist")}</b><span>Waiting for a place</span></button>
         <button class="tile money" data-go="donations"><b>${jd(raised)}</b><span>Donations recorded</span></button>
       </div>
-      ${probs.length ? `<div class="panel" style="border-color:var(--call)"><h3>Please check ${probs.length === 1 ? "this booking" : `these ${probs.length} bookings`}</h3>
-        ${probs.map(([b, why]) => `<div class="row"><button class="btn small" data-open="${b.id}">${esc(b.name)}</button><span class="muted">${esc(why)}</span></div>`).join("")}</div>` : ""}
+      ${probs.length ? `<div class="panel checks" style="border-color:var(--call)"><h3>Please check ${probs.length === 1 ? "this booking" : `these ${probs.length} bookings`}</h3>
+        ${probs.map(([b, why]) => `<div class="row"><button class="btn small" data-open="${b.id}">${esc(b.name)}</button><span class="muted">${esc(why)}</span></div>`).join("")}${probs.length > 3 ? `<button class="btn small chk-more" data-chkmore>Show all ${probs.length}</button>` : ""}</div>` : ""}
       <input class="search" id="keep-search" type="search" placeholder="Find a family: name, phone, booking number or area" value="${esc(S.search)}" autocomplete="off">
       <div class="chips">${FILTERS.map(([k, t]) => `<button class="chip" data-filter="${k}" aria-pressed="${S.filter === k}">${t}<span class="n">${k === "all" ? S.bookings.filter((b) => b.status !== "cancelled").length : count(k)}</span></button>`).join("")}</div>
       <div class="list">${list.map(itemHtml).join("") || `<div class="empty">${q ? "No family matches your search." : "Nothing here yet."}</div>`}</div>`;
 
     $("keep-search").oninput = (e) => { S.search = e.target.value; render(); };
     wireCommon();
+    // Phones: the first 3 "Please check" lines, then Show all.
+    $("main").querySelectorAll("[data-chkmore]").forEach((el) => (el.onclick = () => { el.closest(".checks").classList.add("open"); el.remove(); }));
   }
   function itemHtml(b) {
     const when = b.slot_time
@@ -384,7 +386,7 @@
 
     // Both views use the same table (One car is just a single column), sized by fitGrid() to fill the screen.
     const grid = (cars) => `<div class="grid-wrap"><table class="grid${cars.length === 1 ? " one" : ""}"><thead><tr><th class="time">Time</th>${cars.map((c) =>
-        `<th><div class="one-head"><div>${esc(c.name)}<small>${esc(c.driver || "No driver yet")} · ${route(c.id).length} visit${route(c.id).length === 1 ? "" : "s"}${hasOwnHours(c) ? ` · ${esc(shortTime(fromMin(carStart(c))))}–${esc(shortTime(fromMin(carEnd(c))))}` : ""}</small></div>${cars.length === 1 ? `<span>Status</span><span>Phone</span><span>Time they asked for</span><span>From last stop</span><span>Map pin</span>` : ""}</div></th>`).join("")}</tr></thead><tbody>
+        `<th><div class="one-head"><div>${esc(c.name)}<small>${esc(c.driver || "No driver yet")} · ${route(c.id).length} visit${route(c.id).length === 1 ? "" : "s"}${hasOwnHours(c) ? ` · ${esc(shortTime(fromMin(carStart(c))))} to ${esc(shortTime(fromMin(carEnd(c))))}` : ""}</small></div>${cars.length === 1 ? `<span>Status</span><span>Phone</span><span>Time they asked for</span><span>From last stop</span><span>Map pin</span>` : ""}</div></th>`).join("")}</tr></thead><tbody>
         ${sl.map((s) => `<tr><th class="time num">${esc(shortTime(s))}</th>${cars.map((c) => {
           const x = cell(c, s); return `<td class="${x.cls}" data-car="${c.id}" data-slot="${s}">${x.inner}</td>`;
         }).join("")}</tr>`).join("")}</tbody></table></div>`;
@@ -482,7 +484,7 @@
     if (!carWorks(car, slot)) {
       const later = toMin(slot) >= carEnd(car);
       return modal(`${esc(car.name)} · ${esc(label(slot))}`, `<div class="menu">
-        <p class="muted" style="margin:0">${esc(car.name)} works ${esc(shortTime(fromMin(carStart(car))))} – ${esc(shortTime(fromMin(carEnd(car))))}, so it has no visits at this time.</p>
+        <p class="muted" style="margin:0">${esc(car.name)} works ${esc(shortTime(fromMin(carStart(car))))} to ${esc(shortTime(fromMin(carEnd(car))))}, so it has no visits at this time.</p>
         <button class="btn primary" id="c-ext">${later ? `Keep ${esc(car.name)} working until ${esc(shortTime(fromMin(toMin(slot) + S.settings.slot_minutes)))}` : `Start ${esc(car.name)} at ${esc(shortTime(slot))}`}</button>
       </div>`, "", (close) => {
         $("c-ext").onclick = () => { close(); setCarHours(car, later ? { end_time: fromMin(toMin(slot) + S.settings.slot_minutes) } : { start_time: slot }); };
@@ -553,7 +555,7 @@
     const times = Object.keys(groups).sort((x, y) => toMin(x) - toMin(y));
 
     $("main").innerHTML = intro("Waitlist", "Families who asked for a time that was already full, grouped by the time they wanted. For each family, compare the free places and press <b>Place</b> on the one you choose. Then call them to check it suits them.") +
-      (list.length ? `<div class="legend"><span><i class="dot near"></i>Under 2 km: easy</span><span><i class="dot mid"></i>2–5 km: fine</span><span><i class="dot far"></i>Over 5 km: long drive</span></div>` +
+      (list.length ? `<div class="legend"><span><i class="dot near"></i>Under 2 km: easy</span><span><i class="dot mid"></i>2 to 5 km: fine</span><span><i class="dot far"></i>Over 5 km: long drive</span></div>` +
         times.map((t) => `<section class="wgroup"><h3>Wanted ${esc(label(t))} <span class="muted">· ${groups[t].length} famil${groups[t].length === 1 ? "y" : "ies"}</span></h3>
           ${groups[t].sort((a, b) => new Date(a.created_at) - new Date(b.created_at)).map(waitCard).join("")}</section>`).join("")
         : `<div class="empty">Nobody is waiting. 🎉</div>`);
@@ -563,6 +565,11 @@
       moveTo(bookingById(id), Number(car), slot);
     }));
     $("main").querySelectorAll("[data-remove]").forEach((el) => (el.onclick = () => setStatus(bookingById(el.dataset.remove), "cancelled")));
+    // Phones: only the recommended time shows until "Show more" is tapped.
+    $("main").querySelectorAll("[data-wmore]").forEach((el) => (el.onclick = () => {
+      const open = el.closest(".wcard").classList.toggle("open"), n = Number(el.dataset.wmore);
+      el.textContent = open ? "Show fewer" : `Show ${n} more time${n > 1 ? "s" : ""}`;
+    }));
   }
   function waitCard(b) {
     const opts = waitOptions(b);
@@ -580,11 +587,12 @@
         <div class="tbl-wrap"><table class="tbl opts stack"><thead><tr><th>Time</th><th>Compared to wanted</th><th>Car</th><th>Distance</th><th></th></tr></thead><tbody>
         ${opts.map((o, i) => `<tr class="${i === 0 ? "best" : ""}">
           <td class="num st-title"><b>${esc(shortTime(o.slot))}</b></td>
-          <td data-label="Compared to wanted">${o.diff === 0 ? `<span class="pill confirmed">Exact time</span>` : esc(diffText(o.diff))}</td>
-          <td data-label="Car">${esc(o.car.name)}${o.home ? ` <span class="pill confirmed">their car</span>` : ""}</td>
+          <td class="st-diff" data-label="Compared to wanted">${o.diff === 0 ? `<span class="pill confirmed">Exact time</span>` : esc(diffText(o.diff))}</td>
+          <td class="st-car" data-label="Car">${esc(o.car.name)}${o.home ? ` <span class="pill confirmed">their car</span>` : ""}</td>
           <td class="st-full" data-label="Distance">${o.info ? `<span class="dist ${distClass(o.info.d)}">${o.info.d < 0.1 ? "Same area" : o.info.d.toFixed(1) + " km"}</span> <span class="muted" style="font-size:13px">from ${esc(o.info.from)}</span>` : `<span class="muted">No location</span>`}</td>
           <td class="st-act" style="text-align:end"><button class="btn small ${i === 0 ? "good" : ""}" data-place="${b.id}|${o.car.id}|${o.slot}">Place</button></td></tr>`).join("")}
-        </tbody></table></div>`
+        </tbody></table></div>
+        ${opts.length > 1 ? `<button class="btn small wmore" data-wmore="${opts.length - 1}">Show ${opts.length - 1} more time${opts.length > 2 ? "s" : ""}</button>` : ""}`
         : `<div class="note">No free place within two hours of ${esc(shortTime(hhmm(b.preferred_time)))}. Free a spot on the Schedule, or let a nearby car take an extra visit (tap an empty or full spot on the Schedule).</div>`}
       <div><button class="btn small danger" data-remove="${b.id}">Remove from waitlist</button></div>
     </div>`;
@@ -653,9 +661,9 @@
         ${stops.map((b) => `<tr data-don="${b.id}">
           <td class="num st-time">${esc(shortTime(hhmm(b.slot_time)))}</td>
           <td class="st-title"><b>${esc(b.name)}</b><div class="muted">${esc(areaName(b.area_id))} · said ${esc(PAY[b.payment_method])}</div></td>
-          <td data-label="Amount (JD)"><input type="number" min="0" step="0.5" inputmode="decimal" data-k="amount" value="${b.amount ?? ""}" placeholder="0"></td>
-          <td data-label="How they gave"><select data-k="donation_method">${payOpts(b.donation_method || b.payment_method)}</select></td>
-          <td data-label="Collected by"><select data-k="collected_by">${carOpts(b.collected_by ?? b.car_id)}</select></td>
+          <td data-label="Amount (JD)"><input type="number" min="0" step="0.5" inputmode="decimal" data-k="amount" value="${b.amount ?? ""}" placeholder="JD" aria-label="Amount (JD)"></td>
+          <td data-label="How they gave"><select data-k="donation_method" aria-label="How they gave">${payOpts(b.donation_method || b.payment_method)}</select></td>
+          <td data-label="Collected by"><select data-k="collected_by" aria-label="Collected by">${carOpts(b.collected_by ?? b.car_id)}</select></td>
           <td class="saved st-act" data-saved></td></tr>`).join("")}
         </tbody></table></div>` : `<div class="empty">No visits for this car.</div>`}
       </div>
@@ -675,6 +683,10 @@
           collected_by: Number(tr.querySelector("[data-k=collected_by]").value),
         };
         patch.paid = Number(patch.amount) > 0;
+        if (b.status === "done" && patch.amount == null) {
+          tr.querySelector("[data-k=amount]").value = b.amount ?? "";
+          return toast(`${b.name} is visited, so the amount can't be empty. Put 0 if they gave nothing.`);
+        }
         const { error } = await sb.from("bookings").update({ ...patch, updated_by: S.me }).eq("id", b.id);
         if (error) return toast("Not saved: " + error.message);
         Object.assign(b, patch);
@@ -702,13 +714,13 @@
 
   // ===== Print (driver sheets) =====
   function waText(car) {
-    const lines = [`🎅 ${car.name} – Christmas Eve route`, car.driver ? `Driver: ${car.driver}` : "", ""];
+    const lines = [`🎅 ${car.name} · Christmas Eve route`, car.driver ? `Driver: ${car.driver}` : "", ""];
     route(car.id).forEach((b, i) => {
-      lines.push(`${i + 1}. ${label(hhmm(b.slot_time))} – ${b.name}`, `📞 ${b.phone}`,
-        `🏠 ${areaName(b.area_id)}${b.address_details ? " – " + b.address_details : ""}`);
+      lines.push(`${i + 1}. ${label(hhmm(b.slot_time))} · ${b.name}`, `📞 ${b.phone}`,
+        `🏠 ${areaName(b.area_id)}${b.address_details ? ", " + b.address_details : ""}`);
       if (b.lat != null) lines.push(`🧭 Directions: ${navUrl(b)}`);
       if (b.maps_link) lines.push(`📍 Family's link: ${b.maps_link}`);
-      if (b.lat == null && !b.maps_link) lines.push("⚠️ No location yet – call the family");
+      if (b.lat == null && !b.maps_link) lines.push("⚠️ No location yet: call the family");
       if (b.gift_message) lines.push(`🎁 ${b.gift_message}`);
       if (b.notes) lines.push(`📝 ${b.notes}`);
       lines.push(`💝 Donation: ${PAY[b.payment_method]}`, "");
@@ -952,7 +964,7 @@
     const carOpts = (sel) => `<option value="">None</option>` + S.cars.map((c) => `<option value="${c.id}" ${c.id === sel ? "selected" : ""}>${esc(c.name)}${c.active ? "" : " (off)"}</option>`).join("");
     $("main").innerHTML = intro("Setup", "The night's hours, cars and areas. Changes here never delete bookings.") + `
     <div class="panel"><h3>The night</h3>
-      <div class="g2">
+      <div class="g2 g2-phone">
         <label class="f"><span>Date</span><input type="date" id="s-event_date" value="${s.event_date}"></label>
         <label class="f"><span>Minutes per visit (including driving)</span><input type="number" min="5" id="s-slot_minutes" value="${s.slot_minutes}"></label>
         <label class="f"><span>First visit starts</span><input type="time" id="s-start_time" value="${hhmm(s.start_time)}"></label>
@@ -967,7 +979,7 @@
       <div><button class="btn primary" id="save-settings">Save</button></div>
     </div>
     <div class="panel"><h3>Cars</h3>
-      <p class="muted" style="margin:0">Leave Starts / Ends empty to use the night's hours. Fill them in to give one car different hours, for example to keep Car 3 out until 12:00 AM. Column position sets the order cars appear in, left to right (1 comes first). Untick Running to take a car out and keep its bookings (they show up as "please check" on the Bookings page). Delete is only for a car with no bookings, such as one added by mistake.</p>
+      <p class="muted help" style="margin:0">Leave Starts / Ends empty to use the night's hours. Fill them in to give one car different hours, for example to keep Car 3 out until 12:00 AM. Column position sets the order cars appear in, left to right (1 comes first). Untick Running to take a car out and keep its bookings (they show up as "please check" on the Bookings page). Delete is only for a car with no bookings, such as one added by mistake.</p>
       <div class="tbl-wrap"><table class="tbl stack setup"><thead><tr><th>Name</th><th>Driver</th><th>Driver phone</th><th>Starts</th><th>Ends</th><th title="Lower numbers appear first in the schedule, lists and exports">Column position</th><th>Running</th><th>Areas it covers</th><th></th></tr></thead><tbody>
       ${S.cars.map((c) => `<tr>
         <td class="st-title" data-label="Name"><input data-car="${c.id}" data-k="name" value="${esc(c.name)}"></td>
@@ -978,13 +990,15 @@
         <td style="width:80px" data-label="Column position"><input type="number" data-car="${c.id}" data-k="sort" value="${c.sort}"></td>
         <td class="st-check" data-label="Running"><input type="checkbox" data-car="${c.id}" data-k="active" ${c.active ? "checked" : ""}></td>
         <td class="muted st-full" data-label="Areas it covers">${esc(S.areas.filter((a) => servesArea(a, c.id)).map((a) => a.name_en).join(", ") || "-")}</td>
+        <td class="st-sum">${esc([c.driver || "No driver", c.phone, c.start_time || c.end_time ? `${shortTime(hhmm(c.start_time) || hhmm(s.start_time))} to ${shortTime(hhmm(c.end_time) || hhmm(s.end_time))}` : "", c.active ? "Running" : "Not running"].filter(Boolean).join(" · "))}</td>
+        <td class="st-edit"><button class="btn small" data-rowedit>Edit</button></td>
         <td class="st-act"><button class="btn small danger" data-del-car="${c.id}">Delete</button></td></tr>`).join("")}
       </tbody></table></div>
       <div><button class="btn" id="add-car">+ Add a car</button></div>
     </div>
     <div class="panel"><h3>Areas</h3>
-      <p class="muted" style="margin:0">Families can only book their area's car. Give a busy area a second car to share it: the website then books whichever of the two has more room at that time (if both have the same, the one with fewer visits that night). If they're full at the time they want, they can join the waitlist and the team places them from there. The coordinates are used when a family doesn't drop a pin. Untick Shown to hide an area from the booking form; Delete is only for an area with no bookings.</p>
-      <div class="tbl-wrap"><table class="tbl stack setup"><thead><tr><th>Area</th><th>Its car</th><th>Second car</th><th>Lat</th><th>Lng</th><th>Shown</th><th></th></tr></thead><tbody>
+      <p class="muted help" style="margin:0">Families can only book their area's car. Give a busy area a second car to share it: the website then books whichever of the two has more room at that time (if both have the same, the one with fewer visits that night). If they're full at the time they want, they can join the waitlist and the team places them from there. The coordinates are used when a family doesn't drop a pin. Untick Shown to hide an area from the booking form; Delete is only for an area with no bookings.</p>
+      <div class="tbl-wrap"><table class="tbl stack setup"><thead><tr><th>Area</th><th>Its car</th><th>Second car</th><th>Lat</th><th>Lng</th><th>Shown</th><th></th></tr></thead><tbody class="fold">
       ${S.areas.map((a) => `<tr>
         <td class="st-title" data-label="Area"><input data-area="${a.id}" data-k="name_en" value="${esc(a.name_en)}"></td>
         <td data-label="Its car"><select data-area="${a.id}" data-k="car_id">${carOpts(a.car_id)}</select></td>
@@ -992,12 +1006,21 @@
         <td style="width:110px" data-label="Lat"><input type="number" step="0.0001" data-area="${a.id}" data-k="lat" value="${a.lat ?? ""}"></td>
         <td style="width:110px" data-label="Lng"><input type="number" step="0.0001" data-area="${a.id}" data-k="lng" value="${a.lng ?? ""}"></td>
         <td class="st-check" data-label="Shown"><input type="checkbox" data-area="${a.id}" data-k="active" ${a.active ? "checked" : ""}></td>
+        <td class="st-sum">${esc([a.car_id ? carName(a.car_id) : "No car", a.car2_id ? "and " + carName(a.car2_id) : "", a.active ? "Shown" : "Hidden"].filter(Boolean).join(" · ").replace(" · and ", " and "))}</td>
+        <td class="st-edit"><button class="btn small" data-rowedit>Edit</button></td>
         <td class="st-act"><button class="btn small danger" data-del-area="${a.id}">Delete</button></td></tr>`).join("")}
       </tbody></table></div>
+      ${S.areas.length > 6 ? `<button class="btn small fold-more" data-fold>Show all ${S.areas.length} areas</button>` : ""}
       <div><button class="btn" id="add-area">+ Add an area</button></div>
     </div>
 `;
 
+    // Phones: each car and area is one short line until Edit; long notes open on tap.
+    $("main").querySelectorAll("[data-rowedit]").forEach((el) => (el.onclick = () => {
+      const open = el.closest("tr").classList.toggle("open"); el.textContent = open ? "Done" : "Edit";
+    }));
+    $("main").querySelectorAll("p.help").forEach((el) => (el.onclick = () => el.classList.toggle("open")));
+    $("main").querySelectorAll("[data-fold]").forEach((el) => (el.onclick = () => { el.closest(".panel").querySelector(".fold").classList.add("open"); el.remove(); }));
     $("save-settings").onclick = async () => {
       const patch = {};
       for (const k of ["event_date", "start_time", "end_time", "contact_phone", "cliq_alias", "price_note"]) patch[k] = $("s-" + k).value;
@@ -1321,6 +1344,7 @@
             else if (freeIn(car, slot, b.id) <= 0) w.push(`${carName(car)} already has a visit at ${shortTime(slot)}.`);
           }
           if (ACTIVE.includes(status) && (!car || !slot)) w.push("Choose a car and a time, or set the status to Waitlist.");
+          if (status === "done" && $("d-amount").value === "") w.push("To mark Visited, add the amount received under Donation (0 if they gave nothing).");
           if ($("d-phone").value && !normPhone($("d-phone").value)) w.push("The mobile number doesn't look like a Jordanian number.");
           $("d-warn").innerHTML = w.map((x) => `<div class="note">${esc(x)}</div>`).join("");
         };
@@ -1329,7 +1353,7 @@
           $("d-status").querySelectorAll("[data-st]").forEach((x) => x.setAttribute("aria-pressed", x.dataset.st === status));
           warn();
         }));
-        ["d-car", "d-slot", "d-phone"].forEach((i) => $(i).addEventListener("change", warn));
+        ["d-car", "d-slot", "d-phone", "d-amount"].forEach((i) => $(i).addEventListener("change", warn));
         warn();
         $("d-best").onclick = () => {
           const probe = { ...b, area_id: Number($("d-area").value) || b.area_id };
@@ -1354,6 +1378,7 @@
           };
           if (patch.status === "waitlist") { patch.car_id = null; patch.slot_time = null; }
           if (patch.name.length < 2) return toast("Add the family's name.");
+          if (patch.status === "done" && patch.amount == null) { $("d-amount").scrollIntoView({ block: "center" }); $("d-amount").focus(); return toast("Before marking Visited, add the amount received (0 if they gave nothing)."); }
           if (ACTIVE.includes(patch.status) && (!patch.car_id || !patch.slot_time))
             return toast("Choose a car and a time, or set the status to Waitlist.");
           const placeChanged = patch.car_id !== start.car_id || patch.slot_time !== hhmm(start.slot_time) || (ACTIVE.includes(patch.status) && !ACTIVE.includes(start.status));
@@ -1472,7 +1497,6 @@
   document.querySelectorAll(".js-logout").forEach((b) => (b.onclick = signOut));
   // Phone: the "More" tab opens the remaining sections.
   document.querySelector("[data-more]").onclick = () => modal("More", `<div class="menu">
-      <a class="btn" href="/christmas/december-admin">December days admin ›</a>
       <button class="btn" data-m="routes">Route map</button><button class="btn" data-m="print">Print sheets</button>
       <button class="btn" data-m="messages">Messages${S.messages.filter((m) => !m.handled).length ? ` (${S.messages.filter((m) => !m.handled).length} new)` : ""}</button>
       <button class="btn" data-m="setup">Setup</button>${S.isOwner ? `<button class="btn" data-m="activity">Activity log</button><button class="btn js-demo2">${Santa.demo ? "■ Exit demo" : "▶ Demo mode"}</button>` : ""}<button class="btn danger js-out2">Sign out</button></div>`, "", (close) => {

@@ -12,7 +12,7 @@ window.SANTA_CONFIG = {
   TEAM_DOMAIN: "santa.team",
 
   // Shown in the footer and in the WhatsApp confirmation message.
-  ORG_NAME_EN: "Greek Orthodox Scouts & Guides – Swefieh",
+  ORG_NAME_EN: "Greek Orthodox Scouts & Guides, Swefieh",
 
   // Contact page links. Remove a line to hide it.
   CONTACT: {

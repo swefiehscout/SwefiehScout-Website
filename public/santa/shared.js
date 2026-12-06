@@ -34,7 +34,7 @@
   function slotLabel(hhmm, slotMinutes) {
     const a = clock(hhmm), b = clock(fromMin(toMin(hhmm) + slotMinutes));
     const [aT, aS] = a.split(" "), [bT, bS] = b.split(" ");
-    return aS === bS ? `${aT} – ${bT} ${bS}` : `${a} – ${b}`;
+    return aS === bS ? `${aT} to ${bT} ${bS}` : `${a} to ${b}`;
   }
   // Jordanian mobile -> "0791234567"; null if invalid
   function normPhone(raw) {

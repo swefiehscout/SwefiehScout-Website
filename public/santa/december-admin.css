@@ -543,3 +543,93 @@ details.earlier > .dlist-inner { display: grid; gap: 6px; }
 .dcell.has:hover { box-shadow: inset 4px 0 0 var(--ok), 0 4px 14px rgba(0, 0, 0, .06); }
 .dcell.past .dbk, .drow.past .dbk { background: #8a8580; }
 .dcell.past.has, .drow.past.has { box-shadow: inset 4px 0 0 #b3ada6; }
+
+/* Phones: the switch between Christmas Eve and December days, always visible under the top bar. */
+.mobile-bar .bar-gap { flex: 1; }
+.mobile-bar .switch { flex: 1 0 100%; margin: 0; }
+.mobile-bar .switch a { min-height: 38px; font-size: 14px; }
+@media (max-width: 899px) { .mobile-bar { flex-wrap: wrap; row-gap: 8px; padding-bottom: 8px; } }
+
+/* Day schedule sized to fit the screen (fitGrid), like Christmas Eve's. */
+body.fit-grid main { max-width: none; padding-bottom: 14px; }
+.grid.tiny .fam span { display: none; }
+.grid.tiny .fam b { font-size: 10.5px; }
+@media (max-width: 899px) {
+  body.fit-grid main { gap: 10px; padding-top: 12px; padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+  body.fit-grid .chip { padding: 2px 10px; min-height: 30px; font-size: 14px; }
+}
+/* Short rows: the "+", "Not working" and event lines shrink with the row instead of being cut off. */
+.grid .slotbtn { display: grid; place-items: center; line-height: 1; overflow: hidden; font-size: clamp(9px, calc(var(--unit, 26px) * .42), 13px); }
+.grid td.off .slotbtn, .grid td.blocked .slotbtn, .grid .slotbtn.busy { font-size: clamp(8px, calc(var(--unit, 26px) * .34), 11px); }
+
+/* ===== Phones: everything at a glance, like the laptop (nothing removed, just tighter) ===== */
+.chk-more { display: none; }
+@media (max-width: 640px) {
+  /* Figures: smaller tiles */
+  .tiles { gap: 8px; }
+  .tile { padding: 10px 12px; border-radius: 12px; }
+  .tile b { font-size: 22px; }
+  .tile span { font-size: 13px; line-height: 1.3; }
+  /* Booking rows: time and status on the first line, then the name, then area, phone and number */
+  .item { grid-template-columns: minmax(0, 1fr) auto; gap: 1px 10px; padding: 9px 12px; border-radius: 12px; }
+  .item .when { grid-column: 1; grid-row: 1; display: flex; gap: 6px; align-items: baseline; min-width: 0; }
+  .item .when b { display: inline; font-size: 14px; }
+  .item .who { grid-column: 1 / -1; grid-row: 2; min-width: 0; }
+  .item .who b { font-size: 15px; }
+  .item .who div { font-size: 13px; }
+  .item .act { grid-column: 2; grid-row: 1; justify-content: flex-end; gap: 6px; flex-wrap: nowrap; }
+  .item .act .btn.small { min-height: 30px; padding: 0 10px; font-size: 13px; }
+  .list { gap: 6px; }
+  /* "Please check": the first 3 lines, then Show all */
+  .checks .row { flex-wrap: nowrap; align-items: center; }
+  .checks .row .btn { flex: none; }
+  .checks .row span { min-width: 0; font-size: 13.5px; }
+  .checks:not(.open) .row:nth-of-type(n+4) { display: none; }
+  .checks .chk-more { display: inline-flex; justify-self: start; }
+}
+
+/* Setup on phones: the main settings two to a line; long notes show 2 lines until tapped; areas two to a line. */
+@media (max-width: 640px) {
+  .g2.g2-phone { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 10px; }
+  .g2.g2-phone .f span { font-size: 12.5px; line-height: 1.25; }
+  p.help:not(.open) { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
+}
+
+/* Phones: long Setup lists show their first 6 until Show all. */
+.fold-more { display: none; }
+@media (max-width: 640px) {
+  .fold:not(.open) > :nth-child(n+7) { display: none !important; }
+  .fold-more { display: inline-flex; justify-self: start; }
+}
+
+/* Donations: a small month calendar, then the day's families with amount and how they paid */
+.paydays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.paydays button { position: relative; min-height: 50px; border: 1px solid var(--line); border-radius: 10px; background: #fff; cursor: pointer; display: grid; place-content: center; gap: 0; font: inherit; font-weight: 600; font-size: 16px; line-height: 1.1; color: var(--muted); }
+.paydays button small { font-size: 11px; font-weight: 500; color: var(--muted); }
+.paydays button.has { color: var(--ink); border-color: #b9d6c4; background: var(--ok-soft); }
+.paydays button.past:not(.has) { background: #f1efeb; }
+.paydays button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.paydays button[aria-pressed=true] small { color: #fff; }
+.paydays button.eve { background: #571607; color: #fff; border-color: #571607; cursor: default; }
+.paydays button.eve small { color: #f1d98e; }
+.pdot { position: absolute; top: 5px; inset-inline-end: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--call); }
+.pcar { font-weight: 600; font-size: 14px; color: var(--muted); padding-top: 6px; }
+.plist { display: grid; }
+.prow { display: grid; grid-template-columns: 76px minmax(0, 1fr) 110px 170px 56px; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.plist .prow:last-child { border-bottom: 0; }
+.ptime { font-weight: 600; }
+.pwho { display: grid; gap: 2px; min-width: 0; }
+.pwho > .muted { font-size: 13px; }
+.prow input, .prow select { min-height: 40px; }
+.prow .saved { font-size: 12px; }
+@media (max-width: 640px) {
+  .paydays { gap: 4px; }
+  .paydays button { min-height: 44px; font-size: 15px; border-radius: 8px; }
+  .paydays button small { font-size: 9.5px; }
+  .prow { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 6px 8px; }
+  .ptime { grid-column: 1 / -1; grid-row: 1; font-size: 13px; color: var(--muted); }
+  .pwho { grid-column: 1 / -1; grid-row: 2; }
+  .prow input { grid-column: 1; grid-row: 3; }
+  .prow select { grid-column: 2; grid-row: 3; }
+  .prow .saved { grid-column: 1 / -1; grid-row: 1; justify-self: end; }
+}
