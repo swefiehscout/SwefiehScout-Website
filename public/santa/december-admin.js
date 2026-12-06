@@ -1347,10 +1347,6 @@
       <div class="sec"><h3>Status</h3>
         <div class="seg" id="d-status">${Object.entries(STATUS).map(([k, t]) => `<button type="button" class="${k}" data-st="${k}" aria-pressed="${k === status}">${t}</button>`).join("")}</div>
       </div>
-      <div class="sec" id="d-pay-sec"><h3>Payment</h3>
-        <label class="f"><span>They said they'd pay by</span><select id="d-plan"><option value="">Not said</option>${Object.entries(PAY).filter(([k]) => k !== "none").map(([k, t]) => `<option value="${k}" ${v.pay_plan === k ? "selected" : ""}>${t}</option>`).join("")}</select></label>
-        <p class="muted" style="margin:0;font-size:13.5px">${paidText(v) ? `Paid: <b>${esc(paidText(v))}</b>. To change it, use the Donations page.` : "Not paid yet. It's added when the booking is marked Visited or Cancelled, or on the Donations page."}</p>
-      </div>
       <div class="sec"><h3>Visit</h3>
         <div class="visit-box">
           <div class="g2">
@@ -1373,6 +1369,10 @@
         </div>
         <label class="f"><span>Building, floor &amp; directions</span><input id="d-address" value="${esc(v.address_details)}"></label>
         <label class="f"><span>Family's notes</span><textarea id="d-notes" rows="2">${esc(v.notes)}</textarea></label>
+      </div>
+      <div class="sec" id="d-pay-sec"><h3>Payment</h3>
+        <label class="f"><span>They said they'd pay by</span><select id="d-plan"><option value="">Not said</option>${Object.entries(PAY).filter(([k]) => k !== "none").map(([k, t]) => `<option value="${k}" ${v.pay_plan === k ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+        <p class="muted" style="margin:0;font-size:13.5px">${paidText(v) ? `Paid: <b>${esc(paidText(v))}</b>. To change it, use the Donations page.` : "Not paid yet. It's added when the booking is marked Visited or Cancelled, or on the Donations page."}</p>
       </div>
       <details class="more"><summary>More: team notes, wanted time, history</summary><div>
         <label class="f"><span>Team notes (families never see this)</span><textarea id="d-team" rows="2">${esc(v.team_notes)}</textarea></label>
