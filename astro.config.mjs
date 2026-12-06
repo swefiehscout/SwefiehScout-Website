@@ -23,6 +23,8 @@ export default defineConfig({
       configureServer(server) {
         const old = { book: 'christmas-eve', contact: 'contact', admin: 'admin', december: 'december', 'december-admin': 'december-admin' };
         server.middlewares.use((req, res, next) => {
+          const slash = (req.url || '').match(/^\/(santa|christmas)\/([^/?]+)\/(\?.*)?$/);
+          if (slash) { res.statusCode = 301; res.setHeader('Location', `/${slash[1]}/${slash[2]}${slash[3] || ''}`); return res.end(); }
           const url = req.url || '';
           const o = url.match(/^\/santa(?:\/(book|contact|admin|december|december-admin)(?:\.html)?)?\/?(\?.*)?$/);
           if (o) {

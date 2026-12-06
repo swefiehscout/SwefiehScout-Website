@@ -1,6 +1,11 @@
 {
   "redirects": [
     {
+      "source": "/:dir(santa|christmas)/:page/",
+      "destination": "/:dir/:page",
+      "permanent": true
+    },
+    {
       "source": "/santa",
       "destination": "/christmas",
       "permanent": true
