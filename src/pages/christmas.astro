@@ -90,24 +90,47 @@ const WHATSAPP = `https://wa.me/962791502705?text=${encodeURIComponent(
             <li><b>3–10:30</b><span>PM, visiting hours</span></li>
           </ul>
           <div class="btn-row">
-            <a class="btn btn--light" href="/santa/book" data-astro-reload>Book a Santa visit</a>
-            <a class="btn btn--ghost" href="/santa/contact" data-astro-reload>Ask a question</a>
-            <a class="btn btn--ghost xm-team" href="/santa/admin" data-astro-reload>Team sign in</a>
+            <a class="btn btn--light" href="/christmas/christmas-eve" data-astro-reload>Book Christmas Eve</a>
+            <a class="btn btn--ghost" href="/christmas/december" data-astro-reload>Other December days</a>
+            <a class="btn btn--ghost" href="/christmas/contact" data-astro-reload>Ask a question</a>
           </div>
         </div>
       </div>
     </section>
 
-    <nav class="subnav" aria-label="Santa booking">
+    <nav class="subnav" aria-label="Christmas">
       <div class="wrap">
         <ul>
-          <li><a href="/christmas" aria-current="page">Christmas<span lang="ar">الميلاد</span></a></li>
-          <li><a href="/santa/book" data-astro-reload>Book a visit<span lang="ar">احجز زيارة</span></a></li>
-          <li><a href="/santa/contact" data-astro-reload>Contact<span lang="ar">تواصل</span></a></li>
-          <li><a href="/santa/admin" data-astro-reload>Team sign in<span lang="ar">دخول الفريق</span></a></li>
+          <li><a href="/christmas" aria-current="page">Overview<span lang="ar">نظرة عامة</span></a></li>
+          <li><a href="/christmas/christmas-eve" data-astro-reload>Christmas Eve<span lang="ar">ليلة الميلاد</span></a></li>
+          <li><a href="/christmas/december" data-astro-reload>December days<span lang="ar">أيام كانون الأول</span></a></li>
+          <li><a href="/christmas/contact" data-astro-reload>Contact<span lang="ar">تواصل</span></a></li>
+          <li><a href="/christmas/admin" data-astro-reload>Team<span lang="ar">الفريق</span></a></li>
         </ul>
       </div>
     </nav>
+
+    <section class="section" aria-labelledby="pick-title">
+      <div class="wrap">
+        <SecHead id="pick-title" title="Which visit?" titleAr="أي زيارة؟" />
+        <div class="xm-pick">
+          <a class="xm-card" href="/christmas/christmas-eve" data-astro-reload>
+            <span class="xm-when">24 December</span>
+            <b>Christmas Eve</b>
+            <span lang="ar" dir="rtl">ليلة الميلاد</span>
+            <p>Santa comes to your home on Christmas Eve, 3 to 10:30 PM. Book online and choose your time.</p>
+            <span class="xm-go">Book Christmas Eve ›</span>
+          </a>
+          <a class="xm-card xm-card--dec" href="/christmas/december" data-astro-reload>
+            <span class="xm-when">1 to 31 December</span>
+            <b>December days</b>
+            <span lang="ar" dir="rtl">أيام كانون الأول</span>
+            <p>Any other day in December, for homes, companies, schools and parties. Send a request and we'll call you.</p>
+            <span class="xm-go">Request a December day ›</span>
+          </a>
+        </div>
+      </div>
+    </section>
 
     <section class="section section--alt" aria-labelledby="how-title">
       <div class="wrap">
@@ -118,7 +141,7 @@ const WHATSAPP = `https://wa.me/962791502705?text=${encodeURIComponent(
           ))}
         </ol>
         <div class="btn-row mt">
-          <a class="btn btn--solid" href="/santa/book" data-astro-reload>Book a Santa visit</a>
+          <a class="btn btn--solid" href="/christmas/christmas-eve" data-astro-reload>Book Christmas Eve</a>
         </div>
       </div>
     </section>
@@ -356,7 +379,16 @@ const WHATSAPP = `https://wa.me/962791502705?text=${encodeURIComponent(
     .xm-facts li { padding: 0 14px; }
   }
   @media (prefers-reduced-motion: reduce) { .xm-reels video { animation: none; } }
-  .xm-team { border-color: rgba(255, 255, 255, 0.35); }
+  /* Other December days (a separate request page) */
+  .xm-pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 18px; }
+  .xm-card { --tc: #8c1d23; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: clamp(22px, 3vw, 30px); border-radius: 16px; background: var(--paper, #fff); border: 1px solid var(--line); border-top: 5px solid var(--tc); color: var(--ink); text-decoration: none; text-align: center; transition: transform .15s, box-shadow .15s; }
+  .xm-card:hover { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.08); }
+  .xm-card--dec { --tc: #1d4a2e; }
+  .xm-when { font-size: 13px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--tc); }
+  .xm-card b { font-size: clamp(22px, 2.6vw, 28px); line-height: 1.2; }
+  .xm-card [lang="ar"] { color: var(--ink-2); }
+  .xm-card p { margin: 4px 0 0; color: var(--ink-2); line-height: 1.6; text-wrap: pretty; max-width: 40ch; }
+  .xm-go { margin-top: 10px; padding: 10px 18px; border-radius: 999px; background: var(--tc); color: #fff; font-weight: 600; }
   .xm-facts b { white-space: nowrap; }
   @media (max-width: 420px) {
     .xm-facts li { padding: 0 10px; }

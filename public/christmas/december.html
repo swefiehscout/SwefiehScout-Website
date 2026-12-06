@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>December Days · Santa Booking</title>
+<meta name="description" content="Book a visit from Santa on any day from 1 to 31 December: homes, companies, schools and parties.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Markazi+Text:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/santa/site.css">
+<link rel="stylesheet" href="/santa/theme.css">
+<link rel="stylesheet" href="/santa/header.css">
+<link rel="icon" href="/santa/logo.png">
+<style>
+/* Santa in December: the same page layout as Christmas Eve, in evergreen instead of maroon,
+   so families can tell the two apart. */
+.dec-hero { background: #0c2416; }
+.dec-hero::after {
+  background: linear-gradient(180deg, rgba(6, 22, 12, 0.15) 0%, rgba(6, 22, 12, 0.35) 40%, rgba(6, 22, 12, 0.9) 100%) !important;
+}
+.dec-hero .btn--light { color: #143822; }
+.wrap.page {
+  --brand: #1d4a2e; --brand-dark: #12321f; --cream: #eef4ec;
+  --shadow-lg: 0 12px 28px -8px rgba(20, 56, 34, .22);
+}
+.wrap.page .eyebrow, .ticket .label { color: #6f7c3a; }
+.dec-page-note { color: var(--muted); }
+
+/* Calendar */
+.cal-wrap { display: grid; gap: 10px; }
+.cal-title { margin: 0; text-align: center; font: 600 18px var(--font-display); color: var(--brand); }
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.cal .wd { text-align: center; font: 600 11px var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding-bottom: 2px; }
+.cal .day {
+  position: relative; min-height: 58px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface);
+  display: grid; align-content: center; justify-items: center; gap: 2px; padding: 6px 2px; cursor: pointer;
+  font: 600 17px/1.1 var(--font-body); color: var(--text); font-variant-numeric: tabular-nums;
+  transition: border-color .15s, background .15s;
+}
+.cal .day small { font: 500 11px/1.1 var(--font-body); color: var(--muted); white-space: nowrap; }
+.cal .day.open small { color: var(--brand); }
+.cal .day.few { border-color: var(--gold); }
+.cal .day.few small { color: var(--gold-deep); font-weight: 600; }
+.cal .day:hover:not(:disabled) { border-color: var(--brand); }
+.cal .day.full, .cal .day.call, .cal .day.closed { background: #f3efe8; color: #9a8f82; }
+.cal .day.past { background: transparent; color: #c2b8aa; border-style: dashed; cursor: default; }
+.cal .day.eve { background: #571607; border-color: #571607; color: #fff; }
+.cal .day.eve small { color: #f1d98e; }
+.cal .day[aria-pressed=true] { background: var(--brand); border-color: var(--brand); color: #fff; box-shadow: inset 0 0 0 2px var(--brand), inset 0 0 0 3px #fff; }
+.cal .day[aria-pressed=true] small { color: #dfeadb; }
+.cal .day.today::after { content: ""; position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--gold); }
+.cal-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; font-size: 13px; color: var(--muted); }
+.cal-legend .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+.dot.open { background: var(--brand); } .dot.few { background: var(--gold); } .dot.full { background: #cfc5b7; } .dot.eve { background: #571607; }
+/* Phones: the number and a coloured dot; the legend explains the dots. */
+@media (max-width: 520px) {
+  .cal { gap: 4px; }
+  .cal-legend { display: grid; grid-template-columns: auto auto; justify-content: center; gap: 6px 18px; }
+  .cal .day { min-height: 46px; font-size: 15px; padding: 4px 0 6px; }
+  .cal .day small { font-size: 0; width: 6px; height: 6px; border-radius: 50%; background: transparent; }
+  .cal .day.open small { background: var(--brand); }
+  .cal .day.few small { background: var(--gold); }
+  .cal .day.eve small { background: #f1d98e; }
+  .cal .day[aria-pressed=true] small { background: #fff; }
+}
+.day-note { border: 1px solid var(--border); border-radius: var(--radius); background: var(--cream); padding: 12px 16px; font-size: 15px; text-align: left; }
+.day-note p { margin: 0; }
+.day-note a { color: var(--brand); font-weight: 600; }
+.day-pick { margin: 0; text-align: center; font-weight: 600; color: var(--brand); }
+
+/* Times */
+.slots { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
+.slot.flex { grid-column: 1 / -1; }
+
+/* Home or event */
+.pay.kind { grid-template-columns: 1fr; }
+@media (min-width: 600px) { .pay.kind { grid-template-columns: 1fr 1.4fr; } }
+.pay.kind label { height: auto; min-height: 52px; padding: 10px 14px; text-align: left; justify-content: flex-start; }
+#notes::placeholder { white-space: pre-line; }
+</style>
+</head>
+<body>
+<!-- Main website header and footer, copied from the built site (src/components/SiteHeader.astro, SiteFooter.astro) -->
+<header class="site-header"> <div class="header-inner"> <a href="/" class="brand"> <img src="/images/logo.png" alt="Greek Orthodox Scouts & Guides, Swefieh emblem"> <span class="brand-text">
+Greek Orthodox Scouts &amp; Guides, Swefieh
+<small>مجموعة كشافة ومرشدات الروم الأرثوذكس، الصويفية</small> </span> </a> <button class="nav-toggle" type="button" aria-label="Open menu" aria-controls="primary-nav" aria-expanded="false" data-nav-toggle> <span class="nav-toggle-bar"></span> <span class="nav-toggle-bar"></span> <span class="nav-toggle-bar"></span> </button> <nav class="site-nav" id="primary-nav" aria-label="Primary" data-nav> <ul> <li><a href="/">Home</a></li><li><a href="/about-us">About Us</a></li><li><a href="/our-band">Our Band</a></li><li><a href="/join-us">Join Us</a></li><li><a href="/contact-us">Contact Us</a></li><li><a href="/christmas" aria-current="page">Christmas</a></li><li><a href="/leaders">Leaders</a></li> </ul> </nav> </div> <div class="nav-backdrop" data-nav-backdrop hidden></div> </header>
+<script>
+  // The main site's header behaviour (src/components/SiteHeader.astro), for these plain pages.
+  (function () {
+    var header = document.querySelector('.site-header');
+    var btn = document.querySelector('[data-nav-toggle]');
+    var nav = document.querySelector('[data-nav]');
+    var backdrop = document.querySelector('[data-nav-backdrop]');
+    function sync() { header.classList.toggle('is-scrolled', window.scrollY > 8); }
+    function setOpen(open) {
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      btn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+      nav.classList.toggle('is-open', open);
+      btn.classList.toggle('is-open', open);
+      document.body.classList.toggle('nav-locked', open);
+      if (open) { backdrop.removeAttribute('hidden'); requestAnimationFrame(function () { backdrop.classList.add('is-visible'); }); }
+      else { backdrop.classList.remove('is-visible'); setTimeout(function () { backdrop.setAttribute('hidden', ''); }, 220); }
+    }
+    sync();
+    window.addEventListener('scroll', sync, { passive: true });
+    btn.addEventListener('click', function () { setOpen(btn.getAttribute('aria-expanded') !== 'true'); });
+    backdrop.addEventListener('click', function () { setOpen(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+    window.matchMedia('(min-width: 980px)').addEventListener('change', function (e) { if (e.matches) setOpen(false); });
+  })();
+</script>
+
+<section class="hero hero--page hero--short dec-hero" aria-labelledby="page-title">
+  <picture>
+    <source srcset="/santa/contact-hero.webp" type="image/webp">
+    <img class="hero-img" src="/santa/contact-hero.jpg" width="1254" height="622" alt="" fetchpriority="high">
+  </picture>
+  <div class="hero-wrap hero-body">
+    <p class="hero-crumb"><a href="/christmas">Christmas</a></p>
+    <p class="t-meta" id="date-tag">1 to 31 December · not Christmas Eve</p>
+    <div class="ph-titles">
+      <h1 class="t-h1" id="page-title">Santa on December days</h1>
+      <p class="t-ar-h1" dir="rtl" lang="ar">بابا نويل في كانون الأول</p>
+    </div>
+    <div class="bi hero-leads">
+      <p class="hero-lead">Santa visits homes, companies, schools and parties all through December. Choose a day and a free time, and we&rsquo;ll call you to confirm.</p>
+      <p class="hero-lead" dir="rtl" lang="ar">يزور بابا نويل البيوت والشركات والمدارس والحفلات طوال كانون الأول. اختر يومًا ووقتًا متاحًا، وسنتصل بك للتأكيد.</p>
+    </div>
+    <div class="btn-row">
+      <a class="btn btn--light" href="#form">Choose a day</a>
+      <a class="btn btn--ghost" href="/christmas/christmas-eve">Christmas Eve form</a>
+    </div>
+  </div>
+</section>
+
+<nav class="subnav" aria-label="Christmas">
+  <div class="hero-wrap">
+    <ul>
+      <li><a href="/christmas">Overview<span lang="ar">نظرة عامة</span></a></li>
+      <li><a href="/christmas/christmas-eve">Christmas Eve<span lang="ar">ليلة الميلاد</span></a></li>
+      <li><a href="/christmas/december" aria-current="page">December days<span lang="ar">أيام كانون الأول</span></a></li>
+      <li><a href="/christmas/contact">Contact<span lang="ar">تواصل</span></a></li>
+      <li><a href="/christmas/admin">Team<span lang="ar">الفريق</span></a></li>
+    </ul>
+  </div>
+</nav>
+<script>
+  // Phones: bring the current tab into view in the scrolling tab bar.
+  (function () {
+    var cur = document.querySelector('.subnav [aria-current="page"]');
+    var ul = cur && cur.closest('ul');
+    if (ul && ul.scrollWidth > ul.clientWidth) ul.scrollLeft = cur.offsetLeft - (ul.clientWidth - cur.offsetWidth) / 2;
+  })();
+</script>
+
+<div class="wrap page">
+  <div class="which which--dec"><p>This form is for <b>1 to 31&nbsp;December</b>, not Christmas&nbsp;Eve.</p><a href="/christmas/christmas-eve">Visiting on 24 December? Use the Christmas Eve&nbsp;form&nbsp;›</a></div>
+
+  <div id="loading" class="closed"><p>Opening Santa's diary…</p></div>
+
+  <div id="closed" class="notice notice-page" hidden>
+    <span class="notice-icon" aria-hidden="true" id="closed-icon">🛷</span>
+    <div class="notice-body">
+      <h2 class="notice-title" id="closed-title">Bookings open soon</h2>
+      <p class="notice-text" id="closed-text">Please check back again soon.</p>
+      <div class="notice-action" id="closed-action" hidden></div>
+    </div>
+  </div>
+
+  <form id="form" class="card narrow" novalidate hidden>
+    <fieldset>
+      <legend><span class="n">1</span><span class="tt">Choose a Day</span></legend>
+      <div class="cal-wrap">
+        <p class="cal-title" id="cal-title">December</p>
+        <div class="cal" id="cal" role="group" aria-label="Days in December"></div>
+        <div class="cal-legend" aria-hidden="true">
+          <span><i class="dot open"></i>Open</span>
+          <span><i class="dot few"></i>Few places left</span>
+          <span><i class="dot full"></i>Full or call us</span>
+          <span><i class="dot eve"></i>Christmas Eve</span>
+        </div>
+      </div>
+      <div class="day-note" id="day-note" hidden></div>
+      <span class="err" id="day-err" hidden>Please choose a day.</span>
+    </fieldset>
+
+    <hr class="sep">
+
+    <fieldset>
+      <legend><span class="n">2</span><span class="tt">Area and Time</span></legend>
+      <div class="field">
+        <label class="req" for="area">Area</label>
+        <select id="area" name="area" required></select>
+      </div>
+      <div class="slots" id="slots" role="group" aria-label="Time"></div>
+      <span class="hint" id="time-hint">Only free times can be chosen. We'll call you to confirm.</span>
+      <span class="err" id="time-err" hidden>Please choose a time.</span>
+    </fieldset>
+
+    <hr class="sep">
+
+    <fieldset>
+      <legend><span class="n">3</span><span class="tt">Your Details</span></legend>
+      <div class="field">
+        <span class="label req">What is the visit for?</span>
+        <div class="pay kind">
+          <label><input type="radio" name="kind" value="home"><span>A home visit</span></label>
+          <label><input type="radio" name="kind" value="event"><span>An event: company, school, party</span></label>
+        </div>
+        <span class="err" id="kind-err" hidden>Please choose a home visit or an event.</span>
+      </div>
+      <div class="row two">
+        <div class="field">
+          <label class="req" for="name">Full name</label>
+          <input id="name" name="name" autocomplete="name" required>
+        </div>
+        <div class="field">
+          <label class="req" for="phone">Mobile number</label>
+          <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="07X XXX XXXX" required>
+        </div>
+      </div>
+      <span class="err" id="phone-err" hidden>Enter a Jordanian mobile number, like 0791234567.</span>
+      <div class="field">
+        <label class="req" for="maps">Google Maps link to the place</label>
+        <input id="maps" name="maps" inputmode="url" placeholder="Paste the link from Google Maps › Share">
+        <span class="hint">Google Maps: tap the place › Share › Copy link</span>
+        <span class="err" id="maps-err" hidden>Please paste a Google Maps link to the place.</span>
+      </div>
+      <div class="field">
+        <label for="address">Building, floor &amp; directions</label>
+        <input id="address" name="address" autocomplete="street-address" placeholder="e.g. Building 12, 3rd floor, next to the pharmacy">
+      </div>
+      <div class="field">
+        <label for="notes">Anything we should know?</label>
+        <textarea id="notes" name="notes" rows="4" placeholder="e.g. Two children, Maria (5) and George (3). Gifts are with the doorman.&#10;e.g. Company party, about 40 children, Santa for 1 hour."></textarea>
+      </div>
+    </fieldset>
+
+    <hr class="sep">
+
+    <fieldset>
+      <legend><span class="n">4</span><span class="tt">How Will You&nbsp;Pay?</span></legend>
+      <div class="pay paywith">
+        <label><input type="radio" name="pay" value="cash"><span>Cash on the visit</span></label>
+        <label><input type="radio" name="pay" value="cliq"><span>CliQ</span></label>
+        <label><input type="radio" name="pay" value="transfer"><span>Bank transfer</span></label>
+      </div>
+      <span class="err" id="pay-err" hidden>Please choose how you will pay.</span>
+    </fieldset>
+
+    <div class="form-error" id="form-error" role="alert" hidden></div>
+    <button class="submit" id="submit" type="submit">Book My Visit</button>
+  </form>
+
+  <section id="result" class="card narrow result" hidden aria-live="polite"></section>
+
+  <p class="aside-link">Visiting on Christmas Eve, 24 December? <a href="/christmas/christmas-eve">Use the Christmas Eve form</a></p>
+
+</div>
+<footer class="site-footer"> <div class="footer-inner"> <div class="footer-brand"> <div class="footer-logo"> <img src="/images/logo.png" alt="" width="52" height="52"> <div> <p class="footer-name">The Greek Orthodox Scouts &amp; Guides, Swefieh</p> <p class="footer-name-ar" dir="rtl">مجموعة كشافة ومرشدات الروم الأرثوذكس، الصويفية</p> </div> </div> <p class="footer-address">
+Presentation of the Lord Cathedral<br>Swefieh, Amman, Jordan
+</p> </div> <div> <p class="footer-h">About</p> <ul class="footer-list"> <li><a href="/about-us">About us</a></li> <li><a href="/about-us#team">Our team</a></li> <li><a href="/about-us#church">Our church</a></li> <li><a href="/our-band">Our band</a></li> </ul> </div> <div> <p class="footer-h">Take part</p> <ul class="footer-list"> <li><a href="/join-us">Join us</a></li> <li><a href="/join-us#register">Register a member</a></li> <li><a href="/christmas">Christmas: Santa and the band</a></li> <li><a href="/leaders">Leaders sign in</a></li> </ul> </div> <div> <p class="footer-h">Contact</p> <ul class="footer-list"> <li><a href="mailto:info@swefieh-orthodox-scout.com">info@swefieh-orthodox-scout.com</a></li> <li><a href="tel:+962796441145"><small>Leader Wasan</small>+962 7 9644 1145</a></li> <li><a href="tel:+962798312286"><small>Leader Mina</small>+962 7 9831 2286</a></li> </ul> <div class="footer-social"> <a href="https://www.instagram.com/theorthodoxscout" target="_blank" rel="noopener" aria-label="Instagram"> <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect> <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path> <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line> </svg> </a> <a href="https://www.facebook.com/share/1Eh8bqpyn2/" target="_blank" rel="noopener" aria-label="Facebook"> <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path> </svg> </a> </div> </div> </div> <div class="footer-bottom"> <p>© 2026 The Greek Orthodox Scouts &amp; Guides, Swefieh</p> <p dir="rtl">© 2026 مجموعة كشافة ومرشدات الروم الأرثوذكس، الصويفية</p> </div> </footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="/santa/config.js"></script>
+<script src="/santa/shared.js"></script>
+<script src="/santa/december-timing.js"></script>
+<script src="/santa/december-demo.js"></script>
+<script src="/santa/december.js"></script>
+</body>
+</html>

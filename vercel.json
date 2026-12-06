@@ -1,12 +1,60 @@
 {
   "redirects": [
-    { "source": "/santa", "destination": "/christmas", "permanent": true },
-    { "source": "/santa/", "destination": "/christmas", "permanent": true },
-    { "source": "/santa/index", "destination": "/christmas", "permanent": true },
-    { "source": "/santa/index.html", "destination": "/christmas", "permanent": true },
-    { "source": "/santa/:page(book|contact|admin).html", "destination": "/santa/:page", "permanent": true }
+    {
+      "source": "/santa",
+      "destination": "/christmas",
+      "permanent": true
+    },
+    {
+      "source": "/santa/",
+      "destination": "/christmas",
+      "permanent": true
+    },
+    {
+      "source": "/santa/index",
+      "destination": "/christmas",
+      "permanent": true
+    },
+    {
+      "source": "/santa/index.html",
+      "destination": "/christmas",
+      "permanent": true
+    },
+    {
+      "source": "/santa/book",
+      "destination": "/christmas/christmas-eve",
+      "permanent": true
+    },
+    {
+      "source": "/santa/book.html",
+      "destination": "/christmas/christmas-eve",
+      "permanent": true
+    },
+    {
+      "source": "/santa/:page(contact|admin|december|december-admin)",
+      "destination": "/christmas/:page",
+      "permanent": true
+    },
+    {
+      "source": "/santa/:page(contact|admin|december|december-admin).html",
+      "destination": "/christmas/:page",
+      "permanent": true
+    },
+    {
+      "source": "/christmas/team",
+      "destination": "/christmas/admin",
+      "permanent": true
+    },
+    {
+      "source": "/christmas/:page(christmas-eve|december|contact|admin|december-admin).html",
+      "destination": "/christmas/:page",
+      "permanent": true
+    }
   ],
   "rewrites": [
-    { "source": "/santa/:page(book|contact|admin)", "destination": "/santa/:page.html" }
+    {
+      "source": "/christmas/:page(christmas-eve|december|contact|admin|december-admin)",
+      "destination": "/christmas/:page.html"
+    }
   ]
 }

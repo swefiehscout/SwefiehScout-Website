@@ -14,16 +14,25 @@ export default defineConfig({
     '/about-us/our-band': '/our-band',
     '/join': '/join-us#register',
   },
-  // On Vercel, /santa/book, /santa/contact and /santa/admin are served from
-  // their .html files (vercel.json). The local preview server does the same,
-  // so those links work before deploying too.
+  // On Vercel the Santa pages live at /christmas/christmas-eve, /christmas/december and so
+  // on, served from their .html files in public/christmas, and the old /santa/... links
+  // redirect there (vercel.json). The local preview server does the same.
   vite: {
     plugins: [{
       name: 'santa-clean-urls',
       configureServer(server) {
-        server.middlewares.use((req, _res, next) => {
-          const m = req.url && req.url.match(/^\/santa\/(book|contact|admin)(\?.*)?$/);
-          if (m) req.url = `/santa/${m[1]}.html${m[2] || ''}`;
+        const old = { book: 'christmas-eve', contact: 'contact', admin: 'admin', december: 'december', 'december-admin': 'december-admin' };
+        server.middlewares.use((req, res, next) => {
+          const url = req.url || '';
+          const o = url.match(/^\/santa(?:\/(book|contact|admin|december|december-admin)(?:\.html)?)?\/?(\?.*)?$/);
+          if (o) {
+            res.statusCode = 301;
+            res.setHeader('Location', (o[1] ? `/christmas/${old[o[1]]}` : '/christmas') + (o[2] || ''));
+            return res.end();
+          }
+          if (/^\/christmas\/team\/?(\?.*)?$/.test(url)) { res.statusCode = 301; res.setHeader('Location', '/christmas/admin'); return res.end(); }
+          const m = url.match(/^\/christmas\/(christmas-eve|december|contact|admin|december-admin)(\?.*)?$/);
+          if (m) req.url = `/christmas/${m[1]}.html${m[2] || ''}`;
           next();
         });
       },

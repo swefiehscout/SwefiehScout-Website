@@ -31,7 +31,7 @@
             ? `If you think this is a mistake, please give us a call on <strong>${esc(phone)}</strong>.`
             : "If you think this is a mistake, please send us a message and we'll get back to you."),
         action: (phone ? `<a class="btn-primary" href="tel:${esc(phone.replace(/[^\d+]/g, ""))}">Call ${esc(phone)}</a>` : "")
-          + `<a class="btn-secondary" href="contact.html">Ask a Question</a>`,
+          + `<a class="btn-secondary" href="/christmas/contact">Ask a Question</a>`,
       },
       late: {
         icon: "📞",
@@ -40,8 +40,8 @@
           ? `Christmas Eve is almost here, so online booking has closed. Call us on ${esc(phone)} and we'll do our best to fit you in.`
           : "Christmas Eve is almost here, so online booking has closed. Send us a message and we'll do our best to fit you in.",
         action: phone
-          ? `<a class="btn-primary" href="tel:${esc(phone.replace(/[^\d+]/g, ""))}">Call ${esc(phone)}</a><a class="btn-secondary" href="contact.html">Send a Message</a>`
-          : `<a class="btn-primary" href="contact.html">Send Us a Message</a>`,
+          ? `<a class="btn-primary" href="tel:${esc(phone.replace(/[^\d+]/g, ""))}">Call ${esc(phone)}</a><a class="btn-secondary" href="/christmas/contact">Send a Message</a>`
+          : `<a class="btn-primary" href="/christmas/contact">Send Us a Message</a>`,
       },
       over: {
         icon: "🎄",

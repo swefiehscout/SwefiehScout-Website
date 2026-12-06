@@ -3,15 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Contact · Santa Booking</title>
-<meta name="description" content="Get in touch with the Swefieh Orthodox Scouts about Santa's Christmas Eve visits.">
+<title>Christmas Eve Visit · Santa Booking</title>
+<meta name="description" content="Reserve a visit from Santa on Christmas Eve, 24 December.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Markazi+Text:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="site.css">
-<link rel="stylesheet" href="theme.css">
-<link rel="stylesheet" href="header.css">
-<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="/santa/site.css">
+<link rel="stylesheet" href="/santa/theme.css">
+<link rel="stylesheet" href="/santa/header.css">
+<link rel="icon" href="/santa/logo.png">
 </head>
 <body>
 <!-- Main website header and footer, copied from the built site (src/components/SiteHeader.astro, SiteFooter.astro) -->
@@ -46,34 +47,35 @@ Greek Orthodox Scouts &amp; Guides, Swefieh
 
 <section class="hero hero--page hero--short" aria-labelledby="page-title">
   <picture>
-    <source srcset="contact-hero.webp" type="image/webp">
-    <img class="hero-img" src="contact-hero.jpg" width="1254" height="622" alt="Illustration of Santa, two elves and our scouts in the car on Christmas Eve" fetchpriority="high">
+    <source srcset="/santa/book-hero.webp" type="image/webp">
+    <img class="hero-img" src="/santa/book-hero.jpg" width="1254" height="622" alt="Illustration of Santa, two elves and our scouts taking a selfie in the car on Christmas Eve" fetchpriority="high">
   </picture>
   <div class="hero-wrap hero-body">
     <p class="hero-crumb"><a href="/christmas">Christmas</a></p>
-    <p class="t-meta">We’d love to hear from you</p>
+    <p class="t-meta" id="date-tag">Christmas Eve · 24 December</p>
     <div class="ph-titles">
-      <h1 class="t-h1" id="page-title">Write to Santa’s helpers</h1>
-      <p class="t-ar-h1" dir="rtl" lang="ar">راسلوا مساعدي بابا نويل</p>
+      <h1 class="t-h1" id="page-title">Christmas Eve visit</h1>
+      <p class="t-ar-h1" dir="rtl" lang="ar">زيارة بابا نويل ليلة الميلاد</p>
     </div>
     <div class="bi hero-leads">
-      <p class="hero-lead">Questions about your booking, changing your time, or your donation? Send us a note and we will get back to you.</p>
-      <p class="hero-lead" dir="rtl" lang="ar">لديكم سؤال عن الحجز أو تغيير الموعد أو التبرع؟ أرسلوا لنا رسالة وسنرد عليكم.</p>
+      <p class="hero-lead">Tell us where to find you and choose a time. Our team will call you to confirm before Christmas Eve.</p>
+      <p class="hero-lead" dir="rtl" lang="ar">أخبرنا أين نجدكم واختر موعدًا، وسيتصل بكم فريقنا للتأكيد قبل ليلة الميلاد.</p>
     </div>
     <div class="btn-row">
-          <a class="btn btn--light" href="#msg-form">Send a message</a>
-          <a class="btn btn--ghost" href="book.html">Reserve a visit</a>
+          <a class="btn btn--light" href="#form">Start booking</a>
+          <a class="btn btn--ghost" href="/christmas/contact">Ask a question</a>
     </div>
   </div>
 </section>
 
-<nav class="subnav" aria-label="Santa booking">
+<nav class="subnav" aria-label="Christmas">
   <div class="hero-wrap">
     <ul>
-      <li><a href="/christmas">Christmas<span lang="ar">الميلاد</span></a></li>
-      <li><a href="book.html">Book a visit<span lang="ar">احجز زيارة</span></a></li>
-      <li><a href="contact.html" aria-current="page">Contact<span lang="ar">تواصل</span></a></li>
-      <li><a href="admin.html">Team sign in<span lang="ar">دخول الفريق</span></a></li>
+      <li><a href="/christmas">Overview<span lang="ar">نظرة عامة</span></a></li>
+      <li><a href="/christmas/christmas-eve" aria-current="page">Christmas Eve<span lang="ar">ليلة الميلاد</span></a></li>
+      <li><a href="/christmas/december">December days<span lang="ar">أيام كانون الأول</span></a></li>
+      <li><a href="/christmas/contact">Contact<span lang="ar">تواصل</span></a></li>
+      <li><a href="/christmas/admin">Team<span lang="ar">الفريق</span></a></li>
     </ul>
   </div>
 </nav>
@@ -89,41 +91,109 @@ Greek Orthodox Scouts &amp; Guides, Swefieh
 
 
 <div class="wrap page">
+  <div class="which"><p>This form is for <b>Christmas&nbsp;Eve, 24&nbsp;December</b>&nbsp;only.</p><a href="/christmas/december">Another day in December? Use the December days&nbsp;form&nbsp;›</a></div>
 
 
-  <div class="contact-grid narrow" id="cards"></div>
+  <div id="loading" class="closed"><p>Opening Santa's diary…</p></div>
 
-  <form id="msg-form" class="card narrow" novalidate>
+  <div id="closed" class="notice notice-page" data-closed hidden>
+    <span class="notice-icon" aria-hidden="true" data-closed-icon>✦</span>
+    <div class="notice-body">
+      <h2 class="notice-title" data-closed-title>Bookings are closed for now</h2>
+      <p class="notice-text" data-closed-text>Please check back again soon.</p>
+      <p id="closed-contact"></p>
+      <div class="notice-action" data-closed-action hidden></div>
+    </div>
+  </div>
+
+  <form id="form" class="card narrow" novalidate hidden>
     <fieldset>
-      <legend><span class="n">✉</span><span class="tt">Send Us a Message</span></legend>
-      <div class="row two">
-        <div class="field">
-          <label class="req" for="m-name">Your name</label>
-          <input id="m-name" autocomplete="name" maxlength="120" required>
-        </div>
-        <div class="field">
-          <label for="m-phone">Mobile number</label>
-          <input id="m-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="40" placeholder="07X XXX XXXX">
-        </div>
+      <legend><span class="n">1</span><span class="tt">Where Should Santa Go?</span></legend>
+      <div class="field">
+        <label class="req" for="area">Area</label>
+        <select id="area" name="area" required></select>
       </div>
       <div class="field">
-        <label for="m-email">Email</label>
-        <input id="m-email" type="email" autocomplete="email" maxlength="200" placeholder="Optional">
+        <span class="label req">Mark your home on the map</span>
+        <div id="map"></div>
+        <div class="map-tools">
+          <span class="pin-state" id="pin-state">Tap the map to place a pin on your home.</span>
+          <button type="button" class="ghost" id="locate">Use my current location</button>
+        </div>
+        <span class="err" id="pin-err" hidden>Please place a pin on your home.</span>
       </div>
       <div class="field">
-        <label class="req" for="m-text">Message</label>
-        <textarea id="m-text" rows="5" maxlength="4000" required></textarea>
+        <label class="req" for="maps">Google Maps link to your home</label>
+        <input id="maps" name="maps" inputmode="url" placeholder="Paste the link from Google Maps → Share">
+        <span class="hint" id="maps-hint">Google Maps: tap your home › Share › Copy link</span>
+        <span class="err" id="maps-err" hidden>Please paste a Google Maps link to your home.</span>
       </div>
-      <!-- Spam trap: hidden from people, but form-filling bots type into it. -->
-      <div class="hp-field" aria-hidden="true">
-        <label for="m-website">Website</label>
-        <input id="m-website" name="website" tabindex="-1" autocomplete="off">
+      <div class="field">
+        <label for="address">Building, floor &amp; directions</label>
+        <input id="address" name="address" autocomplete="street-address" placeholder="Building 12, 3rd floor, next to the pharmacy">
       </div>
     </fieldset>
-    <div class="form-error" id="m-error" hidden></div>
-    <div class="sent" id="m-sent" hidden>Thank you. We have your message and will get back to you soon.</div>
-    <button class="submit" id="m-submit" type="submit">Send Message</button>
+
+    <hr class="sep">
+
+    <fieldset>
+      <legend><span class="n">2</span><span class="tt">Choose a Time</span></legend>
+      <div class="slots" id="slots" role="group" aria-label="Visit times"></div>
+      <span class="err" id="slot-err" hidden>Please choose a time.</span>
+    </fieldset>
+
+    <hr class="sep">
+
+    <fieldset>
+      <legend><span class="n">3</span><span class="tt">Your Details</span></legend>
+      <div class="row two">
+        <div class="field">
+          <label class="req" for="name">Full name</label>
+          <input id="name" name="name" autocomplete="name" required>
+        </div>
+        <div class="field">
+          <label class="req" for="phone">Mobile number</label>
+          <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="07X XXX XXXX" required>
+        </div>
+      </div>
+      <span class="err" id="phone-err" hidden>Enter a Jordanian mobile number, like 0791234567.</span>
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" autocomplete="email" placeholder="Optional">
+      </div>
+      <div class="row two">
+        <div class="field">
+          <label for="gift">A message for Santa</label>
+          <textarea id="gift" name="gift" rows="3" placeholder="Children's names, a wish, a gift to hand over"></textarea>
+        </div>
+        <div class="field">
+          <label for="notes">Anything else?</label>
+          <textarea id="notes" name="notes" rows="3" placeholder="Optional"></textarea>
+        </div>
+      </div>
+    </fieldset>
+
+    <hr class="sep">
+
+    <fieldset>
+      <legend><span class="n">4</span><span class="tt">How Will You&nbsp;Donate? <span style="color:var(--gold);font-size:12px;vertical-align:4px">✦</span></span></legend>
+      <div class="pay">
+        <label><input type="radio" name="pay" value="cash"><span>Cash on the visit</span></label>
+        <label><input type="radio" name="pay" value="cliq"><span>CliQ</span></label>
+        <label><input type="radio" name="pay" value="transfer"><span>Bank transfer</span></label>
+      </div>
+      <span class="err" id="pay-err" hidden>Please choose how you will donate.</span>
+      <div class="price" id="price" hidden></div>
+    </fieldset>
+
+    <div class="form-error" id="form-error" role="alert" hidden></div>
+    <button class="submit" id="submit" type="submit">Reserve the Visit</button>
   </form>
+
+
+  <section id="result" class="card narrow result" hidden aria-live="polite"></section>
+
+  <p class="aside-link">Questions before you book? <a href="/christmas/contact">Write to us</a></p>
 
 
 </div>
@@ -132,47 +202,10 @@ Presentation of the Lord Cathedral<br>Swefieh, Amman, Jordan
 </p> </div> <div> <p class="footer-h">About</p> <ul class="footer-list"> <li><a href="/about-us">About us</a></li> <li><a href="/about-us#team">Our team</a></li> <li><a href="/about-us#church">Our church</a></li> <li><a href="/our-band">Our band</a></li> </ul> </div> <div> <p class="footer-h">Take part</p> <ul class="footer-list"> <li><a href="/join-us">Join us</a></li> <li><a href="/join-us#register">Register a member</a></li> <li><a href="/christmas">Christmas: Santa and the band</a></li> <li><a href="/leaders">Leaders sign in</a></li> </ul> </div> <div> <p class="footer-h">Contact</p> <ul class="footer-list"> <li><a href="mailto:info@swefieh-orthodox-scout.com">info@swefieh-orthodox-scout.com</a></li> <li><a href="tel:+962796441145"><small>Leader Wasan</small>+962 7 9644 1145</a></li> <li><a href="tel:+962798312286"><small>Leader Mina</small>+962 7 9831 2286</a></li> </ul> <div class="footer-social"> <a href="https://www.instagram.com/theorthodoxscout" target="_blank" rel="noopener" aria-label="Instagram"> <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect> <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path> <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line> </svg> </a> <a href="https://www.facebook.com/share/1Eh8bqpyn2/" target="_blank" rel="noopener" aria-label="Facebook"> <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path> </svg> </a> </div> </div> </div> <div class="footer-bottom"> <p>© 2026 The Greek Orthodox Scouts &amp; Guides, Swefieh</p> <p dir="rtl">© 2026 مجموعة كشافة ومرشدات الروم الأرثوذكس، الصويفية</p> </div> </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js"></script>
-<script src="shared.js"></script>
-<script>
-(function () {
-  const { cfg, sb, esc } = window.Santa;
-  const C = cfg.CONTACT || {};
-  const $ = (id) => document.getElementById(id);
-
-  const social = [
-    C.instagram && `<a class="pill" href="${esc(C.instagram)}" target="_blank" rel="noopener">Instagram</a>`,
-    C.facebook && `<a class="pill" href="${esc(C.facebook)}" target="_blank" rel="noopener">Facebook</a>`,
-    C.website && `<a class="pill" href="${esc(C.website)}" target="_blank" rel="noopener">Website</a>`,
-  ].filter(Boolean);
-  const cards = social.length ? [`<div class="contact-card"><h3>Follow Us</h3><div class="pill-row">${social.join("")}</div></div>`] : [];
-  $("cards").innerHTML = cards.join("");
-
-  const openedAt = Date.now(); // spam guard: real people take more than a few seconds to write
-  $("msg-form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const name = $("m-name").value.trim(), text = $("m-text").value.trim();
-    $("m-name").classList.toggle("invalid", name.length < 2);
-    $("m-text").classList.toggle("invalid", text.length < 2);
-    const err = (msg) => { $("m-error").textContent = msg || ""; $("m-error").hidden = !msg; };
-    if (name.length < 2 || text.length < 2) return err("Please write your name and a message.");
-    err("");
-    const btn = $("m-submit");
-    btn.disabled = true; btn.textContent = "Sending…";
-    const { data, error } = await sb.rpc("public_message", {
-      p_name: name, p_phone: $("m-phone").value, p_email: $("m-email").value, p_message: text,
-      p_website: $("m-website").value, p_elapsed_ms: Date.now() - openedAt,
-    });
-    btn.disabled = false; btn.textContent = "Send Message";
-    if (error || !data) { console.error(error); return err("Your message didn't send. Check your connection and try again."); }
-    if (!data.ok) return err(
-      data.reason === "busy" ? "We're getting a lot of messages right now. Please try again in a few minutes, or call us."
-      : data.reason === "long" ? "Your message is too long. Please shorten it, or call us."
-      : "Please write your name and a message.");
-    $("msg-form").reset();
-    $("m-sent").hidden = false;
-  });
-})();
-</script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/santa/config.js"></script>
+<script src="/santa/shared.js"></script>
+<script src="/santa/book.js"></script>
+<script src="/santa/closed.js"></script>
 </body>
 </html>

@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="icon" href="logo.png">
+<link rel="icon" href="/santa/logo.png">
 <style>
 /* Layout: a plain working tool. Top bar + tabs, one clear column of content, big tap targets. */
 :root {
@@ -449,6 +449,22 @@ pre.wa { white-space: pre-wrap; background: var(--bg); border-radius: 10px; padd
   .login .login-photo img { object-position: 50% 50%; }
   .login-card form { padding: 40px; }
 }
+/* Switch between Christmas Eve and December days */
+.switch { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; margin: 0 0 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 11px; }
+.switch a { display: grid; place-items: center; min-height: 34px; padding: 0 6px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--muted); text-decoration: none; text-align: center; line-height: 1.15; }
+.switch a:hover { color: var(--ink); }
+.switch a[aria-current=page] { background: #fff; color: var(--brand); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+
+/* One sign in for both Santa admins: pick which one to open. */
+.pick-admin { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pick-admin legend { font-weight: 500; margin-bottom: 6px; padding: 0; }
+.pick-admin label { display: block; cursor: pointer; }
+.pick-admin input { position: absolute; opacity: 0; pointer-events: none; }
+.pick-admin span { display: grid; gap: 1px; text-align: center; padding: 10px 6px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; height: 100%; box-sizing: border-box; }
+.pick-admin small { color: var(--muted); font-size: 12.5px; font-weight: 400; }
+.pick-admin label:first-of-type input:checked + span { border-color: #8c1d23; background: #fbeeee; color: #8c1d23; }
+.pick-admin label:last-of-type input:checked + span { border-color: #1d4a2e; background: #eaf3ec; color: #1d4a2e; }
+.pick-admin input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
 </style>
 </head>
 <body>
@@ -456,13 +472,17 @@ pre.wa { white-space: pre-wrap; background: var(--bg); border-radius: 10px; padd
 <div id="login-view" class="login" hidden>
   <div class="login-card">
   <picture class="login-photo">
-    <source srcset="signin-hero.webp" type="image/webp">
-    <img src="signin-hero.jpg" width="599" height="874" alt="">
+    <source srcset="/santa/signin-hero.webp" type="image/webp">
+    <img src="/santa/signin-hero.jpg" width="599" height="874" alt="">
   </picture>
   <form id="login-form">
-    <img src="logo.png" alt="">
+    <img src="/santa/logo.png" alt="">
     <h1>Team Sign In</h1>
-    <p class="muted" style="text-align:center;margin:-6px 0 0">Santa Booking · Swefieh Orthodox Scouts</p>
+    <p class="muted" style="text-align:center;margin:-6px 0 0">Santa team · Swefieh Orthodox Scouts</p>
+    <fieldset class="pick-admin"><legend>Sign in to</legend>
+      <label><input type="radio" name="login-to" value="/christmas/admin" checked><span><b>Christmas Eve</b><small>24 December</small></span></label>
+      <label><input type="radio" name="login-to" value="/christmas/december-admin"><span><b>December days</b><small>1 to 31 December</small></span></label>
+    </fieldset>
     <label>Username <input id="login-user" autocomplete="username" autocapitalize="none" spellcheck="false" required placeholder="e.g. sara"></label>
     <label>Password <input id="login-pass" type="password" autocomplete="current-password" required></label>
     <div class="err" id="login-err" hidden></div>
@@ -474,7 +494,8 @@ pre.wa { white-space: pre-wrap; background: var(--bg); border-radius: 10px; padd
 
 <div id="app" class="shell" hidden>
   <aside class="side">
-    <div class="brand"><img src="logo.png" alt=""><div><b>Santa Booking</b><span class="bar-date"></span></div></div>
+    <div class="brand"><img src="/santa/logo.png" alt=""><div><b>Santa Booking</b><span class="bar-date"></span></div></div>
+    <nav class="switch" aria-label="Santa tools"><a href="/christmas/admin" aria-current="page">Christmas Eve</a><a href="/christmas/december-admin">December days</a></nav>
     <button class="btn add js-demo" hidden>▶ Demo mode</button>
     <button class="btn gate js-gate" hidden></button>
     <span class="gate-hint js-gate-hint" hidden></span>
@@ -500,7 +521,7 @@ pre.wa { white-space: pre-wrap; background: var(--bg); border-radius: 10px; padd
     <div class="foot"><span class="who"></span><button class="btn small js-logout">Sign out</button></div>
   </aside>
   <div class="content">
-    <header class="mobile-bar"><img src="logo.png" alt=""><b>Santa Booking</b><button class="btn small gate js-gate js-gate-short" hidden></button><button class="btn primary small js-add">+ Add</button></header>
+    <header class="mobile-bar"><img src="/santa/logo.png" alt=""><b>Santa Booking</b><button class="btn small gate js-gate js-gate-short" hidden></button><button class="btn primary small js-add">+ Add</button></header>
     <main id="main"></main>
   </div>
   <nav class="bottom-nav" aria-label="Sections">
@@ -519,9 +540,9 @@ pre.wa { white-space: pre-wrap; background: var(--bg); border-radius: 10px; padd
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="config.js"></script>
-<script src="demo.js"></script>
-<script src="shared.js"></script>
-<script src="admin.js"></script>
+<script src="/santa/config.js"></script>
+<script src="/santa/demo.js"></script>
+<script src="/santa/shared.js"></script>
+<script src="/santa/admin.js"></script>
 </body>
 </html>

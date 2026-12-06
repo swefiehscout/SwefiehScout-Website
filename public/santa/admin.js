@@ -1446,12 +1446,16 @@
     e.preventDefault();
     const user = $("login-user").value.trim();
     if (!user) return;
+    const to = document.querySelector('input[name="login-to"]:checked')?.value;
+    const elsewhere = to && to !== location.pathname.replace(/\.html$/, "");
+    if (elsewhere && Santa.demo) { location.href = to; return; }
     $("login-btn").disabled = true;
     const { error } = await sb.auth.signInWithPassword({ email: loginEmail(user), password: $("login-pass").value });
     $("login-btn").disabled = false;
     if (error) return showLogin("That username or password isn't right.");
     try { localStorage.setItem("santa-admin-user", user); } catch (e) {}
     $("login-pass").value = "";
+    if (elsewhere) { await logEvent("signed in", "Signed in (December)"); location.href = to; return; }
     await enter();
     logEvent("signed in", "Signed in");
   });
@@ -1468,6 +1472,7 @@
   document.querySelectorAll(".js-logout").forEach((b) => (b.onclick = signOut));
   // Phone: the "More" tab opens the remaining sections.
   document.querySelector("[data-more]").onclick = () => modal("More", `<div class="menu">
+      <a class="btn" href="/christmas/december-admin">December days admin ›</a>
       <button class="btn" data-m="routes">Route map</button><button class="btn" data-m="print">Print sheets</button>
       <button class="btn" data-m="messages">Messages${S.messages.filter((m) => !m.handled).length ? ` (${S.messages.filter((m) => !m.handled).length} new)` : ""}</button>
       <button class="btn" data-m="setup">Setup</button>${S.isOwner ? `<button class="btn" data-m="activity">Activity log</button><button class="btn js-demo2">${Santa.demo ? "■ Exit demo" : "▶ Demo mode"}</button>` : ""}<button class="btn danger js-out2">Sign out</button></div>`, "", (close) => {

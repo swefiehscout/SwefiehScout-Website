@@ -317,3 +317,10 @@ html, body { overflow-x: clip; overflow-y: visible; }
 
 /* Contact form spam trap: off-screen for people, still in the page for bots */
 .hp-field { position: absolute !important; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+
+/* "Which form is this?" note at the top of the Christmas Eve and December days forms. */
+.which { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px; max-width: 760px; margin: 0 auto 22px; padding: 14px 18px; border-radius: 14px; background: #fff; border: 1px solid var(--rule); border-left: 5px solid var(--which, var(--burgundy)); text-align: center; line-height: 1.5; text-wrap: balance; }
+.which p { margin: 0; color: var(--ink); }
+.which a { font-weight: 600; color: var(--which, var(--burgundy)); text-wrap: balance; }
+.which p, .which a { min-width: 0; max-width: 100%; }
+.which--dec { --which: #1d4a2e; }
