@@ -11,6 +11,8 @@
     const tag = document.createElement("div");
     tag.textContent = "Demo preview · sample data";
     tag.style.cssText = "position:fixed;top:10px;right:10px;z-index:99;opacity:.85;background:#c9a24e;color:#1f0508;font:600 12px system-ui;padding:4px 10px;border-radius:999px;pointer-events:none";
+    // On phones the top bar has buttons under that corner: sit just above the bottom tabs instead.
+    if (document.querySelector(".bottom-nav") && matchMedia("(max-width: 820px)").matches) tag.style.top = "auto", tag.style.bottom = "84px";
     document.body.appendChild(tag);
   });
 
