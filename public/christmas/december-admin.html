@@ -45,10 +45,13 @@
     <span class="gate-hint js-gate-hint" hidden></span>
     <button class="btn primary add js-add">+ Add booking</button>
     <button class="btn find js-find"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search</button>
-    <div class="navlabel" style="padding-top:2px">December</div>
-    <nav class="navgroup" aria-label="December">
-      <button class="tab" data-tab="calendar"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M9 13h2M13 13h2M9 17h2M13 17h2"/></svg><span>Calendar</span></button>
+    <div class="navlabel" style="padding-top:2px">Before the visits</div>
+    <nav class="navgroup" aria-label="Before the visits">
       <button class="tab" data-tab="bookings"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg><span>Bookings</span><span class="count c-call" hidden></span></button>
+      <button class="tab" data-tab="calendar"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M9 13h2M13 13h2M9 17h2M13 17h2"/></svg><span>Calendar</span></button>
+    </nav>
+    <div class="navlabel">After the visits</div>
+    <nav class="navgroup" aria-label="After the visits">
       <button class="tab" data-tab="donations"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.4-9.2-9C1.3 8.8 3.3 5 6.8 5c2 0 3.3 1.1 4.2 2.4h2C13.9 6.1 15.2 5 17.2 5c3.5 0 5.5 3.8 4 7-2.2 4.6-9.2 9-9.2 9z"/></svg><span>Donations</span></button>
       <button class="tab" data-tab="sheets"><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></svg><span>Driver sheets</span></button>
     </nav>
@@ -65,8 +68,8 @@
     <main id="main"></main>
   </div>
   <nav class="bottom-nav" aria-label="Sections">
-    <button class="tab" data-tab="calendar"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M9 13h2M13 13h2M9 17h2M13 17h2"/></svg><span>Calendar</span></button>
     <button class="tab" data-tab="bookings"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg><span>Bookings</span><span class="count c-call" hidden></span></button>
+    <button class="tab" data-tab="calendar"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M9 13h2M13 13h2M9 17h2M13 17h2"/></svg><span>Calendar</span></button>
     <button class="tab" data-tab="donations"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.4-9.2-9C1.3 8.8 3.3 5 6.8 5c2 0 3.3 1.1 4.2 2.4h2C13.9 6.1 15.2 5 17.2 5c3.5 0 5.5 3.8 4 7-2.2 4.6-9.2 9-9.2 9z"/></svg><span>Donations</span></button>
     <button class="tab" data-tab="sheets"><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></svg><span>Sheets</span></button>
     <button class="tab" data-more><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg><span>More</span></button>

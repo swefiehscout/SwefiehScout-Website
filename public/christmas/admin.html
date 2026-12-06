@@ -328,9 +328,6 @@ table.tbl { width: 100%; border-collapse: collapse; }
   .wcard:not(.open) .tbl.opts.stack tr:not(.best) { display: none; }
   .wcard button.wmore { display: inline-flex; justify-self: start; }
   .wcard .rec { display: none; }   /* the highlighted first row says the same */
-  /* Donations: time over the family's name */
-  .tbl.don .st-time { font-weight: 600; margin-bottom: -8px; }
-  .tbl.don .st-title div { white-space: normal; }
   /* An odd number of figures: the last one takes the full width, so the rows stay even */
   .tiles { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .tiles > .tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
@@ -505,16 +502,28 @@ pre.wa { white-space: pre-wrap; background: var(--bg); border-radius: 10px; padd
   .checks:not(.open) .row:nth-of-type(n+4) { display: none; }
   .checks .chk-more { display: inline-flex; justify-self: start; }
 }
+/* Search (side panel button and pop-up), the same as December */
+.side .btn.find { width: 100%; justify-content: flex-start; color: var(--muted); margin-bottom: 2px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.results { display: grid; gap: 6px; max-height: 60vh; overflow: auto; }
+.result { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; cursor: pointer; text-align: start; font: inherit; color: inherit; width: 100%; }
+.result:hover { border-color: var(--muted); }
+.result .meta { grid-column: 1 / -1; font-size: 13.5px; color: var(--muted); }
+/* Donations: each family's time, name, amount and how they paid (the same as December's page) */
+.plist { display: grid; }
+.prow { display: grid; grid-template-columns: 76px minmax(0, 1fr) 110px 170px 56px; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.plist .prow:last-child { border-bottom: 0; }
+.ptime { font-weight: 600; }
+.pwho { display: grid; gap: 2px; min-width: 0; justify-items: start; }
+.pwho > .muted { font-size: 13px; }
+.prow input, .prow select { min-height: 40px; }
+.prow .saved { font-size: 12px; }
 @media (max-width: 640px) {
-  /* Donations: the time and family on one line, then amount, how they gave and who collected it side by side */
-  .tbl.don.stack tr { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr) minmax(0, 1fr); gap: 6px 8px; padding: 10px 0; }
-  .tbl.don.stack td[data-label]::before { display: none; }
-  .tbl.don.stack .st-time { grid-column: 1; grid-row: 1; margin: 0; align-self: start; font-size: 14px; }
-  .tbl.don.stack .st-title { grid-column: 2 / 4; grid-row: 1; }
-  .tbl.don.stack .st-title b { font-size: 15px; }
-  .tbl.don.stack .st-title div { font-size: 12.5px; }
-  .tbl.don.stack td input:not([type=checkbox]), .tbl.don.stack td select { min-height: 40px; font-size: 14px; padding-inline: 8px; }
-  .tbl.don.stack .st-act { grid-column: 3; grid-row: 1; align-self: start; justify-self: end; font-size: 12px; }
+  .prow { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 6px 8px; }
+  .ptime { grid-column: 1 / -1; grid-row: 1; font-size: 13px; color: var(--muted); }
+  .pwho { grid-column: 1 / -1; grid-row: 2; }
+  .prow input { grid-column: 1; grid-row: 3; }
+  .prow select { grid-column: 2; grid-row: 3; }
+  .prow .saved { grid-column: 1 / -1; grid-row: 1; justify-self: end; }
 }
 /* Setup on phones: the main settings two to a line; long notes show 2 lines until tapped. */
 .st-sum, .st-edit { display: none; }
@@ -571,9 +580,10 @@ pre.wa { white-space: pre-wrap; background: var(--bg); border-radius: 10px; padd
     <button class="btn gate js-gate" hidden></button>
     <span class="gate-hint js-gate-hint" hidden></span>
     <button class="btn primary add js-add">+ Add booking</button>
+    <button class="btn find js-find"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search</button>
     <div class="navlabel" style="padding-top:2px">Before the night</div>
     <nav class="navgroup" aria-label="Before the night">
-      <button class="tab" data-tab="bookings"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg><span>Bookings</span></button>
+      <button class="tab" data-tab="bookings"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg><span>Bookings</span><span class="count c-call" hidden></span></button>
       <button class="tab" data-tab="schedule"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M9 13h2M13 13h2M9 17h2M13 17h2"/></svg><span>Schedule</span></button>
       <button class="tab" data-tab="waitlist"><svg viewBox="0 0 24 24"><path d="M6 2h12M6 22h12M7 2c0 5 5 6 5 10s-5 5-5 10M17 2c0 5-5 6-5 10s5 5 5 10"/></svg><span>Waitlist</span><span class="count c-wait" hidden></span></button>
       <button class="tab" data-tab="routes"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg><span>Route map</span></button>
@@ -581,25 +591,26 @@ pre.wa { white-space: pre-wrap; background: var(--bg); border-radius: 10px; padd
     <div class="navlabel">After the night</div>
     <nav class="navgroup" aria-label="After the night">
       <button class="tab" data-tab="donations"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.4-9.2-9C1.3 8.8 3.3 5 6.8 5c2 0 3.3 1.1 4.2 2.4h2C13.9 6.1 15.2 5 17.2 5c3.5 0 5.5 3.8 4 7-2.2 4.6-9.2 9-9.2 9z"/></svg><span>Donations</span></button>
-      <button class="tab" data-tab="print"><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></svg><span>Print sheets</span></button>
+      <button class="tab" data-tab="print"><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></svg><span>Driver sheets</span></button>
     </nav>
     <div class="navlabel">Other</div>
     <nav class="navgroup" aria-label="Other">
       <button class="tab" data-tab="messages"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/></svg><span>Messages</span><span class="count c-msg" hidden></span></button>
+      <button class="tab js-xls"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg><span>Excel export</span></button>
       <button class="tab" data-tab="setup"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Setup</span></button>
       <button class="tab" data-tab="activity" hidden><svg viewBox="0 0 24 24"><path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/></svg><span>Activity log</span></button>
     </nav>
     <div class="foot"><span class="who"></span><button class="btn small js-logout">Sign out</button></div>
   </aside>
   <div class="content">
-    <header class="mobile-bar"><img src="/santa/logo.png" alt="Santa Booking"><span class="bar-gap"></span><button class="btn small gate js-gate js-gate-short" hidden></button><button class="btn primary small js-add">+ Add</button><nav class="switch" aria-label="Christmas Eve or December days"><a href="/christmas/admin" aria-current="page">Christmas Eve</a><a href="/christmas/december-admin">December days</a></nav></header>
+    <header class="mobile-bar"><img src="/santa/logo.png" alt="Santa Booking"><span class="bar-gap"></span><button class="btn small js-find" aria-label="Search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button><button class="btn small gate js-gate js-gate-short" hidden></button><button class="btn primary small js-add">+ Add</button><nav class="switch" aria-label="Christmas Eve or December days"><a href="/christmas/admin" aria-current="page">Christmas Eve</a><a href="/christmas/december-admin">December days</a></nav></header>
     <main id="main"></main>
   </div>
   <nav class="bottom-nav" aria-label="Sections">
-    <button class="tab" data-tab="bookings"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg><span>Bookings</span></button>
+    <button class="tab" data-tab="bookings"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg><span>Bookings</span><span class="count c-call" hidden></span></button>
     <button class="tab" data-tab="schedule"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M9 13h2M13 13h2M9 17h2M13 17h2"/></svg><span>Schedule</span></button>
-    <button class="tab" data-tab="waitlist"><svg viewBox="0 0 24 24"><path d="M6 2h12M6 22h12M7 2c0 5 5 6 5 10s-5 5-5 10M17 2c0 5-5 6-5 10s5 5 5 10"/></svg><span>Waitlist</span><span class="count c-wait" hidden></span></button>
     <button class="tab" data-tab="donations"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.4-9.2-9C1.3 8.8 3.3 5 6.8 5c2 0 3.3 1.1 4.2 2.4h2C13.9 6.1 15.2 5 17.2 5c3.5 0 5.5 3.8 4 7-2.2 4.6-9.2 9-9.2 9z"/></svg><span>Donations</span></button>
+    <button class="tab" data-tab="waitlist"><svg viewBox="0 0 24 24"><path d="M6 2h12M6 22h12M7 2c0 5 5 6 5 10s-5 5-5 10M17 2c0 5-5 6-5 10s5 5 5 10"/></svg><span>Waitlist</span><span class="count c-wait" hidden></span></button>
     <button class="tab" data-more><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg><span>More</span><span class="count c-msg" hidden></span></button>
   </nav>
 </div>
