@@ -1,4 +1,4 @@
-// Team dashboard for Santa in December (/christmas/december-admin). Plan: docs/santa-december-plan.md.
+// Team dashboard for Santa in December (/christmas/december-admin).
 // Works like the Christmas Eve admin, one day at a time: families book a free time on /christmas/december
 // (status "To call"), the team calls and marks them confirmed. Same timing rules as Christmas Eve
 // (december-timing.js), with no waitlist.

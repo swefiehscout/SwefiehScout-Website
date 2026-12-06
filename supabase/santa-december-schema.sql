@@ -1,6 +1,6 @@
 -- =====================================================================
 -- Santa in December: bookings for 1 to 31 December (not Christmas Eve), working like Christmas Eve.
--- Plan: docs/santa-december-plan.md. Pages: /christmas/december (booking) and
+-- Pages: /christmas/december (booking) and
 -- /christmas/december-admin (team).
 --
 -- Runs in the same "Santa Booking" Supabase project as santa-schema.sql, AFTER it
