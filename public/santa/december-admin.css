@@ -618,7 +618,7 @@ body.fit-grid main { max-width: none; padding-bottom: 14px; }
 .prow { display: grid; grid-template-columns: 76px minmax(0, 1fr) 110px 170px 56px; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .plist .prow:last-child { border-bottom: 0; }
 .ptime { font-weight: 600; }
-.pwho { display: grid; gap: 2px; min-width: 0; }
+.pwho { display: grid; gap: 2px; min-width: 0; justify-items: start; }
 .pwho > .muted { font-size: 13px; }
 .prow input, .prow select { min-height: 40px; }
 .prow .saved { font-size: 12px; }
