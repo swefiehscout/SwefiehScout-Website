@@ -28,8 +28,8 @@ create sequence if not exists dec_ref_seq start 1001;
 create table if not exists dec_settings (
   id               int primary key default 1 check (id = 1),
   season_year      int     not null default 2026,        -- bookings cover 1 to 31 December of this year
-  start_time       time    not null default '16:00',     -- each day's hours unless the day or a car has its own
-  end_time         time    not null default '22:00',
+  start_time       time    not null default '17:00',     -- every car's hours unless a day's settings change them
+  end_time         time    not null default '21:00',
   slot_minutes     int     not null default 30 check (slot_minutes between 5 and 240),
   default_capacity int     not null default 1  check (default_capacity >= 0),   -- visits a car can do in one slot
   cutoff_days      int     not null default 3  check (cutoff_days >= 0),        -- online booking closes this many days before
@@ -37,12 +37,10 @@ create table if not exists dec_settings (
   contact_phone    text    not null default ''
 );
 
--- One row per day the team has changed (not running, other hours). No row = the defaults.
+-- Days the team has closed (open = false). No row = running.
 create table if not exists dec_days (
   day        date primary key,
-  open       boolean not null default true,
-  start_time time,              -- null = the season's hours
-  end_time   time
+  open       boolean not null default true
 );
 
 -- December's own area list (the booking form's dropdown), managed in the December admin's Setup.
@@ -53,29 +51,24 @@ create table if not exists dec_areas (
   sort    int     not null default 0
 );
 
--- December's cars, with their usual driver and hours (Setup). The "usual" ones run every day
--- that hasn't been changed; a day can be changed in dec_day_cars.
--- Areas don't pick a car: more cars just means more places at each time.
+-- December's cars (just names: Car 1, Car 2, ...). Every day runs Car 1 on the season's hours
+-- unless that day's settings say otherwise (dec_day_cars). Areas don't pick a car: more cars
+-- just means more places at each time.
 create table if not exists dec_cars (
   id         serial primary key,
   name       text    not null default '',
-  sort       int     not null default 0,
-  usual      boolean not null default false,  -- runs every day unless that day is changed
-  driver     text    not null default '',
-  phone      text    not null default '',
-  start_time time,                            -- usual hours; null = the day's hours
-  end_time   time
+  sort       int     not null default 0
 );
 
 
--- A day whose cars were changed: the cars running that day. Empty driver / phone / hours
--- mean the car's usual ones. A day with no rows runs the usual cars.
+-- A day's own cars (its settings): the cars running that day, with driver, phone and hours.
+-- Empty hours mean the season's hours. A day with no rows runs Car 1 on the season's hours.
 create table if not exists dec_day_cars (
   day        date not null,
   car_id     int  not null references dec_cars(id) on delete cascade,
   driver     text not null default '',
   phone      text not null default '',
-  start_time time,               -- this car's hours that day; null = the day's hours
+  start_time time,               -- this car's hours that day; null = the season's hours
   end_time   time,
   primary key (day, car_id)
 );
@@ -118,14 +111,34 @@ create table if not exists dec_visits (
 );
 alter table dec_visits add column if not exists pay_method text check (pay_method in ('cash','cliq','transfer','none'));
 alter table dec_visits add column if not exists amount numeric;
-alter table dec_cars add column if not exists usual boolean not null default false;
-alter table dec_cars add column if not exists driver text not null default '';
-alter table dec_cars add column if not exists phone text not null default '';
-alter table dec_cars add column if not exists start_time time;
-alter table dec_cars add column if not exists end_time time;
 alter table dec_visits add column if not exists pay_plan text check (pay_plan in ('cash','cliq','transfer'));
 create index if not exists dec_visits_day_idx on dec_visits (day);
 create index if not exists dec_visits_status_idx on dec_visits (status);
+
+-- Once, for databases from before 7 December 2026, when Setup had usual cars with their own
+-- driver, phone and hours, and days could have their own hours: the usual car's hours become
+-- the season's hours, each day's cars keep the driver, phone and hours they had, then those
+-- old columns go. Does nothing on a new database or a second run.
+do $$
+begin
+  if exists (select 1 from information_schema.columns
+             where table_schema = 'public' and table_name = 'dec_cars' and column_name = 'start_time') then
+    execute $m$
+      update dec_settings s set start_time = coalesce(k.start_time, s.start_time), end_time = coalesce(k.end_time, s.end_time)
+      from (select start_time, end_time from dec_cars order by usual desc, sort, id limit 1) k where s.id = 1;
+      update dec_day_cars dc set driver = case when dc.driver = '' then k.driver else dc.driver end,
+                                 phone = case when dc.phone = '' then k.phone else dc.phone end,
+                                 start_time = coalesce(dc.start_time, k.start_time),
+                                 end_time = coalesce(dc.end_time, k.end_time)
+      from dec_cars k where k.id = dc.car_id;
+      alter table dec_cars drop column usual, drop column driver, drop column phone, drop column start_time, drop column end_time;
+    $m$;
+  end if;
+  if exists (select 1 from information_schema.columns
+             where table_schema = 'public' and table_name = 'dec_days' and column_name = 'start_time') then
+    alter table dec_days drop column start_time, drop column end_time;
+  end if;
+end $$;
 
 -- December's own activity log (Christmas Eve keeps activity_log to itself).
 create table if not exists dec_activity_log (
@@ -173,24 +186,16 @@ create or replace function dec_lanes(p_day date)
 returns table (car_key int, car_id int, a int, z int)
 language sql stable security definer set search_path = public as $$
   with s as (select * from dec_settings where id = 1),
-  dh as (select dec_min(coalesce(x.start_time, s.start_time)) as a, dec_min(coalesce(x.end_time, s.end_time)) as z
-         from s left join dec_days x on x.day = p_day),
-  ticked as (select k.id, k.sort, coalesce(dc.start_time, k.start_time) as start_time, coalesce(dc.end_time, k.end_time) as end_time
-             from dec_day_cars dc join dec_cars k on k.id = dc.car_id where dc.day = p_day),
-  -- A day that wasn't changed runs the usual cars (or the first car if none is marked usual).
-  usual as (select id, sort, start_time, end_time from dec_cars where usual),
-  c as (select * from ticked
+  -- The day's own cars, or Car 1 if the day has none. Empty hours = the season's.
+  c as (select k.id, k.sort, dc.start_time, dc.end_time
+        from dec_day_cars dc join dec_cars k on k.id = dc.car_id where dc.day = p_day
         union all
-        select * from usual where not exists (select 1 from ticked)
-        union all
-        select * from (select id, sort, start_time, end_time from dec_cars order by sort, id limit 1) m
-        where not exists (select 1 from ticked) and not exists (select 1 from usual))
-  select c.id, c.id, coalesce(dec_min(c.start_time), dh.a), coalesce(dec_min(c.end_time), dh.z)
-  from c, dh where (select count(*) from c) >= 2
+        select * from (select id, sort, null::time, null::time from dec_cars order by sort, id limit 1) m
+        where not exists (select 1 from dec_day_cars dc join dec_cars k on k.id = dc.car_id where dc.day = p_day)),
+  h as (select c.id, c.sort, dec_min(coalesce(c.start_time, s.start_time)) as a, dec_min(coalesce(c.end_time, s.end_time)) as z from c, s)
+  select h.id, h.id, h.a, h.z from h where (select count(*) from h) >= 2
   union all
-  select 0, (select id from c order by sort, id limit 1),
-         coalesce((select dec_min(start_time) from c), dh.a), coalesce((select dec_min(end_time) from c), dh.z)
-  from dh where (select count(*) from c) < 2;
+  select 0, h.id, h.a, h.z from (select * from h order by sort, id limit 1) h where (select count(*) from c) < 2;
 $$;
 
 -- Every slot start of the day, in minutes.
@@ -482,7 +487,7 @@ begin
   end if;
 end $$;
 -- Car 1, which every day runs unless the team adds more cars on that day.
-insert into dec_cars (name, sort, usual) select 'Car 1', 1, true where not exists (select 1 from dec_cars);
+insert into dec_cars (name, sort) select 'Car 1', 1 where not exists (select 1 from dec_cars);
 
 
 -- ---------- Triggers -------------------------------------------------
@@ -604,7 +609,7 @@ begin
   if c1 is null then raise exception 'Car 1 is missing: run santa-december-schema.sql first.'; end if;
   select id into c2 from dec_cars where id <> c1 order by sort, id limit 1;
   if c2 is null then
-    insert into dec_cars (name, sort, usual, start_time, end_time) values ('Car 2', 2, false, '17:00', '21:00') returning id into c2;
+    insert into dec_cars (name, sort) values ('Car 2', 2) returning id into c2;
   end if;
 
   -- 10 Dec: Car 1 from 2:00 PM, with 2:30 to 4:30 PM blocked.

@@ -56,7 +56,7 @@
   const dayRow = (d) => S.days.find((x) => x.day === d);
   function dayInfo(d) {
     const x = dayRow(d) || {}, s = S.settings;
-    return { open: x.open ?? true, start: hhmm(x.start_time || s.start_time), end: hhmm(x.end_time || s.end_time) };
+    return { open: x.open ?? true, start: hhmm(s.start_time), end: hhmm(s.end_time) };
   }
   const carsOn = (d) => T.runningCars(d);
   const isMulti = (d) => T.isMulti(d);
@@ -532,8 +532,7 @@
         $("c-ext").onclick = () => {
           close();
           const patch = later ? { end_time: fromMin(m + S.settings.slot_minutes) } : { start_time: t };
-          if (lane.car && (lane.car.start_time || lane.car.end_time)) saveDayCar(d, lane.car.id, patch);
-          else saveDay(d, patch);
+          if (lane.car) saveDayCar(d, lane.car.id, patch);
         };
       });
     }
@@ -560,12 +559,12 @@
     const all = visitDays(), i = all.indexOf(d), prev = all[i - 1], next = all[i + 1];
     const today = todayJo();
     const row = dayRow(d) || {};
-    const changed = T.dayChanged(d) || row.open === false || !!row.start_time || !!row.end_time;
+    const changed = T.dayChanged(d) || row.open === false;
     $("main").innerHTML = `
       <div class="dayhead">
         <button class="btn small" data-go="calendar">‹ Calendar</button>
         <h2>${esc(dayLong(d))}${d === today ? " · Today" : d === tomorrowJo() ? " · Tomorrow" : ""}</h2>
-        <button class="btn small dayset-btn" id="ds-edit" title="${changed ? "This day is different from the usual (Setup)" : "Same as the usual day in Setup"}">${changed ? `<i class="dot" aria-hidden="true"></i>` : ""}${d === today ? "Today's settings" : "This day's settings"}${changed ? `<span class="sr"> (changed)</span>` : ""}</button>
+        <button class="btn small dayset-btn" id="ds-edit" title="${changed ? "This day has its own settings" : "Car 1 on the usual hours (Setup)"}">${changed ? `<i class="dot" aria-hidden="true"></i>` : ""}${d === today ? "Today's settings" : "This day's settings"}${changed ? `<span class="sr"> (changed)</span>` : ""}</button>
         <button class="btn small" ${prev ? `data-day="${prev}"` : "disabled"} aria-label="Previous day">‹</button>
         <button class="btn small" ${next ? `data-day="${next}"` : "disabled"} aria-label="Next day">›</button>
       </div>
@@ -579,21 +578,21 @@
     $("main").querySelector("[data-sheet]").onclick = () => { S.sheetDay = d; S.sheetCar = null; go("sheets"); };
     $("ds-edit").onclick = () => daySettings(d);
   }
-  // Put a day back to the usual hours and cars. Bookings in a car that isn't usual move to a usual car
-  // with room at their time; if one doesn't fit, nothing changes.
+  // Put a day back to the usual: running, Car 1 only, the season's hours. Bookings in other cars move
+  // to Car 1 if it has room at their time; if one doesn't fit, nothing changes.
   async function resetDay(d) {
-    const usual = T.usualCars().map((c) => c.id);
+    const usual = T.firstCar() ? [T.firstCar().id] : [];
     const keepDayCars = S.dayCars, keepDays = S.days, keepVisits = S.visits, moves = [];
     S.dayCars = S.dayCars.filter((x) => x.day !== d);
     S.days = S.days.filter((x) => x.day !== d);
     for (const v of visitsOn(d).filter((x) => ACTIVE.includes(x.status) && x.visit_time && !usual.includes(x.car_id))) {
       const target = usual.find((c) => !roomFor({ ...v, car_id: c }, d, usual.length >= 2 ? c : 0, hhmm(v.visit_time), v.until_time));
-      if (!target) { S.dayCars = keepDayCars; S.days = keepDays; S.visits = keepVisits; return toast(`Can't go back to usual: ${v.name} at ${tclock(v.visit_time)} doesn't fit in the usual cars. Move them first.`); }
+      if (!target) { S.dayCars = keepDayCars; S.days = keepDays; S.visits = keepVisits; return toast(`Can't go back to usual: ${v.name} at ${tclock(v.visit_time)} doesn't fit in ${carName(usual[0])}. Move them first.`); }
       moves.push([v, target]);
       S.visits = S.visits.map((x) => (x.id === v.id ? { ...x, car_id: target } : x));
     }
     S.dayCars = keepDayCars; S.days = keepDays; S.visits = keepVisits;
-    if (!confirm(`Put ${dayShort(d)} back to the usual hours and cars?${moves.length ? ` ${plural(moves.length, "booking")} will move to a usual car.` : ""}`)) return;
+    if (!confirm(`Put ${dayShort(d)} back to the usual: ${carName(usual[0])} only, on the usual hours?${moves.length ? ` ${plural(moves.length, "booking")} will move to ${carName(usual[0])}.` : ""}`)) return;
     const e1 = (await sb.from("dec_day_cars").delete().eq("day", d)).error;
     const e2 = (await sb.from("dec_days").delete().eq("day", d)).error;
     if (e1 || e2) return toast("Not saved: " + (e1 || e2).message);
@@ -603,7 +602,7 @@
     toast(`${dayShort(d)} is back to usual`);
     render();
   }
-  // Before changing one car on a day that still runs the usual cars, write down the usual cars for it.
+  // Before changing one car on a day that still runs just Car 1, give the day its own row for it.
   async function ownCars(d) {
     if (T.dayChanged(d)) return true;
     const rows = carsOn(d).map((c) => ({ day: d, car_id: c.id, driver: "", phone: "", start_time: null, end_time: null }));
@@ -613,7 +612,7 @@
     return true;
   }
   async function saveDay(d, patch) {
-    const cur = dayRow(d) || { day: d, open: true, start_time: null, end_time: null };
+    const cur = dayRow(d) || { day: d, open: true };
     const row = { ...cur, ...patch };
     const { error } = await sb.from("dec_days").upsert(row);
     if (error) return toast("Not saved: " + error.message);
@@ -625,7 +624,6 @@
   async function saveDayCar(d, id, patch) {
     if (!(await ownCars(d))) return false;
     const cur = S.dayCars.find((x) => x.day === d && x.car_id === id);
-    // A day still on "just Car 1" gets its own row the first time something is changed.
     const row = { day: d, car_id: id, driver: "", phone: "", start_time: null, end_time: null, ...(cur || {}), ...patch };
     const { error } = await sb.from("dec_day_cars").upsert(row);
     if (error) { toast("Not saved: " + error.message); return false; }
@@ -634,13 +632,15 @@
     render();
     return true;
   }
-  // All the settings for one day in a side panel, prefilled from Setup (or from this day's changes).
-  // Nothing is saved until Save; Save works out what differs from the usual day and stores only that.
+  // All the settings for one day in a side panel: running or not, and its cars with driver, phone and
+  // hours (prefilled with the usual hours from Setup). Nothing is saved until Save, which stores only
+  // what differs from the usual day (Car 1 on the usual hours). A car's hours always stretch to cover
+  // the bookings it already has.
   function daySettings(d) {
-    const info = dayInfo(d);
+    const s = S.settings, season = { a: hhmm(s.start_time), z: hhmm(s.end_time) };
     const draft = {
-      open: info.open, start: info.start, end: info.end,
-      cars: carsOn(d).map((c) => ({ id: c.id, name: c.name, driver: c.driver || "", phone: c.phone || "", start: hhmm(c.start_time), end: hhmm(c.end_time) })),
+      open: dayInfo(d).open,
+      cars: carsOn(d).map((c) => ({ id: c.id, name: c.name, driver: c.driver || "", phone: c.phone || "", start: hhmm(c.start_time) || season.a, end: hhmm(c.end_time) || season.z })),
     };
     const changedNow = T.dayChanged(d) || !!dayRow(d);
     const carHtml = () => draft.cars.map((c, i) => `<div class="carcard">
@@ -648,33 +648,24 @@
         <div class="g2">
           <label class="f"><span>Driver</span><input data-i="${i}" data-k="driver" value="${esc(c.driver)}" placeholder="Driver's name"></label>
           <label class="f"><span>Driver phone</span><input data-i="${i}" data-k="phone" value="${esc(c.phone)}" placeholder="07…" inputmode="tel"></label>
-          <label class="f"><span>Starts</span><input type="time" data-i="${i}" data-k="start" value="${c.start}" title="Empty = the day's hours"></label>
-          <label class="f"><span>Ends</span><input type="time" data-i="${i}" data-k="end" value="${c.end}" title="Empty = the day's hours"></label>
+          <label class="f"><span>Starts</span><input type="time" data-i="${i}" data-k="start" value="${c.start}"></label>
+          <label class="f"><span>Ends</span><input type="time" data-i="${i}" data-k="end" value="${c.end}"></label>
         </div></div>`).join("");
     overlay("drawer", `${esc(dayLong(d))}`, `
-      <p class="muted" style="margin:0">Filled in from Setup${changedNow ? " and this day's changes" : ""}. Anything you change here is for ${esc(dayShort(d))} only.</p>
-      <div class="sec"><h3>The day</h3>
-        <label class="row"><input type="checkbox" id="x-open" ${draft.open ? "checked" : ""}> Running this day</label>
-        <div class="g2">
-          <label class="f"><span>First visit starts</span><input type="time" id="x-start" value="${draft.start}"></label>
-          <label class="f"><span>Last visit ends</span><input type="time" id="x-end" value="${draft.end}"></label>
-        </div>
-      </div>
+      <label class="row"><input type="checkbox" id="x-open" ${draft.open ? "checked" : ""}> Running this day</label>
       <div class="sec"><h3>Cars</h3>
-        <p class="muted" style="margin:0;font-size:13.5px">Any car goes to any area. Each extra car adds places at every time on the website. Leave a car's Starts / Ends empty to use the day's hours.</p>
+        <p class="muted" style="margin:0;font-size:13.5px">The hours start as the usual ones from Setup (${esc(shortClock(season.a))} to ${esc(shortClock(season.z))}). Change them here for ${esc(dayShort(d))} only. If a car already has a booking outside its hours, they stretch to cover it. Any car goes to any area: each extra car adds places at every time on the website.</p>
         <div class="carcards" id="x-cars">${carHtml()}</div>
         <div><button class="btn" id="x-add">+ Add a car</button></div>
-      </div>
-      <div id="x-warn"></div>`,
+      </div>`,
       `<button class="btn primary" id="x-save">Save</button>${changedNow ? `<button class="btn" id="x-reset">Back to usual</button>` : ""}<button class="btn" id="x-cancel">Cancel</button>`,
       (close) => {
         $("x-cancel").onclick = close;
         if ($("x-reset")) $("x-reset").onclick = () => { close(); resetDay(d); };
         const sync = () => {
-          draft.open = $("x-open").checked; draft.start = $("x-start").value; draft.end = $("x-end").value;
+          draft.open = $("x-open").checked;
           $("x-cars").querySelectorAll("[data-i]").forEach((el) => { draft.cars[Number(el.dataset.i)][el.dataset.k] = el.value.trim(); });
         };
-        const redraw = () => { sync(); $("x-cars").innerHTML = carHtml(); wire(); };
         const wire = () => {
           $("x-cars").querySelectorAll("[data-rm]").forEach((el) => (el.onclick = () => { sync(); draft.cars.splice(Number(el.dataset.rm), 1); $("x-cars").innerHTML = carHtml(); wire(); }));
         };
@@ -685,60 +676,65 @@
           let next = [...S.cars].sort((a, b) => a.sort - b.sort || a.id - b.id).find((c) => !ids.includes(c.id));
           if (!next) {
             const n = Math.max(0, ...S.cars.map((c) => c.sort)) + 1;
-            const { data, error } = await sb.from("dec_cars").insert({ name: `Car ${S.cars.length + 1}`, sort: n, usual: false }).select().single();
+            const { data, error } = await sb.from("dec_cars").insert({ name: `Car ${S.cars.length + 1}`, sort: n }).select().single();
             if (error) return toast("Not added: " + error.message);
             S.cars.push(data); next = data;
           }
-          draft.cars.push({ id: next.id, name: next.name, driver: next.driver || "", phone: next.phone || "", start: hhmm(next.start_time), end: hhmm(next.end_time) });
+          draft.cars.push({ id: next.id, name: next.name, driver: "", phone: "", start: season.a, end: season.z });
           draft.cars.sort((a, b) => carById(a.id).sort - carById(b.id).sort || a.id - b.id);
           $("x-cars").innerHTML = carHtml(); wire();
         };
         $("x-save").onclick = async () => {
           sync();
-          const s = S.settings;
-          if (!draft.start || !draft.end) return toast("Fill in both times for the day.");
-          if (tmin(draft.end) <= tmin(draft.start)) return toast("The last visit must end after the first one starts.");
           for (const c of draft.cars) {
-            const a = c.start || draft.start, z = c.end || draft.end;
-            if (tmin(z) <= tmin(a)) return toast(`${c.name} must finish after it starts.`);
+            if (!c.start || !c.end) return toast(`Fill in both hours for ${c.name}.`);
+            if (tmin(c.end) <= tmin(c.start)) return toast(`${c.name} must finish after it starts.`);
           }
-          // Store only what differs from the usual (Setup).
-          const dayNew = { day: d, open: draft.open, start_time: hhmm(draft.start) === hhmm(s.start_time) ? null : draft.start, end_time: hhmm(draft.end) === hhmm(s.end_time) ? null : draft.end };
-          const carRows = draft.cars.map((c) => {
-            const k = carById(c.id);
-            return { day: d, car_id: c.id, driver: c.driver === (k.driver || "") ? "" : c.driver, phone: c.phone === (k.phone || "") ? "" : c.phone,
-              start_time: c.start && c.start !== hhmm(k.start_time) ? c.start : null, end_time: c.end && c.end !== hhmm(k.end_time) ? c.end : null };
-          });
-          const usualIds = T.usualCars().map((c) => c.id).sort().join();
-          const carsUsual = draft.cars.map((c) => c.id).sort().join() === usualIds && carRows.every((r) => !r.driver && !r.phone && !r.start_time && !r.end_time);
-          const dayUsual = dayNew.open && !dayNew.start_time && !dayNew.end_time;
-          if (dayUsual && carsUsual && !changedNow) { close(); return toast("Nothing changed: it's still a usual day."); }
-          // Bookings in a car taken off move to a car with room at their time; if one doesn't fit, nothing is saved.
-          const keep = { days: S.days, dayCars: S.dayCars, visits: S.visits }, moves = [];
-          S.days = S.days.filter((x) => x.day !== d).concat(dayUsual ? [] : [dayNew]);
-          S.dayCars = S.dayCars.filter((x) => x.day !== d).concat(carsUsual ? [] : carRows);
-          const ids = carsOn(d).map((c) => c.id);
-          for (const v of visitsOn(d).filter((x) => ACTIVE.includes(x.status) && x.visit_time && !ids.includes(x.car_id))) {
+          // Store only what differs from the usual (empty hours = the usual ones).
+          const own = (t, u) => (hhmm(t) === u ? null : hhmm(t));
+          const carRows = draft.cars.map((c) => ({ day: d, car_id: c.id, driver: c.driver, phone: c.phone, start_time: own(c.start, season.a), end_time: own(c.end, season.z) }));
+          const first = T.firstCar();
+          const plain = (rows) => rows.length === 1 && first && rows[0].car_id === first.id && rows.every((r) => !r.driver && !r.phone && !r.start_time && !r.end_time);
+          const dayNew = { day: d, open: draft.open };
+          // Try it out: bookings in a car taken off move to a car with room at their time
+          // (if one doesn't fit, nothing is saved), then each car's hours stretch to cover its bookings.
+          const keep = { days: S.days, dayCars: S.dayCars, visits: S.visits }, moves = [], stretched = [];
+          S.days = S.days.filter((x) => x.day !== d).concat(draft.open ? [] : [dayNew]);
+          S.dayCars = S.dayCars.filter((x) => x.day !== d).concat(carRows);
+          const ids = carRows.map((r) => r.car_id);
+          const live = () => visitsOn(d).filter((x) => ACTIVE.includes(x.status) && x.visit_time);
+          for (const v of live().filter((x) => !ids.includes(x.car_id))) {
             const target = ids.find((c) => !roomFor({ ...v, car_id: c }, d, ids.length >= 2 ? c : 0, hhmm(v.visit_time), v.until_time));
             if (!target) { Object.assign(S, keep); return toast(`Not saved: ${v.name} at ${tclock(v.visit_time)} doesn't fit in the cars left. Move them first.`); }
             moves.push([v, target]);
             S.visits = S.visits.map((x) => (x.id === v.id ? { ...x, car_id: target } : x));
           }
-          const outside = visitsOn(d).filter((v) => ACTIVE.includes(v.status) && v.visit_time && T.laneOf(v) !== "none" && T.capacity(d, isMulti(d) ? v.car_id : 0, tmin(v.visit_time)) === 0);
+          const step = s.slot_minutes;
+          for (const r of carRows) {
+            const mine = live().filter((v) => ids.length < 2 || v.car_id === r.car_id);
+            if (!mine.length) continue;
+            const a = Math.min(...mine.map((v) => tmin(v.visit_time))), z = Math.max(...mine.map((v) => (v.until_time ? tmin(v.until_time) : tmin(v.visit_time) + step)));
+            const ra = tmin(r.start_time || season.a), rz = tmin(r.end_time || season.z);
+            if (a < ra) r.start_time = own(fromMin(a), season.a);
+            if (z > rz) r.end_time = own(fromMin(z), season.z);
+            if (a < ra || z > rz) stretched.push(`${carName(r.car_id)} now ${shortClock(r.start_time || season.a)} to ${shortClock(r.end_time || season.z)}`);
+          }
           Object.assign(S, keep);
-          if (outside.length && !confirm(`${outside.map((v) => `${v.name} (${tclock(v.visit_time)})`).join(", ")} will be outside the hours. Save anyway? They'll show under Please check.`)) return;
-          if (!draft.open && visitsOn(d).some((v) => ["new", "confirmed"].includes(v.status)) && !(dayInfo(d).open === false)
+          const carsUsual = plain(carRows);
+          if (draft.open && carsUsual && !changedNow) { close(); return toast("Nothing changed: it's still a usual day."); }
+          if (!draft.open && visitsOn(d).some((v) => ["new", "confirmed"].includes(v.status)) && dayInfo(d).open
             && !confirm(`${dayLong(d)} has bookings. Set it to not running anyway? They stay as they are; only new bookings stop.`)) return;
-          const e1 = dayUsual ? (await sb.from("dec_days").delete().eq("day", d)).error : (await sb.from("dec_days").upsert(dayNew)).error;
+          const e1 = draft.open ? (await sb.from("dec_days").delete().eq("day", d)).error : (await sb.from("dec_days").upsert(dayNew)).error;
           if (e1) return toast("Not saved: " + e1.message);
           const e2 = (await sb.from("dec_day_cars").delete().eq("day", d)).error;
           if (e2) return toast("Not saved: " + e2.message);
           if (!carsUsual) { const { error } = await sb.from("dec_day_cars").insert(carRows); if (error) return toast("Not saved: " + error.message); }
-          S.days = S.days.filter((x) => x.day !== d).concat(dayUsual ? [] : [dayNew]);
+          S.days = S.days.filter((x) => x.day !== d).concat(draft.open ? [] : [dayNew]);
           S.dayCars = S.dayCars.filter((x) => x.day !== d).concat(carsUsual ? [] : carRows);
           for (const [v, c] of moves) await update(v, { car_id: c }, true);
           close();
-          toast(dayUsual && carsUsual ? `${dayShort(d)} is back to usual` : `Saved for ${dayShort(d)}${moves.length ? `; ${plural(moves.length, "booking")} moved` : ""}`);
+          const said = [moves.length ? `${plural(moves.length, "booking")} moved` : "", stretched.length ? `hours stretched to cover bookings: ${stretched.join(", ")}` : ""].filter(Boolean).join("; ");
+          toast(draft.open && carsUsual ? `${dayShort(d)} is back to usual` : `Saved for ${dayShort(d)}${said ? `. ${said[0].toUpperCase()}${said.slice(1)}.` : ""}`);
           render();
         };
       });
@@ -890,7 +886,7 @@
   // ===== Setup (the same layout as Christmas Eve's) =====
   function viewSetup() {
     const s = S.settings;
-    $("main").innerHTML = intro("Setup", "The usual December day: hours, cars and areas. Every day follows this unless you change that day (open it from the Calendar). Changes here never delete bookings.") + `
+    $("main").innerHTML = intro("Setup", "The usual December day: Car 1 on these hours. To add cars, set drivers or change a car's hours, open the day from the Calendar and use its settings. Changes here never delete bookings.") + `
     <div class="panel"><h3>The season and the usual hours</h3>
       <div class="g2">
         <label class="f"><span>Year (bookings cover 1 to 31 December)</span><input type="number" min="2025" max="2100" id="s-season_year" value="${s.season_year}"></label>
@@ -910,18 +906,6 @@
         ? `<button class="eve" disabled title="Christmas Eve has its own admin">24<small>Eve</small></button>`
         : `<button data-toggle="${d}" aria-pressed="${dayInfo(d).open}">${Number(d.slice(8))}<small>${fmt(d, { weekday: "short" })}</small></button>`).join("")}</div>
     </div>
-    <div class="panel"><h3>Usual cars</h3>
-      <p class="muted" style="margin:0">The cars ticked here run every day, with this driver and these hours, unless a day is changed (open the day, then Change this day). Leave Starts / Ends empty to use the usual hours above. Any car goes to any area: each extra car adds places at every time on the website.</p>
-      <div class="carcards">${[...S.cars].sort((a, b) => a.sort - b.sort || a.id - b.id).map((c) => `<div class="carcard${c.usual ? "" : " off"}">
-        <div class="carcard-top"><label class="row"><input type="checkbox" data-usual="${c.id}" ${c.usual ? "checked" : ""}> <b>${esc(c.name)}</b> <span class="muted">${c.usual ? "runs every day" : "only on days you add it"}</span></label>${S.cars.length > 1 ? `<button class="btn small danger" data-del-car="${c.id}">Delete</button>` : ""}</div>
-        <div class="g4">
-          <label class="f"><span>Driver</span><input data-ucar="${c.id}" data-k="driver" value="${esc(c.driver || "")}" placeholder="Driver's name"></label>
-          <label class="f"><span>Driver phone</span><input data-ucar="${c.id}" data-k="phone" value="${esc(c.phone || "")}" placeholder="07…" inputmode="tel"></label>
-          <label class="f"><span>Starts</span><input type="time" data-ucar="${c.id}" data-k="start_time" value="${hhmm(c.start_time)}"></label>
-          <label class="f"><span>Ends</span><input type="time" data-ucar="${c.id}" data-k="end_time" value="${hhmm(c.end_time)}"></label>
-        </div></div>`).join("")}</div>
-      <div><button class="btn" id="add-car">+ Add a car</button></div>
-    </div>
     <div class="panel"><h3>Areas</h3>
       <p class="muted" style="margin:0">December's own list (Christmas Eve keeps its own). The area only tells the driver where the family is; it never limits the times or the car. Untick Shown to hide an area from the booking page; Delete is only for an area with no bookings.</p>
       ${!S.areas.some((a) => a.active) ? `<div class="note">No areas yet. Add at least one so families can book.</div>` : ""}
@@ -940,10 +924,25 @@
       if (patch.slot_minutes < 5) return toast("Minutes per visit must be at least 5.");
       if (!(patch.season_year >= 2025 && patch.season_year <= 2100)) return toast("Check the year.");
       if (patch.season_year !== s.season_year && !confirm(`Switch to December ${patch.season_year}? December ${s.season_year}'s bookings stay saved as history.`)) return;
+      // A car on the usual hours with a booking outside the new ones keeps hours that cover it, on that day only.
+      const old = { ...S.settings }, stretch = [];
+      Object.assign(S.settings, patch);
+      for (const d of visitDays().filter((x) => x >= todayJo())) for (const l of T.lanes(d)) {
+        const mine = booked(d).filter((v) => v.visit_time && (l.key === 0 || v.car_id === l.key));
+        if (!mine.length || !l.car) continue;
+        const a = Math.min(...mine.map((v) => tmin(v.visit_time))), z = Math.max(...mine.map((v) => (v.until_time ? tmin(v.until_time) : tmin(v.visit_time) + patch.slot_minutes)));
+        const p = {};
+        if (a < l.a) p.start_time = fromMin(a);
+        if (z > l.z) p.end_time = fromMin(z);
+        if (Object.keys(p).length) stretch.push({ d, car: l.car, p, text: `${dayShort(d)} ${l.car.name} ${shortClock(p.start_time || fromMin(l.a))} to ${shortClock(p.end_time || fromMin(l.z))}` });
+      }
+      Object.assign(S.settings, old);
+      if (stretch.length && !confirm(`Some bookings are outside the new hours, so on their day the car keeps hours that cover them: ${stretch.map((x) => x.text).join(", ")}. Save?`)) return;
       const { error } = await sb.from("dec_settings").update(patch).eq("id", 1);
       if (error) return toast("Not saved: " + error.message);
       Object.assign(S.settings, patch);
-      toast("Settings saved");
+      for (const x of stretch) await saveDayCar(x.d, x.car.id, x.p);
+      toast(stretch.length ? `Settings saved. ${plural(stretch.length, "day")} kept longer hours for their bookings.` : "Settings saved");
       render();
     };
     $("main").querySelectorAll("[data-toggle]").forEach((el) => (el.onclick = () => {
@@ -961,47 +960,6 @@
       areaById(id)[el.dataset.k] = v;
       toast("Saved");
       if (el.dataset.k === "name_en" || el.dataset.k === "active") render();
-    }));
-    $("main").querySelectorAll("[data-ucar]").forEach((el) => (el.onchange = async () => {
-      const id = Number(el.dataset.ucar), k = el.dataset.k, val = el.type === "time" ? el.value || null : el.value.trim();
-      const c = carById(id), a = k === "start_time" ? val || hhmm(S.settings.start_time) : hhmm(c.start_time) || hhmm(S.settings.start_time);
-      const z = k === "end_time" ? val || hhmm(S.settings.end_time) : hhmm(c.end_time) || hhmm(S.settings.end_time);
-      if (tmin(z) <= tmin(a)) { el.value = k.endsWith("time") ? hhmm(c[k]) : c[k]; return toast("The car must finish after it starts."); }
-      const { error } = await sb.from("dec_cars").update({ [k]: val }).eq("id", id);
-      if (error) return toast("Not saved: " + error.message);
-      c[k] = val; toast("Saved"); if (k.endsWith("time")) render();
-    }));
-    // Ticking / unticking a usual car changes every day that wasn't changed. Days that already have
-    // bookings in a car being taken off keep their cars as they are (they become "changed").
-    $("main").querySelectorAll("[data-usual]").forEach((el) => (el.onchange = async () => {
-      const id = Number(el.dataset.usual), on = el.checked, c = carById(id);
-      if (!on && S.cars.filter((x) => x.usual).length === 1) { el.checked = true; return toast("At least one car has to run every day."); }
-      const keepDays = !on ? visitDays().filter((d) => !T.dayChanged(d) && visitsOn(d).some((v) => ACTIVE.includes(v.status) && v.car_id === id)) : [];
-      if (keepDays.length && !confirm(`${c.name} has bookings on ${keepDays.map(dayShort).join(", ")}. Those days keep ${c.name}; every other day stops running it. Go ahead?`)) { el.checked = true; return; }
-      for (const d of keepDays) if (!(await ownCars(d))) { el.checked = !on; return; }
-      const { error } = await sb.from("dec_cars").update({ usual: on }).eq("id", id);
-      if (error) { el.checked = !on; return toast("Not saved: " + error.message); }
-      c.usual = on;
-      toast(on ? `${c.name} now runs every day` : `${c.name} no longer runs every day`); render();
-    }));
-    $("add-car").onclick = async () => {
-      const n = Math.max(0, ...S.cars.map((c) => c.sort)) + 1;
-      const { data, error } = await sb.from("dec_cars").insert({ name: `Car ${S.cars.length + 1}`, sort: n, usual: false }).select().single();
-      if (error) return toast("Not added: " + error.message);
-      S.cars.push(data); toast(`${data.name} added. Tick it to run it every day, or add it on the days you need it.`); render();
-    };
-    $("main").querySelectorAll("[data-del-car]").forEach((el) => (el.onclick = async () => {
-      const c = carById(Number(el.dataset.delCar)); if (!c) return;
-      const r = await bookedOn("car_id", c.id);
-      if (r.error) return toast("Couldn't check: " + r.error.message);
-      if (r.count) return toast(`${c.name} has ${plural(r.count, "booking")} (cancelled ones count too), so it can't be deleted.`);
-      if (c.usual && S.cars.filter((x) => x.usual).length === 1) return toast("Tick another car to run every day first.");
-      const days = [...new Set(S.dayCars.filter((x) => x.car_id === c.id).map((x) => x.day))];
-      if (!confirm(`Delete ${c.name}?${days.length ? ` It's also taken off ${days.map(dayShort).join(", ")}.` : ""}`)) return;
-      const { error } = await sb.from("dec_cars").delete().eq("id", c.id);
-      if (error) return toast("Not deleted: " + error.message);
-      S.cars = S.cars.filter((x) => x.id !== c.id); S.dayCars = S.dayCars.filter((x) => x.car_id !== c.id);
-      toast(`${c.name} deleted`); render();
     }));
     const bookedOn = async (col, id) => {
       const { count, error } = await sb.from("dec_visits").select("id", { count: "exact", head: true }).eq(col, id);

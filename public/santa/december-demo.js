@@ -6,7 +6,7 @@
 // Imitates the Supabase calls the two pages make, storing a sample December in this browser
 // (localStorage). Real data is never touched, and any password works.
 (function () {
-  const KEY = "santa-dec-demo-v13";
+  const KEY = "santa-dec-demo-v14";
   // On this computer: ?live=1 switches to the real database and stays that way (also after moving between
   // pages) until ?demo=1 switches back to the sample data.
   let live = false;
@@ -79,17 +79,17 @@
       db.dec_visits.push(row);
       return row;
     };
-    // December's cars with their usual driver. Car 1 runs every day; Cars 2 and 3 are added on busy days.
-    const car = (name, sort, usual, driver, phone) => { const c = { id: db.carSeq++, name, sort, usual, driver, phone, start_time: null, end_time: null }; db.dec_cars.push(c); return c.id; };
-    c1 = car("Car 1", 1, true, "Elias", "0790000101");
-    const c2 = car("Car 2", 2, false, "Rami", "0790000102");
-    const c3 = car("Car 3", 3, false, "Nadia", "0790000103");
+    // December's cars. Every day runs Car 1; Cars 2 and 3 are added on busy days (in that day's settings).
+    const car = (name, sort) => { const c = { id: db.carSeq++, name, sort }; db.dec_cars.push(c); return c.id; };
+    c1 = car("Car 1", 1);
+    const c2 = car("Car 2", 2);
+    const c3 = car("Car 3", 3);
     const dayCar = (day, car_id, driver = "", phone = "", start_time = null, end_time = null) => db.dec_day_cars.push({ day, car_id, driver, phone, start_time, end_time });
-    // The 12th: someone else drives Car 1 that day.
+    // The 12th: a driver set for Car 1 that day.
     dayCar(D(12), c1, "Fadi", "0790000109");
 
     // Christmas Day: the team is off.
-    db.dec_days.push({ day: D(25), open: false, start_time: null, end_time: null });
+    db.dec_days.push({ day: D(25), open: false });
 
     for (let n = 1; n <= 31; n++) {
       if (n === 24 || n === 25 || n === 23 || n === 19) continue;
@@ -109,11 +109,11 @@
         add({ day, status: "confirmed", time: "18:30" });
       } else if (n === 21) {
         // A short day that is full.
-        db.dec_days.push({ day, open: true, start_time: "17:00:00", end_time: "19:00:00" });
+        dayCar(day, c1, "Elias", "0790000101", "17:00:00", "19:00:00");
         ["17:00", "17:30", "18:00", "18:30"].forEach((t, i) => add({ day, status: i < 3 ? "confirmed" : "new", time: t }));
       } else if (n === 22) {
         // A short day with one place left.
-        db.dec_days.push({ day, open: true, start_time: "17:00:00", end_time: "19:00:00" });
+        dayCar(day, c1, "Elias", "0790000101", "17:00:00", "19:00:00");
         ["17:00", "18:00", "18:30"].forEach((t) => add({ day, status: "confirmed", time: t }));
       } else {
         const k = Math.floor(rnd() * 3);
@@ -124,12 +124,11 @@
       }
     }
 
-    // The 23rd: three cars running, each with its own areas; one overlap to show a warning.
+    // The 23rd: three cars running, with their drivers; Car 3 only works part of the evening.
     const d23 = D(23);
-    db.dec_days.push({ day: d23, open: true, start_time: "15:00:00", end_time: "22:00:00" });
-    dayCar(d23, c1); dayCar(d23, c2);
-    // Car 3 only works part of the evening on the 23rd.
-    dayCar(d23, c3, "", "", "17:00:00", "21:30:00");
+    dayCar(d23, c1, "Elias", "0790000101", "15:00:00", "22:00:00");
+    dayCar(d23, c2, "Rami", "0790000102", "15:00:00", "22:00:00");
+    dayCar(d23, c3, "Nadia", "0790000103", "17:00:00", "21:30:00");
     [["Swefieh", "16:00", c1], ["Abdoun", "17:00", c1], ["Deir Ghbar", "18:00", c1], ["Swefieh", "19:30", c1],
      ["Khalda", "16:30", c2], ["Dabouq", "17:30", c2], ["Um Al Sumaq", "21:00", c2, "19:30"],
      ["Jubeiha", "17:00", c3], ["Tla' Al Ali", "18:30", c3]]
@@ -141,7 +140,7 @@
     add({ day: d23, status: "new", area: "Rabieh", time: "20:30", car: c1 });
     // The 19th: two cars; Car 1 takes two families at 18:00 (2 places there).
     const d19 = D(19);
-    dayCar(d19, c1); dayCar(d19, c2);
+    dayCar(d19, c1, "Elias", "0790000101"); dayCar(d19, c2, "Rami", "0790000102");
     db.dec_slot_overrides.push({ day: d19, car_key: c1, slot_time: "18:00:00", capacity: 2, blocked: false });
     [["Swefieh", "17:00", c1, "confirmed"], ["Abdoun", "18:00", c1, "confirmed"], ["Deir Ghbar", "18:00", c1, "confirmed"], ["Rabieh", "19:30", c1, "new"],
      ["Khalda", "17:00", c2, "confirmed"], ["Dabouq", "18:30", c2, "confirmed"], ["Gardens", "19:00", c2, "new"], ["Um Uthaina", "20:00", c2, "cancelled"]]
@@ -270,7 +269,7 @@
         out = list.map((p) => {
           if (table === "dec_visits") return insertVisit(p);
           const r = { ...p };
-          if (table === "dec_cars") Object.assign(r, { id: db.carSeq++, driver: "", phone: "", sort: 0, active: true, start_time: null, end_time: null, ...p });
+          if (table === "dec_cars") Object.assign(r, { id: db.carSeq++, sort: 0, ...p });
           if (table === "dec_day_cars") { Object.assign(r, { driver: "", phone: "", start_time: null, end_time: null, ...p }); rows.push(r); log(table, "created", r, r); return r; }
           if (table === "dec_areas") Object.assign(r, { id: Math.max(0, ...db.dec_areas.map((a) => a.id)) + 1, active: true, sort: 10, ...p });
           if (table === "dec_activity_log") { Object.assign(r, { id: db.logSeq++, at: now(), actor: actor() }); rows.unshift(r); return r; }
@@ -282,7 +281,7 @@
         out = (Array.isArray(q.payload) ? q.payload : [q.payload]).map((p) => {
           const cur = rows.find((r) => PK[table].every((k) => same(k, r[k], p[k])));
           if (cur) { const before = { ...cur }; Object.assign(cur, p); const c = diff(before, cur); if (Object.keys(c).length) log(table, "changed", cur, c); return cur; }
-          const r = table === "dec_days" ? { open: true, start_time: null, end_time: null, ...p } : table === "dec_slot_overrides" ? { capacity: null, blocked: false, ...p } : { ...p };
+          const r = table === "dec_days" ? { open: true, ...p } : table === "dec_slot_overrides" ? { capacity: null, blocked: false, ...p } : { ...p };
           rows.push(r); log(table, "created", r, r); return r;
         });
       } else if (q.op === "delete") {

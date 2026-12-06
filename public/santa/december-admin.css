@@ -502,9 +502,6 @@ details.earlier > .dlist-inner { display: grid; gap: 6px; }
 .carcard-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 32px; }
 .carcard .g2 { gap: 8px 10px; }
 
-.carcard.off { background: #faf9f6; }
-.carcard .g4 { display: grid; gap: 8px 10px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-@media (max-width: 760px) { .carcard .g4 { grid-template-columns: 1fr 1fr; } }
 /* Day page: one line saying whether the day is usual or changed. */
 
 .tag.usual { background: var(--ok-soft); color: var(--ok); }

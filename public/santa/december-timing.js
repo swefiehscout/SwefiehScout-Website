@@ -2,7 +2,7 @@
 // dec_lanes, dec_slot_list, dec_lane_free, dec_home_lane), which follow Christmas Eve's rules per day.
 // Used by the December admin page and by demo mode.
 //
-//   * Every day runs the usual cars from Setup (Car 1 to start with) unless that day is changed.
+//   * Every day runs Car 1 on the season's hours unless that day's settings add cars or change hours.
 //     With two or more, each car is a "lane" (a column on the schedule): more cars, more places at each time.
 //     Areas never pick the car; the website books the car with the most room and the team can move it.
 //     With one, the day is one lane (key 0) and every booking goes in that car.
@@ -14,29 +14,26 @@ window.SantaDecTiming = function (get) {
   const min = (t) => { const [h, m] = String(t).slice(0, 5).split(":").map(Number); return h * 60 + m; };
   const hm = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 
-  function dayHours(d) {
-    const { settings: s, days } = get(), x = days.find((r) => r.day === d) || {};
-    return { a: min(x.start_time || s.start_time), z: min(x.end_time || s.end_time) };
-  }
+  // The season's hours (Setup): every car's hours unless a day's settings change them.
+  const dayHours = () => { const s = get().settings; return { a: min(s.start_time), z: min(s.end_time) }; };
   const byCol = (a, b) => a.sort - b.sort || a.id - b.id;
-  // The first car (Car 1).
-  const defaultCar = () => [...get().cars].sort(byCol)[0] || null;
-  // The usual cars (Setup): they run every day that hasn't been changed.
-  const usualCars = () => { const u = get().cars.filter((c) => c.usual).sort(byCol); return u.length ? u : defaultCar() ? [defaultCar()] : []; };
-  // Was this day's set of cars changed from the usual?
-  const dayChanged = (d) => get().dayCars.some((r) => r.day === d);
-  // The cars running on a day, in column order, with that day's driver and hours
-  // (empty = the car's usual ones).
+  // Car 1: the car every day runs unless its settings say otherwise.
+  const firstCar = () => [...get().cars].sort(byCol)[0] || null;
+  // Does this day have its own cars (its settings were changed)?
+  const dayChanged = (d) => get().dayCars.some((r) => r.day === d && get().cars.some((c) => c.id === r.car_id));
+  // The cars running on a day, in column order, with that day's driver, phone and hours
+  // (empty hours = the season's).
   function runningCars(d) {
     const { cars, dayCars } = get();
-    const rows = dayCars.filter((r) => r.day === d);
-    if (!rows.length) return usualCars().map((c) => ({ ...c, dayRow: null }));
-    return rows
-      .map((r) => { const c = cars.find((k) => k.id === r.car_id); return c ? { ...c, driver: r.driver || c.driver || "", phone: r.phone || c.phone || "", start_time: r.start_time || c.start_time || null, end_time: r.end_time || c.end_time || null, dayRow: r } : null; })
+    const rows = dayCars.filter((r) => r.day === d)
+      .map((r) => { const c = cars.find((k) => k.id === r.car_id); return c ? { ...c, driver: r.driver || "", phone: r.phone || "", start_time: r.start_time || null, end_time: r.end_time || null } : null; })
       .filter(Boolean).sort(byCol);
+    if (rows.length) return rows;
+    const c = firstCar();
+    return c ? [{ ...c, driver: "", phone: "", start_time: null, end_time: null }] : [];
   }
   function lanes(d) {
-    const cs = runningCars(d), dh = dayHours(d);
+    const cs = runningCars(d), dh = dayHours();
     const hours = (c) => ({ a: c && c.start_time ? min(c.start_time) : dh.a, z: c && c.end_time ? min(c.end_time) : dh.z });
     if (cs.length >= 2) return cs.map((c) => ({ key: c.id, car: c, ...hours(c) }));
     return [{ key: 0, car: cs[0] || null, ...hours(cs[0]) }];
@@ -80,5 +77,5 @@ window.SantaDecTiming = function (get) {
   }
   // The car for a new visit in a lane (key 0 = the day's only car, if any).
   const carFor = (d, key) => (key ? key : (lanes(d)[0].car ? lanes(d)[0].car.id : null));
-  return { ACTIVE, usualCars, dayChanged, min, hm, dayHours, runningCars, lanes, isMulti, slotList, override, laneWorks, capacity, holds, usedIn, free, homeLane, laneOf, dayTotals, carFor };
+  return { ACTIVE, firstCar, dayChanged, min, hm, dayHours, runningCars, lanes, isMulti, slotList, override, laneWorks, capacity, holds, usedIn, free, homeLane, laneOf, dayTotals, carFor };
 };
