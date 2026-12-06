@@ -240,6 +240,15 @@ td.drag-over { outline: 3px solid var(--free); outline-offset: -3px; }
 .legend .dot { width: 12px; height: 12px; border-radius: 50%; }
 
 .saved { color: var(--ok); font-size: 13px; }
+/* Laptops and tablets: 4 or 5 figure boxes never leave one alone on a second row (2 + 2, or 3 + 2). */
+@media (min-width: 641px) and (max-width: 1199px) {
+  .tiles:has(> .tile:nth-child(5):last-child) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .tiles:has(> .tile:nth-child(5):last-child) > .tile { grid-column: span 2; }
+  .tiles:has(> .tile:nth-child(5):last-child) > .tile:nth-child(n+4) { grid-column: span 3; }
+}
+@media (min-width: 641px) and (max-width: 760px), (min-width: 821px) and (max-width: 1023px) {
+  .tiles:has(> .tile:nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 /* Phones */
 @media (max-width: 640px) {
   /* An odd number of figures: the last one takes the full width, so the rows stay even */

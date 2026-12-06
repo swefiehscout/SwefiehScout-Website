@@ -297,6 +297,15 @@ table.tbl { width: 100%; border-collapse: collapse; }
 .saved { color: var(--ok); font-size: 13px; }
 /* Phones: wide tables (Setup cars and areas, Donations, Waitlist choices) become one block per row,
    each box with its label above it, two to a line, so nothing needs a sideways swipe. */
+/* Laptops and tablets: 4 or 5 figure boxes never leave one alone on a second row (2 + 2, or 3 + 2). */
+@media (min-width: 641px) and (max-width: 1199px) {
+  .tiles:has(> .tile:nth-child(5):last-child) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .tiles:has(> .tile:nth-child(5):last-child) > .tile { grid-column: span 2; }
+  .tiles:has(> .tile:nth-child(5):last-child) > .tile:nth-child(n+4) { grid-column: span 3; }
+}
+@media (min-width: 641px) and (max-width: 760px), (min-width: 821px) and (max-width: 1023px) {
+  .tiles:has(> .tile:nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 640px) {
   .tbl.stack thead { display: none; }
   .tbl.stack, .tbl.stack tbody { display: block; }

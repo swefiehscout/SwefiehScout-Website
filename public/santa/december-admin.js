@@ -915,17 +915,18 @@
     const car = multi ? (S.sheetCar === "none" ? "none" : carById(S.sheetCar)) : null;
     const text = sheetText(d, car);
     const phone = multi ? (car !== "none" ? car.phone : "") : cars[0]?.phone;
+    const driver = multi ? (car !== "none" ? car.driver : "") : cars[0]?.driver;
+    const carLabel = multi ? (car === "none" ? "No car yet" : car.name) : cars[0]?.name || "";
     $("main").innerHTML = intro("Driver sheets", "The visits for a day in time order, to print or send to the driver on WhatsApp.") + `
       <div class="row"><label class="f" style="min-width:260px"><span>Day</span><select id="sh-day">${dayOptions(d)}</select></label></div>
       ${multi ? `<div class="chips">${cars.map((c) => `<button class="chip" data-shcar="${c.id}" aria-pressed="${c.id === S.sheetCar}">${esc(c.name)}<span class="n">${sheetStops(d, c.id).length}</span></button>`).join("")}
         ${hasNone ? `<button class="chip" data-shcar="none" aria-pressed="${S.sheetCar === "none"}">No car yet<span class="n">${sheetStops(d, "none").length}</span></button>` : ""}</div>` : ""}
       <div class="panel">
         <div class="row">
-          <button class="btn primary" id="sh-print">Print${multi ? " this car" : ""}</button>
+          <button class="btn primary" id="sh-print">Print ${esc(carLabel)}</button>
           ${multi ? `<button class="btn" id="sh-print-all">Print all cars</button>` : ""}
           <button class="btn" id="sh-copy">Copy as WhatsApp message</button>
-          ${waNumber(phone) ? `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${waNumber(phone)}?text=${encodeURIComponent(text)}">Send to the driver</a>` : ""}
-          <button class="btn" id="sh-xls">Export December to Excel</button>
+          ${waNumber(phone) ? `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${waNumber(phone)}?text=${encodeURIComponent(text)}">Send to ${esc(driver || "the driver")}</a>` : ""}
         </div>
         <pre class="wa" id="sh-text">${esc(text)}</pre>
       </div>`;
@@ -933,7 +934,6 @@
     $("main").querySelectorAll("[data-shcar]").forEach((el) => (el.onclick = () => { S.sheetCar = el.dataset.shcar === "none" ? "none" : Number(el.dataset.shcar); render(); }));
     $("sh-print").onclick = () => printSheets(d, multi ? [car] : [null]);
     if ($("sh-print-all")) $("sh-print-all").onclick = () => printSheets(d, hasNone ? [...cars, "none"] : cars);
-    $("sh-xls").onclick = exportXls;
     $("sh-copy").onclick = async () => {
       try { await navigator.clipboard.writeText(text); toast("Copied. Paste it in WhatsApp."); logEvent("copied", `Copied the December sheet for ${dayShort(d)}`); }
       catch (e) { const r = document.createRange(); r.selectNodeContents($("sh-text")); getSelection().removeAllRanges(); getSelection().addRange(r); toast("Selected. Press Cmd/Ctrl+C to copy."); }
