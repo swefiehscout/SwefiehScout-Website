@@ -563,7 +563,6 @@ body.fit-grid main { max-width: none; padding-bottom: 14px; }
 .grid td.off .slotbtn, .grid td.blocked .slotbtn, .grid .slotbtn.busy { font-size: clamp(8px, calc(var(--unit, 26px) * .34), 11px); }
 
 /* ===== Phones: everything at a glance, like the laptop (nothing removed, just tighter) ===== */
-.chk-more { display: none; }
 @media (max-width: 640px) {
   /* Figures: smaller tiles */
   .tiles { gap: 8px; }
@@ -580,12 +579,6 @@ body.fit-grid main { max-width: none; padding-bottom: 14px; }
   .item .act { grid-column: 2; grid-row: 1; justify-content: flex-end; gap: 6px; flex-wrap: nowrap; }
   .item .act .btn.small { min-height: 30px; padding: 0 10px; font-size: 13px; }
   .list { gap: 6px; }
-  /* "Please check": the first 3 lines, then Show all */
-  .checks .row { flex-wrap: nowrap; align-items: center; }
-  .checks .row .btn { flex: none; }
-  .checks .row span { min-width: 0; font-size: 13.5px; }
-  .checks:not(.open) .row:nth-of-type(n+4) { display: none; }
-  .checks .chk-more { display: inline-flex; justify-self: start; }
 }
 
 /* Setup on phones: the main settings two to a line; long notes show 2 lines until tapped; areas two to a line. */
@@ -638,3 +631,13 @@ table.tbl { width: 100%; border-collapse: collapse; }
   .prow select { grid-column: 2; grid-row: 3; }
   .prow .saved { grid-column: 1 / -1; grid-row: 1; justify-self: end; }
 }
+
+/* Tags on a booking saying what needs a check */
+.who .tag { margin-inline-start: 6px; }
+.cdot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--call); margin-inline-start: 4px; vertical-align: super; }
+
+/* Filter and car buttons sit in one row (swipe it when they don't all fit), so none is left alone on a line */
+.chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chips > .chip { flex: none; white-space: nowrap; }
+@media (max-width: 640px) { .chips { margin-inline: -16px; padding-inline: 16px; scroll-padding-inline: 16px; } }

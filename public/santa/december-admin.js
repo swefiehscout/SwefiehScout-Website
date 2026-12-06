@@ -122,13 +122,34 @@
     if (noTime.length) w.push(`No time yet for ${noTime.map((v) => v.name).join(", ")}.`);
     if (!info.open && live.length) w.push(`This day is set to not running, but it has ${plural(live.length, "booking")}.`);
     const noMap = live.filter((v) => v.status !== "done" && !mapsLink(v));
-    if (noMap.length) w.push(`No location yet for ${noMap.map((v) => v.name).join(", ")}: call the family.`);
+    if (noMap.length) w.push(`${noMap.length === 1 ? `${noMap[0].name} has` : `${noMap.length} families have`} no location yet (tagged in Bookings).`);
     if (d < todayJo()) {
       const open = live.filter((v) => v.status === "new");
       if (open.length) w.push(`${open.map((v) => v.name).join(", ")} still ${open.length === 1 ? "says" : "say"} To call, but the day has passed.`);
     }
     return w;
   }
+
+  // What needs a check on each booking, as short tags (shown on the booking, with a "Needs a check"
+  // filter and a dot on the calendar). Days that have passed only flag families still on To call.
+  function flagMap() {
+    const today = todayJo(), m = new Map();
+    const add = (v, t) => { const l = m.get(v.id) || []; if (!l.includes(t)) l.push(t); m.set(v.id, l); };
+    for (const d of visitDays()) {
+      const live = visitsOn(d).filter((v) => v.status !== "cancelled");
+      if (d < today) { live.filter((v) => v.status === "new").forEach((v) => add(v, "Day has passed")); continue; }
+      const multi = isMulti(d), info = dayInfo(d);
+      for (const o of overCells(d)) o.used.forEach((v) => add(v, o.cap === 0 ? "Outside hours" : "Double booked"));
+      for (const v of live) {
+        if (!info.open) add(v, "Day not running");
+        if (ACTIVE.includes(v.status) && !v.visit_time) add(v, "No time");
+        if (multi && ACTIVE.includes(v.status) && v.visit_time && T.laneOf(v) === "none") add(v, "No car");
+        if (v.status !== "done" && !mapsLink(v)) add(v, "No location");
+      }
+    }
+    return m;
+  }
+  const flagTags = (l) => (l || []).map((t) => `<span class="tag warn">${esc(t)}</span>`).join("");
 
   // ---------- Toast with undo ----------
   let toastTimer, undoFn = null;
@@ -257,6 +278,8 @@
     renderGate();
     if (S.tab === "activity" && !S.isOwner) S.tab = "calendar";
     (({ calendar: viewCalendar, day: viewDay, bookings: viewBookings, donations: viewDonations, sheets: viewSheets, setup: viewSetup, activity: viewActivity })[S.tab] || viewCalendar)();
+    // Phones: a swipeable row of buttons scrolls to show the one that's pressed.
+    document.querySelectorAll(".chips").forEach((c) => { const on = c.querySelector('[aria-pressed="true"]'); if (on && c.scrollWidth > c.clientWidth) c.scrollLeft = on.offsetLeft - c.offsetLeft - (c.clientWidth - on.offsetWidth) / 2; });
   }
   const intro = (title, text) => `<div class="intro"><h2>${title}</h2>${text ? `<p>${text}</p>` : ""}</div>`;
   const go = (tab) => { S.tab = tab; render(); scrollTo(0, 0); };
@@ -289,6 +312,8 @@
     };
   }
   function viewCalendar() {
+    const flagged = new Set([...flagMap().keys()].map((id) => visitById(id)?.day));
+    const dot = (d) => (flagged.has(d) ? `<i class="cdot" title="Something to check on this day"></i>` : "");
     const today = todayJo(), sv = seasonVisits().filter((v) => v.status !== "cancelled");
     const toCall = sv.filter((v) => v.status === "new").length;
     const upcoming = sv.filter((v) => ACTIVE.includes(v.status) && v.day >= today).length;
@@ -320,7 +345,7 @@
         <span class="eve-s">${s.info.open ? `${s.n} booked · ${s.free} free` : "No visits"}</span></button>`;
       const main = !s.info.open ? "" : past ? (s.done ? `${s.done} visited` : "") : s.n ? `${s.n} booked` : "";
       return `<button class="dcell ${s.cls}${wk(d)}${main ? " has" : ""}" data-day="${d}" aria-label="${esc(dayLong(d))}: ${s.n} booked, ${s.free} free">
-        <span class="dh"><span class="dn">${n}</span>${badge(d, s)}</span>
+        <span class="dh"><span class="dn">${n}${dot(d)}</span>${badge(d, s)}</span>
         <span class="dinfo">${booked(main)}${s.info.open && !past ? `<span>${s.free} free</span>` : ""}</span></button>`;
     };
     const row = (d) => {
@@ -331,7 +356,7 @@
         <span class="info"><b>Christmas Day <span class="star" aria-hidden="true">✦</span></b><span>${s.info.open ? `${s.n} booked · ${s.free} free` : "No visits"}</span></span><span></span></button>`;
       const main = !s.info.open ? "Not running" : past ? (s.done ? `${s.done} visited` : "No visits") : s.n ? `${s.n} booked` : "No bookings yet";
       const has = s.info.open && (past ? s.done : s.n);
-      return `<button class="drow ${s.cls}${wk(d)}${has ? " has" : ""}" data-day="${d}"><span class="dd"><b>${n}</b><span>${wd(d)}</span></span>
+      return `<button class="drow ${s.cls}${wk(d)}${has ? " has" : ""}" data-day="${d}"><span class="dd"><b>${n}${dot(d)}</b><span>${wd(d)}</span></span>
         <span class="info"><span class="dinfo">${has ? booked(main) : `<span>${main}</span>`}${s.info.open && !past ? `<span>${s.free} free</span>` : ""}</span></span>
         <span class="lim">${s.info.open ? badge(d, s) : ""}</span></button>`;
     };
@@ -773,11 +798,12 @@
     const today = todayJo(), sv = seasonVisits();
     const active = sv.filter((v) => ACTIVE.includes(v.status));
     const count = (st) => sv.filter((v) => v.status === st).length;
-    const probs = visitDays().flatMap((d) => warnings(d).filter((w) => d >= today || /day has passed/.test(w)).map((w) => [d, w]));
-    const FILTERS = [["all", "All"], ["new", "To call"], ["confirmed", "Confirmed"], ["done", "Visited"], ["cancelled", "Cancelled"]];
+    const flags = (S.flags = flagMap());
+    const FILTERS = [["all", "All"], ["new", "To call"], ["confirmed", "Confirmed"], ["check", "Needs a check"], ["done", "Visited"], ["cancelled", "Cancelled"]];
+    const inFilter = (v) => (S.filter === "all" ? v.status !== "cancelled" : S.filter === "check" ? flags.has(v.id) : v.status === S.filter);
     const q = S.search.trim().toLowerCase();
     const list = sv
-      .filter((v) => S.filter === "all" ? v.status !== "cancelled" : v.status === S.filter)
+      .filter(inFilter)
       .filter((v) => !q || [v.ref, v.name, v.phone, areaName(v.area_id), carName(v.car_id), dayShort(v.day)].join(" ").toLowerCase().includes(q))
       .sort((a, b) => a.day.localeCompare(b.day) || byTime(a, b));
     $("main").innerHTML = `
@@ -788,22 +814,18 @@
         <button class="tile" data-filter="done"><b>${count("done")}</b><span>Visited so far</span></button>
         <button class="tile money" data-go="donations"><b>${jd(sv.reduce((t, v) => t + (Number(v.amount) || 0), 0))}</b><span>Donations recorded</span></button>
       </div>
-      ${probs.length ? `<div class="panel checks" style="border-color:var(--call)"><h3>Please check</h3>
-        ${probs.slice(0, 12).map(([d, w]) => `<div class="row"><button class="btn small" data-day="${d}">${esc(dayShort(d))}</button><span class="muted">${esc(w)}</span></div>`).join("")}${Math.min(12, probs.length) > 3 ? `<button class="btn small chk-more" data-chkmore>Show all ${Math.min(12, probs.length)}</button>` : ""}</div>` : ""}
       <input class="search" id="keep-search" type="search" placeholder="Find a family: name, phone, booking number, area or day" value="${esc(S.search)}" autocomplete="off">
-      <div class="chips">${FILTERS.map(([k, t]) => `<button class="chip" data-filter="${k}" aria-pressed="${S.filter === k}">${t}<span class="n">${k === "all" ? sv.filter((v) => v.status !== "cancelled").length : count(k)}</span></button>`).join("")}</div>
+      <div class="chips">${FILTERS.map(([k, t]) => `<button class="chip" data-filter="${k}" aria-pressed="${S.filter === k}">${t}<span class="n">${sv.filter((v) => (k === "all" ? v.status !== "cancelled" : k === "check" ? flags.has(v.id) : v.status === k)).length}</span></button>`).join("")}</div>
       <div class="list">${list.map(itemHtml).join("") || `<div class="empty">${q ? "No family matches your search." : "Nothing here yet."}</div>`}</div>`;
     $("keep-search").oninput = (e) => { S.search = e.target.value; render(); $("keep-search").focus(); $("keep-search").setSelectionRange(S.search.length, S.search.length); };
     wireCommon();
-    // Phones: the first 3 "Please check" lines, then Show all.
-    $("main").querySelectorAll("[data-chkmore]").forEach((el) => (el.onclick = () => { el.closest(".checks").classList.add("open"); el.remove(); }));
   }
   function itemHtml(v) {
     const when = `<b>${esc(dayShort(v.day))}</b><span>${v.visit_time ? esc(tclock(v.visit_time)) : "No time"}${isMulti(v.day) ? " · " + esc(carName(v.car_id)) : ""}</span>`;
     const act = v.status === "new" ? `<button class="btn small do-confirm" data-confirm="${v.id}" title="Press after you've called them and they've confirmed">Mark confirmed</button>` : "";
     return `<div class="item" data-open="${v.id}" role="button" tabindex="0">
       <div class="when">${when}</div>
-      <div class="who"><b>${esc(v.name)}</b> ${kindTag(v)}<div>${esc(areaName(v.area_id))} · <span class="num">${esc(v.phone)}</span> · ${esc(v.ref)}</div></div>
+      <div class="who"><b>${esc(v.name)}</b> ${kindTag(v)}${flagTags(S.flags?.get(v.id))}<div>${esc(areaName(v.area_id))} · <span class="num">${esc(v.phone)}</span> · ${esc(v.ref)}</div></div>
       <div class="act"><span class="pill ${v.status}">${STATUS[v.status]}</span>${v.pay_method ? `<span class="pill${v.pay_method === "none" ? "" : " money"}">${esc(v.pay_method === "none" ? "Didn't pay" : jd(v.amount))}</span>` : ""}${act}</div>
     </div>`;
   }

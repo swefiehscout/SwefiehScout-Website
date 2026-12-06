@@ -478,7 +478,6 @@ pre.wa { white-space: pre-wrap; background: var(--bg); border-radius: 10px; padd
 @media (max-width: 899px) { .mobile-bar { flex-wrap: wrap; row-gap: 8px; padding-bottom: 8px; } }
 .wcard .wmore { display: none; }
 /* ===== Phones: everything at a glance, like the laptop (nothing removed, just tighter) ===== */
-.chk-more { display: none; }
 @media (max-width: 640px) {
   /* Figures: smaller tiles */
   .tiles { gap: 8px; }
@@ -495,13 +494,17 @@ pre.wa { white-space: pre-wrap; background: var(--bg); border-radius: 10px; padd
   .item .act { grid-column: 2; grid-row: 1; justify-content: flex-end; gap: 6px; flex-wrap: nowrap; }
   .item .act .btn.small { min-height: 30px; padding: 0 10px; font-size: 13px; }
   .list { gap: 6px; }
-  /* "Please check": the first 3 lines, then Show all */
-  .checks .row { flex-wrap: nowrap; align-items: center; }
-  .checks .row .btn { flex: none; }
-  .checks .row span { min-width: 0; font-size: 13.5px; }
-  .checks:not(.open) .row:nth-of-type(n+4) { display: none; }
-  .checks .chk-more { display: inline-flex; justify-self: start; }
 }
+.tag { display: inline-flex; align-items: center; border-radius: 999px; padding: 1px 8px; font-size: 12px; font-weight: 600; white-space: nowrap; vertical-align: 1px; }
+.tag.warn { background: var(--call-soft); color: var(--call); }
+/* Tags on a booking saying what needs a check */
+.who .tag { margin-inline-start: 6px; }
+.cdot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--call); margin-inline-start: 4px; vertical-align: super; }
+/* Filter and car buttons sit in one row (swipe it when they don't all fit), so none is left alone on a line */
+.chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chips > .chip { flex: none; white-space: nowrap; }
+@media (max-width: 640px) { .chips { margin-inline: -16px; padding-inline: 16px; scroll-padding-inline: 16px; } }
 /* Search (side panel button and pop-up), the same as December */
 .side .btn.find { width: 100%; justify-content: flex-start; color: var(--muted); margin-bottom: 2px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .results { display: grid; gap: 6px; max-height: 60vh; overflow: auto; }

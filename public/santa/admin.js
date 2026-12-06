@@ -127,22 +127,22 @@
     return i > 0 ? km(...point(r[i - 1]), ...point(b)) : null;
   }
 
-  function problems() {
-    const list = [], set = new Set(slots());
+  // What needs a check on each booking, as short tags (shown on the booking, with a "Needs a check" filter).
+  function flagMap() {
+    const m = new Map(), set = new Set(slots());
+    const add = (b, t) => { const l = m.get(b.id) || []; if (!l.includes(t)) l.push(t); m.set(b.id, l); };
     for (const b of S.bookings) {
       if (!ACTIVE.includes(b.status)) continue;
-      if (b.lat == null || b.lng == null) list.push([b, "has no map pin"]);
-      if (!b.car_id || !b.slot_time) list.push([b, "has no car or time"]);
-      else if (!set.has(hhmm(b.slot_time)) || (carById(b.car_id) && !carWorks(carById(b.car_id), hhmm(b.slot_time)))) list.push([b, "is outside its car's hours"]);
-      else if (!carById(b.car_id)?.active) list.push([b, "is on a car that's switched off"]);
-      else if (override(b.car_id, hhmm(b.slot_time))?.blocked) list.push([b, "is on a blocked time"]);
+      if (b.lat == null || b.lng == null) add(b, "No location");
+      if (!b.car_id || !b.slot_time) add(b, "No time");
+      else if (!set.has(hhmm(b.slot_time)) || (carById(b.car_id) && !carWorks(carById(b.car_id), hhmm(b.slot_time)))) add(b, "Outside hours");
+      else if (!carById(b.car_id)?.active) add(b, "Car switched off");
+      else if (override(b.car_id, hhmm(b.slot_time))?.blocked) add(b, "Blocked time");
     }
-    for (const c of activeCars()) for (const s of slots()) {
-      const n = inCell(c.id, s).length, cap = capacity(c.id, s);
-      if (n > cap) list.push([inCell(c.id, s)[n - 1], `shares ${c.name} at ${shortTime(s)} (room for ${cap})`]);
-    }
-    return list;
+    for (const c of activeCars()) for (const t of slots()) if (inCell(c.id, t).length > capacity(c.id, t)) inCell(c.id, t).forEach((b) => add(b, "Double booked"));
+    return m;
   }
+  const flagTags = (l) => (l || []).map((t) => `<span class="tag warn">${esc(t)}</span>`).join("");
 
   // ---------- Toast with undo ----------
   let toastTimer, undoFn = null;
@@ -327,6 +327,8 @@
     const scroll = document.querySelector(".grid-wrap")?.scrollTop;
     ({ bookings: viewBookings, schedule: viewSchedule, waitlist: viewWaitlist, routes: viewRoutes,
        donations: viewDonations, print: viewPrint, messages: viewMessages, setup: viewSetup, activity: viewActivity })[S.tab]();
+    // Phones: a swipeable row of buttons scrolls to show the one that's pressed.
+    document.querySelectorAll(".chips").forEach((c) => { const on = c.querySelector('[aria-pressed="true"]'); if (on && c.scrollWidth > c.clientWidth) c.scrollLeft = on.offsetLeft - c.offsetLeft - (c.clientWidth - on.offsetWidth) / 2; });
     if (scroll != null && document.querySelector(".grid-wrap")) document.querySelector(".grid-wrap").scrollTop = scroll;
     if (focusId?.startsWith("keep-") && $(focusId)) { const el = $(focusId); el.focus(); el.setSelectionRange?.(el.value.length, el.value.length); }
   }
@@ -343,12 +345,13 @@
     const pct = cap ? Math.round((active.length / cap) * 100) : 0;
     const count = (st) => S.bookings.filter((b) => b.status === st).length;
     const raised = S.bookings.reduce((s, b) => s + (Number(b.amount) || 0), 0);
-    const probs = problems();
+    const flags = (S.flags = flagMap());
 
-    const FILTERS = [["all", "All"], ["new", "To call"], ["confirmed", "Confirmed"], ["waitlist", "Waitlist"], ["done", "Visited"], ["cancelled", "Cancelled"]];
+    const FILTERS = [["all", "All"], ["new", "To call"], ["confirmed", "Confirmed"], ["check", "Needs a check"], ["waitlist", "Waitlist"], ["done", "Visited"], ["cancelled", "Cancelled"]];
+    const inFilter = (b, k = S.filter) => (k === "all" ? b.status !== "cancelled" : k === "check" ? flags.has(b.id) : b.status === k);
     const q = S.search.trim().toLowerCase();
     const list = S.bookings
-      .filter((b) => S.filter === "all" ? b.status !== "cancelled" : b.status === S.filter)
+      .filter((b) => inFilter(b))
       .filter((b) => !q || [b.ref, b.name, b.phone, b.email, areaName(b.area_id), carName(b.car_id)].join(" ").toLowerCase().includes(q))
       .sort((a, b) => (a.slot_time ? toMin(hhmm(a.slot_time)) : 9999) - (b.slot_time ? toMin(hhmm(b.slot_time)) : 9999) || (a.car_id || 99) - (b.car_id || 99));
 
@@ -359,16 +362,12 @@
         <button class="tile wait" data-go="waitlist"><b>${count("waitlist")}</b><span>Waiting for a place</span></button>
         <button class="tile money" data-go="donations"><b>${jd(raised)}</b><span>Donations recorded</span></button>
       </div>
-      ${probs.length ? `<div class="panel checks" style="border-color:var(--call)"><h3>Please check ${probs.length === 1 ? "this booking" : `these ${probs.length} bookings`}</h3>
-        ${probs.map(([b, why]) => `<div class="row"><button class="btn small" data-open="${b.id}">${esc(b.name)}</button><span class="muted">${esc(why)}</span></div>`).join("")}${probs.length > 3 ? `<button class="btn small chk-more" data-chkmore>Show all ${probs.length}</button>` : ""}</div>` : ""}
       <input class="search" id="keep-search" type="search" placeholder="Find a family: name, phone, booking number or area" value="${esc(S.search)}" autocomplete="off">
-      <div class="chips">${FILTERS.map(([k, t]) => `<button class="chip" data-filter="${k}" aria-pressed="${S.filter === k}">${t}<span class="n">${k === "all" ? S.bookings.filter((b) => b.status !== "cancelled").length : count(k)}</span></button>`).join("")}</div>
+      <div class="chips">${FILTERS.map(([k, t]) => `<button class="chip" data-filter="${k}" aria-pressed="${S.filter === k}">${t}<span class="n">${S.bookings.filter((b) => inFilter(b, k)).length}</span></button>`).join("")}</div>
       <div class="list">${list.map(itemHtml).join("") || `<div class="empty">${q ? "No family matches your search." : "Nothing here yet."}</div>`}</div>`;
 
     $("keep-search").oninput = (e) => { S.search = e.target.value; render(); };
     wireCommon();
-    // Phones: the first 3 "Please check" lines, then Show all.
-    $("main").querySelectorAll("[data-chkmore]").forEach((el) => (el.onclick = () => { el.closest(".checks").classList.add("open"); el.remove(); }));
   }
   function itemHtml(b) {
     const when = b.slot_time
@@ -379,7 +378,7 @@
       : b.status === "waitlist" ? `<button class="btn small" data-go="waitlist">Find a place</button>` : "";
     return `<div class="item" data-open="${b.id}" role="button" tabindex="0">
       <div class="when">${when}</div>
-      <div class="who"><b>${esc(b.name)}</b><div>${esc(areaName(b.area_id))} · <span class="num">${esc(b.phone)}</span> · ${esc(b.ref)}</div></div>
+      <div class="who"><b>${esc(b.name)}</b>${flagTags(S.flags?.get(b.id))}<div>${esc(areaName(b.area_id))} · <span class="num">${esc(b.phone)}</span> · ${esc(b.ref)}</div></div>
       <div class="act"><span class="pill ${b.status}">${STATUS[b.status]}</span>${howOf(b) ? `<span class="pill${howOf(b) === "none" ? "" : " money"}">${esc(howOf(b) === "none" ? "Didn't pay" : jd(b.amount))}</span>` : ""}${act}</div>
     </div>`;
   }
