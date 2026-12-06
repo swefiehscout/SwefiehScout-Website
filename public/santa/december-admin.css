@@ -619,6 +619,12 @@ body.fit-grid main { max-width: none; padding-bottom: 14px; }
 .ptime { font-weight: 600; }
 .pwho { display: grid; gap: 2px; min-width: 0; justify-items: start; }
 .pwho > .muted { font-size: 13px; }
+.pname { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+/* Tables (the By car totals), the same as Christmas Eve */
+table.tbl { width: 100%; border-collapse: collapse; }
+.tbl th { text-align: start; font-weight: 500; color: var(--muted); font-size: 13px; padding: 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.tbl td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.tbl-wrap { overflow-x: auto; }
 .prow input, .prow select { min-height: 40px; }
 .prow .saved { font-size: 12px; }
 @media (max-width: 640px) {

@@ -826,7 +826,7 @@
     const howOpts = (v) => `<option value="">Not recorded</option>` + Object.entries(PAY).map(([k, t]) => `<option value="${k}" ${v.pay_method === k ? "selected" : ""}>${t}</option>`).join("");
     const row = (v) => `<div class="prow" data-pay="${v.id}">
         <span class="ptime num">${esc(tclock(v.visit_time))}</span>
-        <span class="pwho"><b>${esc(v.name)}</b> ${kindTag(v)}<span class="muted">${esc(areaName(v.area_id))}${v.pay_plan ? ` · said ${esc(PAY[v.pay_plan])}` : ""} · <span class="pill ${v.status}">${STATUS[v.status]}</span></span></span>
+        <span class="pwho"><span class="pname"><b>${esc(v.name)}</b> ${kindTag(v)}</span><span class="muted">${esc(areaName(v.area_id))}${v.pay_plan ? ` · said ${esc(PAY[v.pay_plan])}` : ""} · <span class="pill ${v.status}">${STATUS[v.status]}</span></span></span>
         <input type="number" min="0" step="0.5" inputmode="decimal" data-k="amount" value="${v.amount ?? ""}" placeholder="JD" aria-label="Amount (JD) for ${esc(v.name)}">
         <select data-k="pay_method" aria-label="How ${esc(v.name)} paid">${howOpts(v)}</select>
         <span class="saved" data-saved></span></div>`;
@@ -1365,10 +1365,12 @@
           <label class="f"><span>Name</span><input id="d-name" value="${esc(v.name)}"></label>
           <label class="f"><span>Mobile</span><input id="d-phone" value="${esc(v.phone)}" inputmode="tel"></label>
           <label class="f"><span>Area</span><select id="d-area">${areaOptions(v.area_id)}</select></label>
-          <label class="f"><span>Google Maps link</span><input id="d-maps" value="${esc(v.maps_link)}" placeholder="Paste the link they sent"></label>
         </div>
-        <label class="f"><span>Building, floor &amp; directions</span><input id="d-address" value="${esc(v.address_details)}"></label>
         <label class="f"><span>Family's notes</span><textarea id="d-notes" rows="2">${esc(v.notes)}</textarea></label>
+      </div>
+      <div class="sec"><h3>Location</h3>
+        <label class="f"><span>Google Maps link</span><input id="d-maps" value="${esc(v.maps_link)}" placeholder="Paste the link they sent"></label>
+        <label class="f"><span>Building, floor &amp; directions</span><input id="d-address" value="${esc(v.address_details)}"></label>
       </div>
       <div class="sec" id="d-pay-sec"><h3>Payment</h3>
         <label class="f"><span>They said they'd pay by</span><select id="d-plan"><option value="">Not said</option>${Object.entries(PAY).filter(([k]) => k !== "none").map(([k, t]) => `<option value="${k}" ${v.pay_plan === k ? "selected" : ""}>${t}</option>`).join("")}</select></label>

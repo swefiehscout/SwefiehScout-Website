@@ -695,7 +695,7 @@
     const howOpts = (b) => `<option value="">Not recorded</option>` + Object.entries(HOW).map(([k, t]) => `<option value="${k}" ${howOf(b) === k ? "selected" : ""}>${t}</option>`).join("");
     const row = (b) => `<div class="prow" data-pay="${b.id}">
         <span class="ptime num">${esc(shortTime(hhmm(b.slot_time)))}</span>
-        <span class="pwho"><b>${esc(b.name)}</b><span class="muted">${esc(areaName(b.area_id))}${b.payment_method ? ` · said ${esc(PAY[b.payment_method])}` : ""} · <span class="pill ${b.status}">${STATUS[b.status]}</span></span></span>
+        <span class="pwho"><span class="pname"><b>${esc(b.name)}</b></span><span class="muted">${esc(areaName(b.area_id))}${b.payment_method ? ` · said ${esc(PAY[b.payment_method])}` : ""} · <span class="pill ${b.status}">${STATUS[b.status]}</span></span></span>
         <input type="number" min="0" step="0.5" inputmode="decimal" data-k="amount" value="${howOf(b) && howOf(b) !== "none" ? b.amount : ""}" placeholder="JD" aria-label="Amount (JD) for ${esc(b.name)}">
         <select data-k="how" aria-label="How ${esc(b.name)} paid">${howOpts(b)}</select>
         <span class="saved" data-saved></span></div>`;
