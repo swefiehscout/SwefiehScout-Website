@@ -1558,12 +1558,16 @@
     } catch (e) {}
     location.reload();
   }
-  const signOut = async () => {
-    if (demo && !demoLocal) return toggleDemo();
-    await logEvent("signed out", "Signed out (December)");
-    await sb.auth.signOut();
+  // Sign out always works: leave demo mode, tell the server (at most 4 seconds), then make this browser
+  // forget the login even if the server didn't answer.
+  const signOutFully = async (log) => {
+    try { await Promise.race([log(), new Promise((r) => setTimeout(r, 2000))]); } catch (e) {}
+    try { ["santa-demo", "santa-demo-session", "santa-dec-demo", "santa-dec-demo-session"].forEach((k) => sessionStorage.removeItem(k)); } catch (e) {}
+    try { await Promise.race([sb.auth.signOut(), new Promise((r) => setTimeout(r, 4000))]); } catch (e) {}
+    try { Object.keys(localStorage).filter((k) => /^sb-.*-auth-token/.test(k)).forEach((k) => localStorage.removeItem(k)); } catch (e) {}
     location.reload();
   };
+  const signOut = () => signOutFully(() => (demo ? null : logEvent("signed out", "Signed out (December)")));
   document.querySelectorAll(".js-logout").forEach((b) => (b.onclick = signOut));
   // Phone: the "More" tab opens the remaining sections.
   document.querySelector("[data-more]").onclick = () => modal("More", `<div class="menu">
