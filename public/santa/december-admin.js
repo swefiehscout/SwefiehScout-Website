@@ -20,7 +20,7 @@
 
   const S = {
     me: "", isOwner: false, team: [], tab: "calendar", day: null,
-    settings: null, days: [], cars: [], dayCars: [], overrides: [], visits: [], areas: [],
+    settings: null, days: [], cars: [], dayCars: [], dayAreas: [], overrides: [], visits: [], areas: [],
     dayCar: null, sheetDay: null, sheetCar: null, filter: "all", search: "", moving: null,
     log: null, logMore: false, logQ: "", pendingRender: false,
   };
@@ -54,6 +54,10 @@
   const seasonVisits = () => S.visits.filter((v) => String(v.day).startsWith(year() + "-12-"));
 
   const dayRow = (d) => S.days.find((x) => x.day === d);
+  // The areas a day takes (an empty list = every area), set in the day's settings.
+  const dayAreas = (d) => S.dayAreas.filter((x) => x.day === d).map((x) => x.area_id);
+  const takesArea = (d, id) => { const l = dayAreas(d); return !l.length || l.includes(Number(id)); };
+  const areaNote = (d, id) => (id && !takesArea(d, id) ? `${dayShort(d)} only takes ${dayAreas(d).map(areaName).join(", ")}. You can still save it.` : "");
   function dayInfo(d) {
     const x = dayRow(d) || {}, s = S.settings;
     return { open: x.open ?? true, start: hhmm(s.start_time), end: hhmm(s.end_time) };
@@ -122,6 +126,8 @@
     if (noTime.length) w.push(`No time yet for ${noTime.map((v) => v.name).join(", ")}.`);
     if (!info.open && live.length) w.push(`This day is set to not running, but it has ${plural(live.length, "booking")}.`);
     const noMap = live.filter((v) => v.status !== "done" && !mapsLink(v));
+    const away = live.filter((v) => v.area_id && !takesArea(d, v.area_id));
+    if (away.length) w.push(`${away.length === 1 ? `${away[0].name} is` : `${away.length} bookings are`} from an area this day doesn't take (tagged in Bookings).`);
     if (noMap.length) w.push(`${noMap.length === 1 ? `${noMap[0].name} has` : `${noMap.length} families have`} no location yet (tagged in Bookings).`);
     if (d < todayJo()) {
       const open = live.filter((v) => v.status === "new");
@@ -145,6 +151,7 @@
         if (ACTIVE.includes(v.status) && !v.visit_time) add(v, "No time");
         if (multi && ACTIVE.includes(v.status) && v.visit_time && T.laneOf(v) === "none") add(v, "No car");
         if (v.status !== "done" && !mapsLink(v)) add(v, "No location");
+        if (v.area_id && !takesArea(d, v.area_id)) add(v, "Area not on this day");
       }
     }
     return m;
@@ -177,6 +184,8 @@
       sb.from("dec_day_cars").select("*"),
       sb.from("dec_slot_overrides").select("*"),
     ]);
+    const da = await sb.from("dec_day_areas").select("*");
+    S.dayAreas = da.error ? [] : da.data || [];
     const bad = r.find((x) => x.error);
     if (bad) {
       console.error(bad.error);
@@ -329,6 +338,7 @@
       if (s.free === 0) return `<span class="db full">Full</span>`;
       if (s.free <= 2) return `<span class="db few">${s.free === 1 ? "1 place left" : "2 places left"}</span>`;
       if (dayNum(d) - dayNum(today) < S.settings.cutoff_days) return `<span class="db phone">Phone only</span>`;
+      if (dayAreas(d).length) return `<span class="db area" title="${esc(dayAreas(d).map(areaName).join(", "))}">Some areas</span>`;
       return "";
     };
     // Friday and Saturday (the weekend in Jordan) get a soft tint.
@@ -586,7 +596,7 @@
     const all = visitDays(), i = all.indexOf(d), prev = all[i - 1], next = all[i + 1];
     const today = todayJo();
     const row = dayRow(d) || {};
-    const changed = T.dayChanged(d) || row.open === false;
+    const changed = T.dayChanged(d) || row.open === false || dayAreas(d).length > 0;
     $("main").innerHTML = `
       <div class="dayhead">
         <button class="btn small" data-go="calendar">‹ Calendar</button>
@@ -595,6 +605,7 @@
         <button class="btn small" ${prev ? `data-day="${prev}"` : "disabled"} aria-label="Previous day">‹</button>
         <button class="btn small" ${next ? `data-day="${next}"` : "disabled"} aria-label="Next day">›</button>
       </div>
+      ${dayAreas(d).length ? `<p class="muted dayareas">Only takes bookings from: <b>${esc(dayAreas(d).map(areaName).sort().join(", "))}</b></p>` : ""}
       ${warn.length ? `<div class="panel warnbox"><h3>Please check</h3><ul>${warn.map((w) => `<li>${esc(w)}</li>`).join("")}</ul></div>` : ""}
       ${scheduleHtml(d)}
       <div class="row"><button class="btn" id="d-add">+ Add a booking on this day</button><button class="btn" data-sheet="${d}">Driver sheet for this day</button></div>`;
@@ -645,10 +656,12 @@
       S.visits = S.visits.map((x) => (x.id === v.id ? { ...x, car_id: target } : x));
     }
     S.dayCars = keepDayCars; S.days = keepDays; S.visits = keepVisits;
-    if (!confirm(`Put ${dayShort(d)} back to the usual: ${carName(usual[0])} only, on the usual hours?${moves.length ? ` ${plural(moves.length, "booking")} will move to ${carName(usual[0])}.` : ""}`)) return;
+    if (!confirm(`Put ${dayShort(d)} back to the usual: ${carName(usual[0])} only, on the usual hours, taking every area?${moves.length ? ` ${plural(moves.length, "booking")} will move to ${carName(usual[0])}.` : ""}`)) return;
     const e1 = (await sb.from("dec_day_cars").delete().eq("day", d)).error;
     const e2 = (await sb.from("dec_days").delete().eq("day", d)).error;
-    if (e1 || e2) return toast("Not saved: " + (e1 || e2).message);
+    const e3 = dayAreas(d).length ? (await sb.from("dec_day_areas").delete().eq("day", d)).error : null;
+    if (e1 || e2 || e3) return toast("Not saved: " + (e1 || e2 || e3).message);
+    S.dayAreas = S.dayAreas.filter((x) => x.day !== d);
     S.dayCars = S.dayCars.filter((x) => x.day !== d);
     S.days = S.days.filter((x) => x.day !== d);
     for (const [v, c] of moves) await update(v, { car_id: c }, true);
@@ -695,7 +708,10 @@
       open: dayInfo(d).open,
       cars: carsOn(d).map((c) => ({ id: c.id, name: c.name, driver: c.driver || "", phone: c.phone || "", start: hhmm(c.start_time) || season.a, end: hhmm(c.end_time) || season.z })),
     };
-    const changedNow = T.dayChanged(d) || !!dayRow(d);
+    const oldAreas = dayAreas(d);
+    draft.areas = [...oldAreas];
+    const changedNow = T.dayChanged(d) || !!dayRow(d) || oldAreas.length > 0;
+    const areaList = S.areas.filter((a) => a.active || oldAreas.includes(a.id));
     const carHtml = () => draft.cars.map((c, i) => `<div class="carcard">
         <div class="carcard-top"><b>${esc(c.name)}</b>${draft.cars.length > 1 ? `<button class="btn small danger" data-rm="${i}">Remove</button>` : ""}</div>
         <div class="g2">
@@ -710,13 +726,22 @@
         <p class="muted" style="margin:0;font-size:13.5px">The hours start as the usual ones from Setup (${esc(shortClock(season.a))} to ${esc(shortClock(season.z))}). Change them here for ${esc(dayShort(d))} only. If a car already has a booking outside its hours, they stretch to cover it. Any car goes to any area: each extra car adds places at every time on the website.</p>
         <div class="carcards" id="x-cars">${carHtml()}</div>
         <div><button class="btn" id="x-add">+ Add a car</button></div>
+      </div>
+      <div class="sec"><h3>Areas</h3>
+        <div class="seg" id="x-amode"><button type="button" data-am="all" aria-pressed="${!oldAreas.length}">All areas</button><button type="button" data-am="some" aria-pressed="${oldAreas.length > 0}">Only some areas</button></div>
+        <div id="x-areas" ${oldAreas.length ? "" : "hidden"}>
+          <p class="muted" style="margin:0 0 8px;font-size:13.5px">Families from other areas can't pick ${esc(dayShort(d))} on the website. Bookings already made stay as they are.</p>
+          <div class="areapick">${areaList.map((a) => `<label><input type="checkbox" data-area="${a.id}" ${oldAreas.includes(a.id) ? "checked" : ""}> ${esc(a.name_en)}</label>`).join("")}</div>
+        </div>
       </div>`,
       `<button class="btn primary" id="x-save">Save</button>${changedNow ? `<button class="btn" id="x-reset">Back to usual</button>` : ""}<button class="btn" id="x-cancel">Cancel</button>`,
       (close) => {
         $("x-cancel").onclick = close;
         if ($("x-reset")) $("x-reset").onclick = () => { close(); resetDay(d); };
+        wireSeg("x-amode", "am", (m) => { $("x-areas").hidden = m !== "some"; });
         const sync = () => {
           draft.open = $("x-open").checked;
+          draft.areas = segValue("x-amode", "am") === "some" ? [...$("x-areas").querySelectorAll("[data-area]:checked")].map((el) => Number(el.dataset.area)) : [];
           $("x-cars").querySelectorAll("[data-i]").forEach((el) => { draft.cars[Number(el.dataset.i)][el.dataset.k] = el.value.trim(); });
         };
         const wire = () => {
@@ -739,6 +764,8 @@
         };
         $("x-save").onclick = async () => {
           sync();
+          if (segValue("x-amode", "am") === "some" && !draft.areas.length) return toast("Tick at least one area, or choose All areas.");
+          const areasSame = draft.areas.length === oldAreas.length && draft.areas.every((id) => oldAreas.includes(id));
           for (const c of draft.cars) {
             if (!c.start || !c.end) return toast(`Fill in both hours for ${c.name}.`);
             if (tmin(c.end) <= tmin(c.start)) return toast(`${c.name} must finish after it starts.`);
@@ -774,7 +801,9 @@
           }
           Object.assign(S, keep);
           const carsUsual = plain(carRows);
-          if (draft.open && carsUsual && !changedNow) { close(); return toast("Nothing changed: it's still a usual day."); }
+          if (draft.open && carsUsual && !changedNow && !draft.areas.length) { close(); return toast("Nothing changed: it's still a usual day."); }
+          const away = draft.areas.length && !areasSame ? visitsOn(d).filter((v) => ["new", "confirmed"].includes(v.status) && v.area_id && !draft.areas.includes(v.area_id)) : [];
+          if (away.length && !confirm(`${away.length === 1 ? `${away[0].name} (${areaName(away[0].area_id)}) is from an area` : `${away.length} bookings on ${dayShort(d)} are from areas (${away.map((v) => areaName(v.area_id)).filter((x, i, l) => l.indexOf(x) === i).join(", ")})`} this day won't take. ${away.length === 1 ? "It stays" : "They stay"} booked; only new website bookings are limited. Save?`)) return;
           if (!draft.open && visitsOn(d).some((v) => ["new", "confirmed"].includes(v.status)) && dayInfo(d).open
             && !confirm(`${dayLong(d)} has bookings. Set it to not running anyway? They stay as they are; only new bookings stop.`)) return;
           const e1 = draft.open ? (await sb.from("dec_days").delete().eq("day", d)).error : (await sb.from("dec_days").upsert(dayNew)).error;
@@ -782,12 +811,19 @@
           const e2 = (await sb.from("dec_day_cars").delete().eq("day", d)).error;
           if (e2) return toast("Not saved: " + e2.message);
           if (!carsUsual) { const { error } = await sb.from("dec_day_cars").insert(carRows); if (error) return toast("Not saved: " + error.message); }
+          if (!areasSame) {
+            const e3 = (await sb.from("dec_day_areas").delete().eq("day", d)).error;
+            if (e3) return toast("Not saved: " + e3.message);
+            const areaRows = draft.areas.map((id) => ({ day: d, area_id: id }));
+            if (areaRows.length) { const { error } = await sb.from("dec_day_areas").insert(areaRows); if (error) return toast("Not saved: " + error.message); }
+            S.dayAreas = S.dayAreas.filter((x) => x.day !== d).concat(areaRows);
+          }
           S.days = S.days.filter((x) => x.day !== d).concat(draft.open ? [] : [dayNew]);
           S.dayCars = S.dayCars.filter((x) => x.day !== d).concat(carsUsual ? [] : carRows);
           for (const [v, c] of moves) await update(v, { car_id: c }, true);
           close();
           const said = [moves.length ? `${plural(moves.length, "booking")} moved` : "", stretched.length ? `hours stretched to cover bookings: ${stretched.join(", ")}` : ""].filter(Boolean).join("; ");
-          toast(draft.open && carsUsual ? `${dayShort(d)} is back to usual` : `Saved for ${dayShort(d)}${said ? `. ${said[0].toUpperCase()}${said.slice(1)}.` : ""}`);
+          toast(draft.open && carsUsual && !draft.areas.length ? `${dayShort(d)} is back to usual` : `Saved for ${dayShort(d)}${said ? `. ${said[0].toUpperCase()}${said.slice(1)}.` : ""}`);
           render();
         };
       });
@@ -1297,12 +1333,14 @@
           if (t) { const why = roomFor({ id: null }, d, key(), t, $("q-until").value || null); if (why) w.push(why); }
           if ($("q-until").value && t && tmin($("q-until").value) <= tmin(t)) w.push("Until must be after the time.");
           if (!dayInfo(d).open) w.push(`${dayShort(d)} is set to not running.`);
-          $("q-warn").innerHTML = w.map((x) => `<div class="note">${esc(x)}</div>`).join("");
+          const an = areaNote(d, $("q-area").value);
+          $("q-warn").innerHTML = (w.concat(an ? [an] : [])).map((x) => `<div class="note">${esc(x)}</div>`).join("");
           return w;
         };
         drawCar(preset.car || null);
         drawSlots(preset.time || "");
         $("q-day").onchange = () => { drawCar(null); drawSlots(""); warn(); };
+        $("q-area").addEventListener("change", warn);
         $("q-slot").onchange = warn;
         $("q-until").onchange = warn;
         $("q-best").onclick = () => {
@@ -1421,7 +1459,8 @@
           if (ACTIVE.includes(status) && t) { const why = roomFor(v, day(), key(), t, until); if (why) w.push(why); }
           if (until && t && tmin(until) <= tmin(t)) w.push("Until must be after the time.");
           if ($("d-phone").value && !normPhone($("d-phone").value)) w.push("The mobile number doesn't look like a Jordanian number.");
-          $("d-warn").innerHTML = w.map((x) => `<div class="note">${esc(x)}</div>`).join("");
+          const an = areaNote(day(), $("d-area").value);
+          $("d-warn").innerHTML = (w.concat(an ? [an] : [])).map((x) => `<div class="note">${esc(x)}</div>`).join("");
           return w;
         };
         drawCar(v.car_id);
@@ -1430,6 +1469,7 @@
         $("d-slot").onchange = warn;
         $("d-until").onchange = warn;
         $("d-phone").onchange = warn;
+        $("d-area").addEventListener("change", warn);
         $("d-status").querySelectorAll("[data-st]").forEach((el) => (el.onclick = () => {
           status = el.dataset.st;
           $("d-status").querySelectorAll("[data-st]").forEach((x) => x.setAttribute("aria-pressed", x.dataset.st === status));

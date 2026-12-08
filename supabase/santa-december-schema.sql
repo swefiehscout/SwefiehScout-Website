@@ -73,6 +73,14 @@ create table if not exists dec_day_cars (
   primary key (day, car_id)
 );
 
+-- A day's own areas (its settings): the only areas that day takes bookings from.
+-- A day with no rows takes every area.
+create table if not exists dec_day_areas (
+  day     date not null,
+  area_id int  not null references dec_areas(id) on delete cascade,
+  primary key (day, area_id)
+);
+
 -- Per day + lane + slot: other number of places and/or blocked. car_key is the car's id on a
 -- day with two or more running cars, and 0 for the single lane of a one-car day.
 create table if not exists dec_slot_overrides (
@@ -228,13 +236,21 @@ language sql stable security definer set search_path = public as $$
   where s.id = 1;
 $$;
 
--- The lane the website books at a time, or null if no car has room: any running car,
+-- Does this day take bookings from this area? (Yes when the day has no area list.)
+create or replace function dec_day_takes(p_day date, p_area int) returns boolean
+language sql stable security definer set search_path = public as $$
+  select not exists (select 1 from dec_day_areas where day = p_day)
+      or exists (select 1 from dec_day_areas where day = p_day and area_id = p_area);
+$$;
+
+-- The lane the website books at a time, or null if no car has room (or the day doesn't take
+-- this area): any running car,
 -- the one with the most room first, then the one with fewer visits that day.
--- (p_area is kept for the callers but doesn't choose the car.)
+-- (p_area doesn't choose the car; it only checks the day takes that area.)
 create or replace function dec_home_lane(p_day date, p_m int, p_area int) returns int
 language sql stable security definer set search_path = public as $$
   select l.car_key from dec_lanes(p_day) l
-  where dec_lane_free(p_day, l.car_key, p_m) > 0
+  where dec_lane_free(p_day, l.car_key, p_m) > 0 and dec_day_takes(p_day, p_area)
   order by dec_lane_free(p_day, l.car_key, p_m) desc,
            (select count(*) from dec_visits v where v.day = p_day and v.car_id = l.car_key
               and v.status in ('new','confirmed','done')),
@@ -280,6 +296,7 @@ language sql stable security definer set search_path = public as $$
               from dec_areas where active),
     'days', (select jsonb_agg(jsonb_build_object(
                'day', i.day,
+               'areas', (select jsonb_agg(a.area_id order by a.area_id) from dec_day_areas a where a.day = i.day),
                'state', case
                  when extract(day from i.day) = 24 then 'eve'
                  when i.day < t.today then 'past'
@@ -363,6 +380,9 @@ begin
   end if;
   if not exists (select 1 from dec_areas where id = p_area and active) then
     return jsonb_build_object('ok', false, 'reason', 'area');
+  end if;
+  if not dec_day_takes(v_day, p_area) then
+    return jsonb_build_object('ok', false, 'reason', 'area_day');
   end if;
   if length(trim(coalesce(p_maps_link, ''))) < 8
      or trim(p_maps_link) !~* '(google\.[a-z.]+/maps|maps\.google|goo\.gl|maps\.app)' then
@@ -466,6 +486,7 @@ begin
       when 'december car'      then rec ->> 'name'
       when 'december day car'  then concat((select name from dec_cars where id = (rec ->> 'car_id')::int), ' on ', to_char((rec ->> 'day')::date, 'FMDD Mon'))
       when 'december area'     then rec ->> 'name_en'
+      when 'december day area' then concat((select name_en from dec_areas where id = (rec ->> 'area_id')::int), ' on ', to_char((rec ->> 'day')::date, 'FMDD Mon'))
       when 'december time slot' then concat(to_char((rec ->> 'day')::date, 'FMDD Mon'), ' ', left(rec ->> 'slot_time', 5))
       when 'december settings' then 'December settings'
     end,
@@ -508,6 +529,8 @@ create trigger dec_log_days     after insert or update or delete on dec_days    
 create trigger dec_log_cars     after insert or update or delete on dec_cars     for each row execute function dec_log_activity('december car');
 create trigger dec_log_areas    after insert or update or delete on dec_areas    for each row execute function dec_log_activity('december area');
 create trigger dec_log_day_cars after insert or update or delete on dec_day_cars for each row execute function dec_log_activity('december day car');
+drop trigger if exists dec_log_day_areas on dec_day_areas;
+create trigger dec_log_day_areas after insert or update or delete on dec_day_areas for each row execute function dec_log_activity('december day area');
 create trigger dec_log_overrides after insert or update or delete on dec_slot_overrides for each row execute function dec_log_activity('december time slot');
 create trigger dec_log_settings after insert or update or delete on dec_settings for each row execute function dec_log_activity('december settings');
 
@@ -518,6 +541,7 @@ create trigger dec_log_settings after insert or update or delete on dec_settings
 alter table dec_settings      enable row level security;
 alter table dec_areas         enable row level security;
 alter table dec_day_cars      enable row level security;
+alter table dec_day_areas     enable row level security;
 alter table dec_slot_overrides enable row level security;
 alter table dec_activity_log  enable row level security;
 alter table dec_days          enable row level security;
@@ -528,6 +552,7 @@ alter table dec_visit_history enable row level security;
 drop policy if exists admin_all on dec_settings;
 drop policy if exists admin_all on dec_areas;
 drop policy if exists admin_all on dec_day_cars;
+drop policy if exists admin_all on dec_day_areas;
 drop policy if exists admin_all on dec_slot_overrides;
 drop policy if exists admin_all on dec_activity_log;
 drop policy if exists admin_all on dec_days;
@@ -537,6 +562,7 @@ drop policy if exists admin_all on dec_visit_history;
 create policy admin_all on dec_activity_log  for all to authenticated using (is_admin()) with check (is_admin());
 create policy admin_all on dec_areas         for all to authenticated using (is_admin()) with check (is_admin());
 create policy admin_all on dec_day_cars      for all to authenticated using (is_admin()) with check (is_admin());
+create policy admin_all on dec_day_areas     for all to authenticated using (is_admin()) with check (is_admin());
 create policy admin_all on dec_slot_overrides for all to authenticated using (is_admin()) with check (is_admin());
 create policy admin_all on dec_settings      for all to authenticated using (is_admin()) with check (is_admin());
 create policy admin_all on dec_days          for all to authenticated using (is_admin()) with check (is_admin());
@@ -560,6 +586,7 @@ revoke execute on function dec_lanes(date)                 from public, anon, au
 revoke execute on function dec_slot_list(date)             from public, anon, authenticated;
 revoke execute on function dec_lane_free(date, int, int)   from public, anon, authenticated;
 revoke execute on function dec_home_lane(date, int, int)   from public, anon, authenticated;
+revoke execute on function dec_day_takes(date, int)        from public, anon, authenticated;
 
 revoke execute on function dec_public_config() from public;
 revoke execute on function dec_public_slots(date, int) from public;

@@ -6,7 +6,7 @@
 // Imitates the Supabase calls the two pages make, storing a sample December in this browser
 // (localStorage). Real data is never touched, and any password works.
 (function () {
-  const KEY = "santa-dec-demo-v14";
+  const KEY = "santa-dec-demo-v15";
   // On this computer: ?live=1 switches to the real database and stays that way (also after moving between
   // pages) until ?demo=1 switches back to the sample data.
   let live = false;
@@ -38,7 +38,7 @@
     const D = (n) => `${year}-12-${String(n).padStart(2, "0")}`;
     const db = {
       dec_settings: [{ id: 1, season_year: year, start_time: "16:00:00", end_time: "21:00:00", slot_minutes: 30, default_capacity: 1, cutoff_days: 3, requests_open: true, contact_phone: "0796441145" }],
-      dec_days: [], dec_cars: [], dec_day_cars: [], dec_slot_overrides: [], dec_visits: [], dec_visit_history: [], dec_activity_log: [],
+      dec_days: [], dec_cars: [], dec_day_cars: [], dec_day_areas: [], dec_slot_overrides: [], dec_visits: [], dec_visit_history: [], dec_activity_log: [],
       dec_areas: AREAS.map((n, i) => ({ id: i + 1, name_en: n, active: true, sort: n === "Other" ? 99 : /Circle/.test(n) ? parseInt(n) : 10 })),
       admins: [{ email: "owner@santa.team", name: "Owner (demo)", is_owner: true }, { email: "sara@santa.team", name: "Sara (demo)", is_owner: false }],
       seq: 1001, logSeq: 1, carSeq: 1,
@@ -87,6 +87,8 @@
     const dayCar = (day, car_id, driver = "", phone = "", start_time = null, end_time = null) => db.dec_day_cars.push({ day, car_id, driver, phone, start_time, end_time });
     // The 12th: a driver set for Car 1 that day.
     dayCar(D(12), c1, "Fadi", "0790000109");
+    // The 28th only takes a few western areas.
+    for (const n of ["Abdoun", "Dabouq", "Khalda", "Swefieh"]) { const a = db.dec_areas.find((x) => x.name_en === n); if (a) db.dec_day_areas.push({ day: D(28), area_id: a.id }); }
 
     // Christmas Day: the team is off.
     db.dec_days.push({ day: D(25), open: false });
@@ -166,18 +168,21 @@
   const T = window.SantaDecTiming(() => ({ settings: db.dec_settings[0], days: db.dec_days, cars: db.dec_cars, 
     dayCars: db.dec_day_cars, overrides: db.dec_slot_overrides, visits: db.dec_visits }));
   const isOpenDay = (day) => (db.dec_days.find((r) => r.day === day) || {}).open ?? true;
+  const dayAreaIds = (day) => (db.dec_day_areas || []).filter((r) => r.day === day).map((r) => r.area_id).sort((a, b) => a - b);
+  const takes = (day, area) => { const l = dayAreaIds(day); return !l.length || l.includes(Number(area)); };
   function publicConfig() {
     const s = db.dec_settings[0], today = todayJo(), days = [];
     for (let n = 1; n <= 31; n++) {
       const day = `${s.season_year}-12-${String(n).padStart(2, "0")}`;
       let state = n === 24 ? "eve" : day < today ? "past" : !isOpenDay(day) ? "closed" : diffDays(day, today) < s.cutoff_days ? "call" : null;
       if (!state) { const f = T.dayTotals(day).free; state = f === 0 ? "full" : f <= 2 ? "few" : "open"; }
-      days.push({ day, state });
+      const ids = dayAreaIds(day);
+      days.push({ day, areas: ids.length ? ids : null, state });
     }
     return { year: s.season_year, open: s.requests_open, contact_phone: s.contact_phone, cutoff_days: s.cutoff_days, slot_minutes: s.slot_minutes, today,
       areas: db.dec_areas.filter((a) => a.active).sort((a, b) => (a.name_en === "Other") - (b.name_en === "Other") || a.name_en.localeCompare(b.name_en, "en", { numeric: true })).map((a) => ({ id: a.id, en: a.name_en })), days };
   }
-  const publicSlots = (p) => T.slotList(p.p_day).map((m) => ({ slot: T.hm(m), available: T.homeLane(p.p_day, m) != null }));
+  const publicSlots = (p) => T.slotList(p.p_day).map((m) => ({ slot: T.hm(m), available: takes(p.p_day, p.p_area) && T.homeLane(p.p_day, m) != null }));
   function publicBook(p) {
     const s = db.dec_settings[0], no = (reason, extra) => ({ ok: false, reason, ...extra });
     if (!s.requests_open) return no("closed");
@@ -189,6 +194,7 @@
     if (!/^(\+?962|0)?7[789]\d{7}$/.test(String(p.p_phone || "").replace(/[^\d+]/g, ""))) return no("phone");
     if (!["home", "event"].includes(p.p_kind)) return no("kind");
     if (!db.dec_areas.some((a) => a.id === p.p_area && a.active)) return no("area");
+    if (!takes(day, p.p_area)) return no("area_day");
     if (!/(google\.[a-z.]+\/maps|maps\.google|goo\.gl|maps\.app)/i.test(String(p.p_maps_link || ""))) return no("maps");
     const m = T.min(p.p_slot || "x");
     if (!T.slotList(day).includes(m)) return no("slot");
@@ -207,7 +213,7 @@
   }
 
   // ---------- Inserts / history / activity, as the database triggers do ----------
-  const ENT = { dec_visits: "december visit", dec_days: "december day", dec_cars: "december car", dec_areas: "december area", dec_day_cars: "december day car", dec_slot_overrides: "december time slot", dec_settings: "december settings" };
+  const ENT = { dec_visits: "december visit", dec_days: "december day", dec_cars: "december car", dec_areas: "december area", dec_day_cars: "december day car", dec_day_areas: "december day area", dec_slot_overrides: "december time slot", dec_settings: "december settings" };
   const longDay = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
   const shortDay = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "short" });
   function label(table, r) {
@@ -215,6 +221,7 @@
     if (table === "dec_days") return longDay(r.day);
     if (table === "dec_cars") return r.name;
     if (table === "dec_day_cars") return `${(db.dec_cars.find((c) => c.id === r.car_id) || {}).name || "Car"} on ${shortDay(r.day)}`;
+    if (table === "dec_day_areas") return `${(db.dec_areas.find((a) => a.id === r.area_id) || {}).name_en || "Area"} on ${shortDay(r.day)}`;
     if (table === "dec_slot_overrides") return `${shortDay(r.day)} ${String(r.slot_time).slice(0, 5)}`;
     if (table === "dec_areas") return r.name_en;
     return "December settings";
@@ -239,7 +246,7 @@
   };
 
   // ---------- Minimal query builder ----------
-  const PK = { dec_days: ["day"], dec_settings: ["id"], dec_day_cars: ["day", "car_id"], dec_slot_overrides: ["day", "car_key", "slot_time"] };
+  const PK = { dec_days: ["day"], dec_settings: ["id"], dec_day_cars: ["day", "car_id"], dec_day_areas: ["day", "area_id"], dec_slot_overrides: ["day", "car_key", "slot_time"] };
   const same = (k, a, b) => k === "slot_time" ? String(a).slice(0, 5) === String(b).slice(0, 5) : String(a) === String(b);
   function from(table) {
     const q = { filters: [], ins: [], likes: [], order: [], op: "select", payload: null, single: false, limit: null, lt: null, head: false };
@@ -290,7 +297,7 @@
         const ids = out.map((r) => r.id);
         if (table === "dec_cars") { db.dec_visits.forEach((v) => { if (ids.includes(v.car_id)) v.car_id = null; });
           db.dec_day_cars = db.dec_day_cars.filter((r) => !ids.includes(r.car_id)); }
-        if (table === "dec_areas") { db.dec_visits.forEach((v) => { if (ids.includes(v.area_id)) v.area_id = null; }); }
+        if (table === "dec_areas") { db.dec_visits.forEach((v) => { if (ids.includes(v.area_id)) v.area_id = null; }); db.dec_day_areas = (db.dec_day_areas || []).filter((r) => !ids.includes(r.area_id)); }
         if (table === "dec_visits") db.dec_visit_history = db.dec_visit_history.filter((h) => !ids.includes(h.visit_id));
         out.forEach((r) => log(table, "deleted", r, r));
       }

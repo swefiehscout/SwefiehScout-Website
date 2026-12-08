@@ -16,6 +16,9 @@
 
   const longDay = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
   const dayInfo = (d) => config.days.find((x) => x.day === d);
+  // Some days only take certain areas (set by the team). No list = every area.
+  const takes = (d, area) => { const l = dayInfo(d)?.areas; return !area || !l || !l.length || l.includes(Number(area)); };
+  const areaNames = (d) => (dayInfo(d)?.areas || []).map((id) => config.areas.find((a) => a.id === id)?.en).filter(Boolean).sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
   const phone = () => String(config.contact_phone || "").trim();
   const telLink = () => `<a href="tel:${esc(phone().replace(/[^\d+]/g, ""))}">${esc(phone())}</a>`;
 
@@ -35,9 +38,10 @@
     const blanks = Array.from({ length: lead }, () => `<span></span>`).join("");
     const cells = config.days.map((x) => {
       const n = Number(x.day.slice(8, 10));
-      const aria = `${longDay(x.day)}: ${x.state === "eve" ? "Christmas Eve" : x.state === "few" ? "few places left" : x.state === "past" ? "passed" : STATE_LABEL[x.state].toLowerCase()}`;
-      return `<button type="button" class="day ${x.state}${x.day === config.today ? " today" : ""}" data-day="${x.day}" aria-label="${esc(aria)}"
-        aria-pressed="${x.day === day}" ${x.state === "past" ? "disabled" : ""}>${n}<small>${STATE_LABEL[x.state] || "&nbsp;"}</small></button>`;
+      const other = ["open", "few"].includes(x.state) && !takes(x.day, $("area").value);
+      const aria = `${longDay(x.day)}: ${other ? "not visiting your area" : x.state === "eve" ? "Christmas Eve" : x.state === "few" ? "few places left" : x.state === "past" ? "passed" : STATE_LABEL[x.state].toLowerCase()}`;
+      return `<button type="button" class="day ${other ? "notarea" : x.state}${x.day === config.today ? " today" : ""}" data-day="${x.day}" aria-label="${esc(aria)}"
+        aria-pressed="${x.day === day}" ${x.state === "past" ? "disabled" : ""}>${n}<small>${other ? "Not your area" : STATE_LABEL[x.state] || "&nbsp;"}</small></button>`;
     }).join("");
     $("cal").innerHTML = head + blanks + cells;
     $("cal").querySelectorAll(".day").forEach((b) => (b.onclick = () => pickDay(b.dataset.day)));
@@ -68,7 +72,7 @@
   async function loadSlots() {
     const area = Number($("area").value);
     slots = []; loadFailed = false;
-    if (!day || !area) return renderTimes();
+    if (!day || !area || !takes(day, area)) return renderTimes();
     loading = true; renderTimes();
     const { data, error } = await sb.rpc("dec_public_slots", { p_day: day, p_area: area });
     loading = false;
@@ -82,6 +86,7 @@
     const empty = (html) => (box.innerHTML = `<div class="slots-empty" style="grid-column:1/-1">${html}</div>`);
     if (!day) return empty("Choose a day first to see the free times.");
     if (!$("area").value) return empty("Choose your area to see the free times.");
+    if (!takes(day, $("area").value)) return empty(`On ${esc(longDay(day))} Santa only visits ${esc(areaNames(day).join(", "))}. Please choose another day.`);
     if (loading) return empty("Loading the free times…");
     if (loadFailed) { empty(`We couldn't load the times. <button type="button" class="ghost" id="slots-retry">Try again</button>`); $("slots-retry").onclick = loadSlots; return; }
     const anyFree = slots.some((x) => x.available);
@@ -105,7 +110,7 @@
     $("area").innerHTML = `<option value="" disabled selected>Choose the area</option>` +
       sorted.map((a) => `<option value="${a.id}">${esc(a.en)}</option>`).join("");
   }
-  $("area").addEventListener("change", () => { $("area").classList.remove("invalid"); loadSlots(); });
+  $("area").addEventListener("change", () => { $("area").classList.remove("invalid"); renderCalendar(); loadSlots(); });
   $("maps").addEventListener("input", () => { $("maps").classList.remove("invalid"); $("maps-err").hidden = true; });
   document.querySelectorAll("input[name=kind]").forEach((r) => r.addEventListener("change", () => ($("kind-err").hidden = true)));
   document.querySelectorAll("input[name=pay]").forEach((r) => r.addEventListener("change", () => ($("pay-err").hidden = true)));
@@ -136,6 +141,7 @@
     closed: "Booking has just closed. Please call us.",
     day: "Please choose a day.",
     day_closed: "We're not visiting on that day any more. Please choose another day.",
+    area_day: "Santa isn't visiting your area on that day. Please choose another day.",
     name: "Please enter your name.",
     phone: "Please check the mobile number.",
     kind: "Please choose a home visit or an event.",
