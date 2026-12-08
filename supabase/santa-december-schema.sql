@@ -244,9 +244,8 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- The lane the website books at a time, or null if no car has room (or the day doesn't take
--- this area): any running car,
--- the one with the most room first, then the one with fewer visits that day.
--- (p_area doesn't choose the car; it only checks the day takes that area.)
+-- this area): any running car with room, preferring one that already has this area at nearby
+-- times (then that day), then the one with the most room, then the one with fewer visits that day.
 create or replace function dec_home_lane(p_day date, p_m int, p_area int) returns int
 language sql stable security definer set search_path = public as $$
   select l.car_key from dec_lanes(p_day) l
