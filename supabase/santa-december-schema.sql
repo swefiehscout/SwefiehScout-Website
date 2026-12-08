@@ -251,7 +251,13 @@ create or replace function dec_home_lane(p_day date, p_m int, p_area int) return
 language sql stable security definer set search_path = public as $$
   select l.car_key from dec_lanes(p_day) l
   where dec_lane_free(p_day, l.car_key, p_m) > 0 and dec_day_takes(p_day, p_area)
-  order by dec_lane_free(p_day, l.car_key, p_m) desc,
+  -- Soft preference: keep an area together in one car (nearby times first), then the freest car.
+  order by exists(select 1 from dec_visits v where v.day = p_day and v.car_id = l.car_key and v.area_id = p_area
+              and v.status in ('new','confirmed','done') and v.visit_time is not null
+              and abs(dec_min(v.visit_time) - p_m) <= 90) desc,
+           exists(select 1 from dec_visits v where v.day = p_day and v.car_id = l.car_key and v.area_id = p_area
+              and v.status in ('new','confirmed','done') and v.visit_time is not null) desc,
+           dec_lane_free(p_day, l.car_key, p_m) desc,
            (select count(*) from dec_visits v where v.day = p_day and v.car_id = l.car_key
               and v.status in ('new','confirmed','done')),
            l.car_key

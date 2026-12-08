@@ -86,9 +86,9 @@
   }).join("");
   // The cars running on this day. A booking always has one: if its car isn't running that day,
   // the car with the most room at its time is chosen (else the first car).
-  const carOptions = (d, sel, at) => {
+  const carOptions = (d, sel, at, area) => {
     const cs = carsOn(d);
-    const pick = cs.some((c) => c.id === sel) ? sel : (at && T.homeLane(d, tmin(at))) || cs[0]?.id;
+    const pick = cs.some((c) => c.id === sel) ? sel : (at && T.homeLane(d, tmin(at), area)) || cs[0]?.id;
     return cs.map((c) => `<option value="${c.id}" ${c.id === pick ? "selected" : ""}>${esc(c.name)}${c.driver ? " · " + esc(c.driver) : ""}</option>`).join("");
   };
   // Times on a day for a car, marked free or full for this visit.
@@ -1323,7 +1323,7 @@
         const key = () => { const d = $("q-day").value; return isMulti(d) ? (Number($("q-car")?.value) || "none") : 0; };
         const drawCar = (sel) => {
           const d = $("q-day").value;
-          $("q-car-box").innerHTML = isMulti(d) ? `<label class="f"><span>Car *</span><select id="q-car">${carOptions(d, sel, $("q-slot")?.value)}</select></label>` : "";
+          $("q-car-box").innerHTML = isMulti(d) ? `<label class="f"><span>Car *</span><select id="q-car">${carOptions(d, sel, $("q-slot")?.value, $("q-area")?.value)}</select></label>` : "";
           $("q-car")?.addEventListener("change", () => { drawSlots($("q-slot").value); warn(); });
         };
         const drawSlots = (sel) => { $("q-slot").innerHTML = slotOptions($("q-day").value, key(), sel); };
@@ -1346,7 +1346,7 @@
         $("q-best").onclick = () => {
           const d = $("q-day").value;
           const want = $("q-slot").value ? tmin($("q-slot").value) : null;
-          const opts = T.slotList(d).map((m) => ({ m, k: T.homeLane(d, m) }))
+          const opts = T.slotList(d).map((m) => ({ m, k: T.homeLane(d, m, $("q-area").value) }))
             .filter((x) => x.k != null).sort((a, b) => (want == null ? a.m - b.m : Math.abs(a.m - want) - Math.abs(b.m - want) || a.m - b.m));
           if (!opts.length) return toast("No free place on this day.");
           if (isMulti(d)) { drawCar(opts[0].k); }
@@ -1448,7 +1448,7 @@
         const day = () => $("d-day").value;
         const key = () => (isMulti(day()) ? (Number($("d-car")?.value) || "none") : 0);
         const drawCar = (sel) => {
-          $("d-car-box").innerHTML = isMulti(day()) ? `<label class="f"><span>Car</span><select id="d-car">${carOptions(day(), sel, $("d-slot")?.value || v.visit_time)}</select></label>` : "";
+          $("d-car-box").innerHTML = isMulti(day()) ? `<label class="f"><span>Car</span><select id="d-car">${carOptions(day(), sel, $("d-slot")?.value || v.visit_time, $("d-area")?.value)}</select></label>` : "";
           $("d-car")?.addEventListener("change", () => { drawSlots($("d-slot").value); warn(); });
         };
         const drawSlots = (sel) => { $("d-slot").innerHTML = slotOptions(day(), key(), sel, v.id); };
@@ -1480,7 +1480,7 @@
           const d = day();
           const keep = S.visits; S.visits = S.visits.filter((x) => x.id !== v.id);
           const want = $("d-slot").value ? tmin($("d-slot").value) : v.preferred_time ? tmin(v.preferred_time) : null;
-          const opts = T.slotList(d).map((m) => ({ m, k: T.homeLane(d, m) })).filter((x) => x.k != null)
+          const opts = T.slotList(d).map((m) => ({ m, k: T.homeLane(d, m, $("d-area").value) })).filter((x) => x.k != null)
             .sort((a, b) => (want == null ? a.m - b.m : Math.abs(a.m - want) - Math.abs(b.m - want) || a.m - b.m));
           S.visits = keep;
           if (!opts.length) return toast("No free place on this day.");

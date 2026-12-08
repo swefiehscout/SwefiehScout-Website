@@ -4,7 +4,8 @@
 //
 //   * Every day runs Car 1 on the season's hours unless that day's settings add cars or change hours.
 //     With two or more, each car is a "lane" (a column on the schedule): more cars, more places at each time.
-//     Areas never pick the car; the website books the car with the most room and the team can move it.
+//     The website books a car that already has that area at nearby times (else that day), then the car with
+//     the most room; this is only a preference, and the team can move any booking.
 //     With one, the day is one lane (key 0) and every booking goes in that car.
 //   * Time slots of slot_minutes; each lane has default_capacity places per slot, unless that
 //     day/lane/slot has an override (other places, or blocked).
@@ -58,13 +59,16 @@ window.SantaDecTiming = function (get) {
   // Visits taking a place in this lane at this slot.
   const usedIn = (d, key, m, ignoreId) => get().visits.filter((v) => v.day === d && v.id !== ignoreId && (key === 0 || v.car_id === key) && holds(v, m));
   const free = (d, key, m, ignoreId) => Math.max(0, capacity(d, key, m) - usedIn(d, key, m, ignoreId).length);
-  // The lane the website would book at a time (null = no car has room): any running car,
-  // the one with the most room first, then the one with fewer visits that day.
-  function homeLane(d, m) {
+  // The lane the website would book at a time (null = no car has room): any running car.
+  // Softly keeps areas together: first a car with a family from the same area within 90 minutes,
+  // then a car with that area at any time that day; then the most room, then fewer visits that day.
+  function homeLane(d, m, area) {
     const ls = lanes(d), { visits } = get();
     const ok = ls.filter((l) => free(d, l.key, m) > 0);
-    const busy = (k) => visits.filter((v) => v.day === d && v.car_id === k && ACTIVE.includes(v.status)).length;
-    ok.sort((x, y) => free(d, y.key, m) - free(d, x.key, m) || busy(x.key) - busy(y.key) || x.key - y.key);
+    const mine = (k) => visits.filter((v) => v.day === d && v.car_id === k && ACTIVE.includes(v.status));
+    const busy = (k) => mine(k).length;
+    const same = (k, w) => (area ? mine(k).some((v) => v.area_id === Number(area) && v.visit_time && (w == null || Math.abs(min(v.visit_time) - m) <= w)) : false);
+    ok.sort((x, y) => same(y.key, 90) - same(x.key, 90) || same(y.key) - same(x.key) || free(d, y.key, m) - free(d, x.key, m) || busy(x.key) - busy(y.key) || x.key - y.key);
     return ok.length ? ok[0].key : null;
   }
   // The lane a visit sits in on its day: its car on a multi-car day ("none" if it has no running car), else 0.

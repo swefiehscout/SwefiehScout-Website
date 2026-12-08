@@ -182,7 +182,7 @@
     return { year: s.season_year, open: s.requests_open, contact_phone: s.contact_phone, cutoff_days: s.cutoff_days, slot_minutes: s.slot_minutes, today,
       areas: db.dec_areas.filter((a) => a.active).sort((a, b) => (a.name_en === "Other") - (b.name_en === "Other") || a.name_en.localeCompare(b.name_en, "en", { numeric: true })).map((a) => ({ id: a.id, en: a.name_en })), days };
   }
-  const publicSlots = (p) => T.slotList(p.p_day).map((m) => ({ slot: T.hm(m), available: takes(p.p_day, p.p_area) && T.homeLane(p.p_day, m) != null }));
+  const publicSlots = (p) => T.slotList(p.p_day).map((m) => ({ slot: T.hm(m), available: takes(p.p_day, p.p_area) && T.homeLane(p.p_day, m, p.p_area) != null }));
   function publicBook(p) {
     const s = db.dec_settings[0], no = (reason, extra) => ({ ok: false, reason, ...extra });
     if (!s.requests_open) return no("closed");
@@ -201,9 +201,9 @@
     if (!["cash", "cliq", "transfer"].includes(p.p_pay)) return no("pay");
     const tail = String(p.p_phone).replace(/\D/g, "").slice(-9);
     if (db.dec_visits.some((v) => v.day === day && ["new", "confirmed"].includes(v.status) && v.phone.replace(/\D/g, "").endsWith(tail))) return no("duplicate");
-    const key = T.homeLane(day, m);
+    const key = T.homeLane(day, m, p.p_area);
     if (key == null) {
-      const sugg = T.slotList(day).filter((x) => T.homeLane(day, x) != null).sort((a, b) => Math.abs(a - m) - Math.abs(b - m) || a - b).slice(0, 3).map(T.hm);
+      const sugg = T.slotList(day).filter((x) => T.homeLane(day, x, p.p_area) != null).sort((a, b) => Math.abs(a - m) - Math.abs(b - m) || a - b).slice(0, 3).map(T.hm);
       return no("full", { suggestions: sugg });
     }
     const row = { day, preferred_time: T.hm(m) + ":00", visit_time: T.hm(m) + ":00", car_id: T.carFor(day, key), kind: p.p_kind, name: String(p.p_name).trim(), phone: String(p.p_phone),
