@@ -870,9 +870,9 @@
   // Pick a day on the small calendar; its bookings show in time order (by car) with the amount and
   // how they paid, saved as you type. A dot marks a day that has passed with payments not recorded.
   function viewDonations() {
-    const today = todayJo(), sv = seasonVisits().filter((v) => v.status !== "cancelled" || v.pay_method);
+    const today = todayJo(), sv = seasonVisits().filter((v) => v.status !== "cancelled");
     const onDay = (d) => sv.filter((v) => v.day === d && v.visit_time).sort(byTime);
-    const missing = (d) => d <= today && onDay(d).some((v) => v.status !== "cancelled" && !v.pay_method);
+    const missing = (d) => d <= today && onDay(d).some((v) => !v.pay_method);
     if (!S.payDay || !inSeason(S.payDay)) S.payDay = inSeason(today) && onDay(today).length ? today
       : [...visitDays()].reverse().find((d) => d <= today && missing(d)) || visitDays().find((d) => d >= today && onDay(d).length) || visitDays()[0];
     const d = S.payDay, list = onDay(d), cars = carsOn(d), multi = cars.length >= 2;
@@ -901,7 +901,7 @@
         <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Car</th><th>Visits</th><th>Recorded</th><th>Total</th></tr></thead><tbody id="by-car"></tbody></table></div></div>`;
     const tiles = () => {
       const got = sv.filter((v) => v.pay_method), sum = (k) => got.filter((v) => !k || v.pay_method === k).reduce((n, v) => n + Number(v.amount || 0), 0);
-      const due = sv.filter((v) => v.status !== "cancelled" && v.day <= today);
+      const due = sv.filter((v) => v.day <= today);
       $("pay-tiles").innerHTML = `<div class="tile money"><b>${jd(sum())}</b><span>Total recorded</span></div>
         ${["cash", "cliq", "transfer"].map((k) => `<div class="tile"><b>${jd(sum(k))}</b><span>${PAY[k]}</span></div>`).join("")}
         <div class="tile"><b>${due.filter((v) => v.pay_method).length} <span class="muted" style="font-size:16px">of ${due.length}</span></b><span>Visits so far with a payment recorded</span></div>`;
@@ -1037,7 +1037,7 @@
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sv.map(row)), "All bookings");
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sv.filter((v) => v.status === "new").map(row)), "To call");
-    const got = sv.filter((v) => ["done", "cancelled"].includes(v.status));
+    const got = sv.filter((v) => v.status === "done");
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([
       ...Object.entries(PAY).filter(([k]) => k !== "none").map(([k, t]) => ({ What: t, Visits: got.filter((v) => v.pay_method === k).length, "Amount (JD)": got.filter((v) => v.pay_method === k).reduce((n, v) => n + Number(v.amount || 0), 0) })),
       { What: "Didn't pay", Visits: got.filter((v) => v.pay_method === "none").length, "Amount (JD)": 0 },

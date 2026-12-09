@@ -688,7 +688,7 @@
   // Works the same as December's Donations page.
   function viewDonations() {
     const carId = ensureCar("donCar");
-    const visits = S.bookings.filter((b) => ACTIVE.includes(b.status) || (b.status === "cancelled" && howOf(b)));
+    const visits = S.bookings.filter((b) => ACTIVE.includes(b.status));
     const list = carId ? route(carId) : [];
     const car = carById(carId);
     const howOpts = (b) => `<option value="">Not recorded</option>` + Object.entries(HOW).map(([k, t]) => `<option value="${k}" ${howOf(b) === k ? "selected" : ""}>${t}</option>`).join("");
@@ -749,12 +749,12 @@
   }
   function exportDonations() {
     logEvent("exported", "Exported donations to Excel");
-    const rows = S.bookings.filter((b) => ACTIVE.includes(b.status) || (b.status === "cancelled" && howOf(b))).sort((a, b) => (a.car_id || 99) - (b.car_id || 99) || toMin(hhmm(a.slot_time) || "23:59") - toMin(hhmm(b.slot_time) || "23:59"))
+    const rows = S.bookings.filter((b) => ACTIVE.includes(b.status)).sort((a, b) => (a.car_id || 99) - (b.car_id || 99) || toMin(hhmm(a.slot_time) || "23:59") - toMin(hhmm(b.slot_time) || "23:59"))
       .map((b) => ({ Car: carName(b.car_id), Time: b.slot_time ? label(hhmm(b.slot_time)) : "", Family: b.name, Phone: b.phone, Area: areaName(b.area_id), Ref: b.ref, Status: STATUS[b.status],
         "Said they'd pay by": PAY[b.payment_method], "Amount (JD)": howOf(b) && howOf(b) !== "none" ? Number(b.amount) : "", "How they paid": howOf(b) ? HOW[howOf(b)] : "" }));
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "Donations");
-    const got = S.bookings.filter((b) => howOf(b) && howOf(b) !== "none");
+    const got = S.bookings.filter((b) => ACTIVE.includes(b.status) && howOf(b) && howOf(b) !== "none");
     const sum = (f) => got.filter(f).reduce((s, b) => s + Number(b.amount), 0);
     const totals = [{ What: "Total", "Amount (JD)": sum(() => true) },
       ...Object.entries(PAY).map(([k, v]) => ({ What: v, "Amount (JD)": sum((b) => howOf(b) === k) })),
