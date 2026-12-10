@@ -12,7 +12,7 @@
   const STATUS = { new: "To call", confirmed: "Confirmed", done: "Visited", cancelled: "Cancelled" };
   const PAY = { cash: "Cash", cliq: "CliQ", transfer: "Bank transfer", none: "Didn't pay" };
   const jd = (n) => `${Number(n || 0).toLocaleString("en-GB", { maximumFractionDigits: 2 })} JD`;
-  const paidText = (v) => (v.pay_method === "none" ? "Didn't pay" : v.pay_method ? `${jd(v.amount)} · ${PAY[v.pay_method]}` : "");
+  const paidText = (v) => (v.status === "cancelled" ? "" : v.pay_method === "none" ? "Didn't pay" : v.pay_method ? `${jd(v.amount)} · ${PAY[v.pay_method]}` : "");
   const ACTIVE = ["new", "confirmed", "done"];
   const KIND = { home: "Home", event: "Event" };
   const TZ = "Asia/Amman";
@@ -20,7 +20,7 @@
 
   const S = {
     me: "", isOwner: false, team: [], tab: "calendar", day: null,
-    settings: null, days: [], cars: [], dayCars: [], dayAreas: [], overrides: [], visits: [], areas: [],
+    settings: null, days: [], cars: [], dayCars: [], dayAreas: [], expenses: [], overrides: [], visits: [], areas: [],
     dayCar: null, sheetDay: null, sheetCar: null, filter: "all", search: "", moving: null,
     log: null, logMore: false, logQ: "", pendingRender: false,
   };
@@ -186,6 +186,9 @@
     ]);
     const da = await sb.from("dec_day_areas").select("*");
     S.dayAreas = da.error ? [] : da.data || [];
+    // Expenses (one total per day and car). null = the table isn't in the database yet.
+    const ex = await sb.from("dec_expenses").select("*");
+    S.expenses = ex.error ? null : ex.data || [];
     const bad = r.find((x) => x.error);
     if (bad) {
       console.error(bad.error);
@@ -226,46 +229,11 @@
   const snapshot = (v) => ({ day: v.day, status: v.status, visit_time: v.visit_time, until_time: v.until_time, car_id: v.car_id, preferred_time: v.preferred_time });
   async function setStatus(v, status) {
     if (ACTIVE.includes(status) && !v.visit_time) { toast(`Give ${v.name} a time first.`); return openVisit(v.id); }
-    if (status === "done" || status === "cancelled") return payModal(v, status);
+    // A booking becomes Visited only on the Donations page, when its payment is recorded.
+    if (status === "done") { toast("Record the payment on the Donations page: that marks it Visited."); return; }
     const before = snapshot(v);
     if (await update(v, { status }, true)) toast(`${v.name}: ${STATUS[status]}`, () => update(v, before, true));
   }
-  // Closing a booking (Visited or Cancelled): how they paid and how much.
-  function payModal(v, status = "done") {
-    const word = STATUS[status];
-    modal(`${esc(v.name)} · ${word}`, `
-      ${v.pay_plan ? `<p style="margin:0">They said they'd pay by <b>${esc(PAY[v.pay_plan])}</b>.</p>` : ""}
-      <p class="muted" style="margin:0">Before closing this booking, add how they paid and how much${status === "cancelled" ? " (for example a deposit they don't get back), or Didn't pay" : ""}.</p>
-      ${payFields("p", v)}
-      <div id="p-warn"></div>`,
-      `<button class="btn ${status === "cancelled" ? "danger" : "primary"}" id="p-save">Mark as ${word.toLowerCase()}</button><button class="btn" id="p-x">Cancel</button>`, (close) => {
-        $("p-x").onclick = close;
-        wirePay("p");
-        $("p-save").onclick = async () => {
-          const pay = readPay("p");
-          if (pay.error) return toast(pay.error);
-          const before = snapshot(v);
-          close();
-          if (await update(v, { status, pay_method: pay.pay_method, amount: pay.amount }, true)) toast(`${v.name}: ${word} · ${paidText({ ...pay })}`, () => update(v, before, true));
-        };
-      });
-  }
-  // The two payment fields of the pop-up shown when a booking is closed.
-  const payFields = (px, v) => `<div class="g2">
-      <label class="f"><span>How they paid *</span><select id="${px}-pay"><option value="">Choose…</option>${Object.entries(PAY).map(([k, t]) => `<option value="${k}" ${(v.pay_method || (px === "p" ? v.pay_plan : "")) === k ? "selected" : ""}>${t}</option>`).join("")}</select></label>
-      <label class="f"><span>Amount (JD) *</span><input id="${px}-amount" type="number" min="0" step="0.5" inputmode="decimal" value="${v.amount ?? ""}" placeholder="0"></label>
-    </div>`;
-  const wirePay = (px) => {
-    const sync = () => { const none = $(`${px}-pay`).value === "none"; $(`${px}-amount`).disabled = none; if (none) $(`${px}-amount`).value = ""; };
-    $(`${px}-pay`).addEventListener("change", sync); sync();
-  };
-  const readPay = (px) => {
-    const pay_method = $(`${px}-pay`).value || null, raw = $(`${px}-amount`).value;
-    if (!pay_method) return { error: "Choose how they paid (or Didn't pay)." };
-    if (pay_method === "none") return { pay_method, amount: null };
-    if (raw === "" || !(Number(raw) > 0)) return { error: "Add how much they paid." };
-    return { pay_method, amount: Number(raw) };
-  };
   async function logEvent(action, label) {
     const { error } = await sb.from("dec_activity_log").insert({ actor: S.me, action, entity: "team", label });
     if (error) console.error("Activity log:", error.message);
@@ -303,7 +271,6 @@
     });
     m.querySelectorAll("[data-confirm]").forEach((el) => (el.onclick = (e) => { e.stopPropagation(); setStatus(visitById(el.dataset.confirm), "confirmed"); }));
     m.querySelectorAll("[data-filter]").forEach((el) => (el.onclick = () => { S.filter = el.dataset.filter; S.tab = "bookings"; render(); }));
-    m.querySelectorAll("[data-done]").forEach((el) => (el.onclick = () => setStatus(visitById(el.dataset.done), "done")));
     m.querySelectorAll("[data-cancel]").forEach((el) => (el.onclick = () => setStatus(visitById(el.dataset.cancel), "cancelled")));
     m.querySelectorAll("[data-go]").forEach((el) => (el.onclick = () => go(el.dataset.go)));
     m.querySelectorAll("[data-day]").forEach((el) => (el.onclick = () => openDay(el.dataset.day)));
@@ -538,13 +505,13 @@
       <button class="btn" id="m-move">Move or swap this family</button>
       <button class="btn" id="m-open">Open details</button>
       ${v.status === "new" ? `<button class="btn good" id="m-conf">Mark as confirmed</button>` : ""}
-      ${v.status === "confirmed" ? `<button class="btn good" id="m-done">Mark as visited (add payment)</button>` : ""}
+      ${["new", "confirmed"].includes(v.status) && v.visit_time ? `<button class="btn good" id="m-pay">Record payment (marks it Visited)</button>` : ""}
       ${v.visit_time && T.laneOf(v) !== "none" ? `<button class="btn" id="m-spot">Block ${isMulti(v.day) ? esc(carName(v.car_id)) + " at " : ""}${esc(shortClock(v.visit_time))}, or allow more than one family</button>` : ""}
     </div>`, "", (close) => {
       $("m-move").onclick = () => { close(); S.moving = v.id; S.day = v.day; S.tab = "day"; render(); };
       $("m-open").onclick = () => { close(); openVisit(v.id); };
       if ($("m-conf")) $("m-conf").onclick = () => { close(); setStatus(v, "confirmed"); };
-      if ($("m-done")) $("m-done").onclick = () => { close(); setStatus(v, "done"); };
+      if ($("m-pay")) $("m-pay").onclick = () => { close(); payFor(v); };
       if ($("m-spot")) $("m-spot").onclick = () => { close(); cellMenu(v.day, T.laneOf(v), slotOf(v.visit_time)); };
     });
   }
@@ -862,13 +829,19 @@
     return `<div class="item" data-open="${v.id}" role="button" tabindex="0">
       <div class="when">${when}</div>
       <div class="who"><b>${esc(v.name)}</b> ${kindTag(v)}${flagTags(S.flags?.get(v.id))}<div>${esc(areaName(v.area_id))} · <span class="num">${esc(v.phone)}</span> · ${esc(v.ref)}</div></div>
-      <div class="act"><span class="pill ${v.status}">${STATUS[v.status]}</span>${v.pay_method ? `<span class="pill${v.pay_method === "none" ? "" : " money"}">${esc(v.pay_method === "none" ? "Didn't pay" : jd(v.amount))}</span>` : ""}${act}</div>
+      <div class="act"><span class="pill ${v.status}">${STATUS[v.status]}</span>${v.pay_method && v.status !== "cancelled" ? `<span class="pill${v.pay_method === "none" ? "" : " money"}">${esc(v.pay_method === "none" ? "Didn't pay" : jd(v.amount))}</span>` : ""}${act}</div>
     </div>`;
   }
 
   // ===== Donations: like Christmas Eve's, day by day =====
-  // Pick a day on the small calendar; its bookings show in time order (by car) with the amount and
-  // how they paid, saved as you type. A dot marks a day that has passed with payments not recorded.
+  // Pick a day, then a car. Recording what a family gave (or Didn't pay) is the only way a booking
+  // becomes Visited; clearing it puts the booking back to Confirmed. Each car also has one expenses
+  // total for the day, which gives the net income. A dot marks a day that has passed with payments missing.
+  const payFor = (v) => {
+    S.payDay = v.day; S.payCar = isMulti(v.day) ? (v.car_id ? String(v.car_id) : "none") : null; go("donations");
+    const r = $("main").querySelector(`[data-pay="${v.id}"]`);
+    if (r) { r.scrollIntoView({ block: "center" }); r.querySelector("input")?.focus(); }
+  };
   function viewDonations() {
     const today = todayJo(), sv = seasonVisits().filter((v) => v.status !== "cancelled");
     const onDay = (d) => sv.filter((v) => v.day === d && v.visit_time).sort(byTime);
@@ -881,32 +854,45 @@
     const gKey = (c) => (c ? String(c.id) : "none");
     if (!groups.some(([c]) => gKey(c) === S.payCar)) S.payCar = gKey((groups.find(([, l]) => l.length) || groups[0])[0]);
     const [car, carList] = groups.find(([c]) => gKey(c) === S.payCar);
+    const exp = (id) => Number((S.expenses || []).find((x) => x.day === d && x.car_id === id)?.amount || 0);
+    const gave = (l) => l.filter((v) => v.pay_method).reduce((n, v) => n + Number(v.amount || 0), 0);
     const howOpts = (v) => `<option value="">Not recorded</option>` + Object.entries(PAY).map(([k, t]) => `<option value="${k}" ${v.pay_method === k ? "selected" : ""}>${t}</option>`).join("");
     const row = (v) => `<div class="prow" data-pay="${v.id}">
         <span class="ptime num">${esc(tclock(v.visit_time))}</span>
-        <span class="pwho"><span class="pname"><b>${esc(v.name)}</b> ${kindTag(v)}</span><span class="muted">${esc(areaName(v.area_id))}${v.pay_plan ? ` · said ${esc(PAY[v.pay_plan])}` : ""} · <span class="pill ${v.status}">${STATUS[v.status]}</span></span></span>
+        <span class="pwho"><span class="pname"><b>${esc(v.name)}</b> ${kindTag(v)}</span><span class="muted">${esc(areaName(v.area_id))}${v.pay_plan ? ` · said ${esc(PAY[v.pay_plan])}` : ""} · <span class="pill ${v.status}" data-pill>${STATUS[v.status]}</span></span></span>
         <input type="number" min="0" step="0.5" inputmode="decimal" data-k="amount" value="${v.amount ?? ""}" placeholder="JD" aria-label="Amount (JD) for ${esc(v.name)}">
         <select data-k="pay_method" aria-label="How ${esc(v.name)} paid">${howOpts(v)}</select>
         <span class="saved" data-saved></span></div>`;
-    $("main").innerHTML = intro("Donations", "Pick a day, then record what each family gave and how. Everything saves as you type.") + `
+    const expBox = !car ? "" : S.expenses ? `<div class="pexp">
+        <label class="f"><span>${esc(car.name)}'s expenses on ${esc(dayShort(d))} (JD)</span><input id="exp-amt" type="number" min="0" step="0.5" inputmode="decimal" value="${exp(car.id) || ""}" placeholder="0"></label>
+        <span class="saved" id="exp-saved"></span>
+        <p class="pnet" id="pnet"></p></div>`
+      : `<p class="muted" style="margin:0">Expenses need a database update: run supabase/santa-expenses.sql in Supabase › SQL Editor.</p>`;
+    $("main").innerHTML = intro("Donations", "Pick a day and a car. Recording what a family gave marks the visit as Visited. Everything saves as you type.") + `
       <div class="tiles" id="pay-tiles"></div>
+      <p class="muted paysplit" id="pay-split"></p>
       <div class="paydays">${seasonDays().map((x) => isEve(x)
         ? `<button class="eve" disabled title="Christmas Eve has its own donations page">24<small>Eve</small></button>`
         : `<button data-payday="${x}" aria-pressed="${x === d}" class="${onDay(x).length ? "has" : ""}${x < today ? " past" : ""}">${Number(x.slice(8))}<small>${onDay(x).length ? plural(onDay(x).length, "visit") : fmt(x, { weekday: "short" })}</small>${missing(x) ? `<i class="pdot" title="Payments not recorded yet"></i>` : ""}</button>`).join("")}</div>
       ${multi ? `<div class="chips">${groups.map(([c, l]) => `<button class="chip" data-paycar="${gKey(c)}" aria-pressed="${gKey(c) === S.payCar}">${esc(c ? c.name : "No car")}<span class="n">${l.length}</span></button>`).join("")}</div>` : ""}
       <div class="panel"><h3>${esc(dayLong(d))}${multi ? ` · ${esc(car ? car.name : "No car")}` : ""}${car?.driver ? ` · ${esc(car.driver)}` : ""}</h3>
         ${carList.length ? `<div class="plist">${carList.map(row).join("")}</div>` : `<div class="empty">${list.length ? "No visits for this car." : "No bookings on this day."}</div>`}
+        ${expBox}
       </div>
-      <div class="panel"><div class="row"><h3 style="flex:1">By car</h3><button class="btn small" id="don-xls">Export to Excel</button></div>
-        <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Car</th><th>Visits</th><th>Recorded</th><th>Total</th></tr></thead><tbody id="by-car"></tbody></table></div></div>`;
+      <div class="panel"><div class="row"><h3 style="flex:1">${esc(dayShort(d))} by car</h3><button class="btn small" id="don-xls">Export to Excel</button></div>
+        <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Car</th><th>Paid</th><th>Donations</th><th>Expenses</th><th>Net</th></tr></thead><tbody id="by-car"></tbody></table></div></div>`;
     const tiles = () => {
       const got = sv.filter((v) => v.pay_method), sum = (k) => got.filter((v) => !k || v.pay_method === k).reduce((n, v) => n + Number(v.amount || 0), 0);
-      const due = sv.filter((v) => v.day <= today);
-      $("pay-tiles").innerHTML = `<div class="tile money"><b>${jd(sum())}</b><span>Total recorded</span></div>
-        ${["cash", "cliq", "transfer"].map((k) => `<div class="tile"><b>${jd(sum(k))}</b><span>${PAY[k]}</span></div>`).join("")}
+      const due = sv.filter((v) => v.day <= today), spent = seasonExpenses();
+      $("pay-tiles").innerHTML = `<div class="tile money"><b>${jd(sum())}</b><span>Donations so far</span></div>
+        <div class="tile"><b>${jd(spent)}</b><span>Expenses so far</span></div>
+        <div class="tile ${sum() - spent < 0 ? "call" : "money"}"><b>${jd(sum() - spent)}</b><span>Net income so far</span></div>
         <div class="tile"><b>${due.filter((v) => v.pay_method).length} <span class="muted" style="font-size:16px">of ${due.length}</span></b><span>Visits so far with a payment recorded</span></div>`;
-      const paid = (l) => l.filter((v) => v.pay_method);
-      $("by-car").innerHTML = groups.map(([c, l]) => `<tr><td>${esc(c ? c.name : "No car")}</td><td class="num">${l.length}</td><td class="num">${paid(l).length}</td><td class="num"><b>${jd(paid(l).reduce((n, v) => n + Number(v.amount || 0), 0))}</b></td></tr>`).join("");
+      $("pay-split").textContent = ["cash", "cliq", "transfer"].map((k) => `${PAY[k]} ${jd(sum(k))}`).join(" · ");
+      const line = (name, l, e) => `<td class="num">${l.filter((v) => v.pay_method).length} of ${l.length}</td><td class="num">${jd(gave(l))}</td><td class="num">${jd(e)}</td><td class="num"><b>${jd(gave(l) - e)}</b></td>`;
+      $("by-car").innerHTML = groups.map(([c, l]) => `<tr><td>${esc(c ? c.name : "No car")}</td>${line(c, l, c ? exp(c.id) : 0)}</tr>`).join("")
+        + (multi ? `<tr class="total"><td><b>Day total</b></td>${line(null, list, cars.reduce((n, c) => n + exp(c.id), 0))}</tr>` : "");
+      if ($("pnet")) $("pnet").innerHTML = `Donations ${jd(gave(carList))} · Expenses ${jd(exp(car.id))} · <b>Net ${jd(gave(carList) - exp(car.id))}</b>`;
     };
     tiles();
     $("main").querySelectorAll("[data-payday]").forEach((el) => (el.onclick = () => { S.payDay = el.dataset.payday; S.payCar = null; render(); }));
@@ -919,28 +905,49 @@
         // An amount with no method takes what they said they'd pay with (else cash); Didn't pay means 0.
         if (amt.value !== "" && Number(amt.value) > 0 && !how.value) how.value = v.pay_plan || "cash";
         if (how.value === "none") amt.value = "";
-        const patch = { amount: amt.value === "" ? null : Number(amt.value), pay_method: how.value || null };
-        if (patch.amount === v.amount && patch.pay_method === v.pay_method) return;
-        // A closed booking (Visited or Cancelled) always keeps a payment: it can't be cleared here.
-        if (["done", "cancelled"].includes(v.status) && (!patch.pay_method || (patch.pay_method !== "none" && !(patch.amount > 0)))) {
-          if (typing) return;
-          amt.value = v.amount ?? ""; how.value = v.pay_method || "";
-          return toast(`${v.name} is ${STATUS[v.status].toLowerCase()}, so the payment can't be empty. Choose Didn't pay if they gave nothing.`);
-        }
+        const full = how.value === "none" || (how.value && Number(amt.value) > 0), empty = !how.value && amt.value === "";
+        if (!full && !empty) { if (!typing) saved.textContent = "Add the amount"; return; }
+        // Recorded = Visited. Cleared = back to Confirmed.
+        const patch = full ? { pay_method: how.value, amount: how.value === "none" ? null : Number(amt.value), status: "done" }
+          : { pay_method: null, amount: null, status: v.status === "done" ? "confirmed" : v.status };
+        if (patch.amount === v.amount && patch.pay_method === v.pay_method && patch.status === v.status) { saved.textContent = ""; return; }
+        const before = { status: v.status, pay_method: v.pay_method, amount: v.amount };
         saved.textContent = "Saving…";
         const { error } = await sb.from("dec_visits").update(patch).eq("id", v.id);
         if (error) { saved.textContent = ""; return toast("Not saved: " + error.message); }
         Object.assign(v, patch);
         saved.textContent = "Saved";
+        const pill = r.querySelector("[data-pill]");
+        pill.className = `pill ${v.status}`; pill.textContent = STATUS[v.status];
+        if (before.status !== v.status) toast(`${v.name}: ${STATUS[v.status]}`, () => update(v, before, true));
         tiles();
         const btn = $("main").querySelector(`[data-payday="${d}"] .pdot`);
         if (btn && !missing(d)) btn.remove();
       };
       amt.oninput = () => { clearTimeout(timer); timer = setTimeout(() => save(true), 700); };
       amt.onchange = () => { clearTimeout(timer); save(); };
-      how.onchange = () => save();
+      how.onchange = () => { if (!how.value) amt.value = ""; save(); };
     });
+    const ea = $("exp-amt");
+    if (ea) {
+      let timer;
+      const saveExp = async () => {
+        const val = ea.value === "" ? 0 : Number(ea.value);
+        if (!(val >= 0)) return ($("exp-saved").textContent = "Check the amount");
+        if (val === exp(car.id)) return;
+        $("exp-saved").textContent = "Saving…";
+        const { error } = val ? await sb.from("dec_expenses").upsert({ day: d, car_id: car.id, amount: val })
+          : await sb.from("dec_expenses").delete().eq("day", d).eq("car_id", car.id);
+        if (error) { $("exp-saved").textContent = ""; return toast("Not saved: " + error.message); }
+        S.expenses = S.expenses.filter((x) => !(x.day === d && x.car_id === car.id)).concat(val ? [{ day: d, car_id: car.id, amount: val }] : []);
+        $("exp-saved").textContent = "Saved";
+        tiles();
+      };
+      ea.oninput = () => { clearTimeout(timer); timer = setTimeout(saveExp, 700); };
+      ea.onchange = () => { clearTimeout(timer); saveExp(); };
+    }
   }
+  const seasonExpenses = () => (S.expenses || []).filter((x) => inSeason(x.day)).reduce((n, x) => n + Number(x.amount || 0), 0);
 
   // ===== Driver sheets =====
   function sheetStops(d, carId) {
@@ -1031,7 +1038,7 @@
       Ref: v.ref, Day: dayShort(v.day), Date: v.day, Time: v.visit_time ? tclock(v.visit_time) : "", Until: v.until_time ? tclock(v.until_time) : "",
       Car: isMulti(v.day) ? (carById(v.car_id)?.name || "") : (carsOn(v.day)[0]?.name || ""), Status: STATUS[v.status], Type: KIND[v.kind] || v.kind,
       Name: v.name, Phone: v.phone, Area: areaName(v.area_id), Address: v.address_details, "Google Maps link": v.maps_link, Notes: v.notes, "Team notes": v.team_notes,
-      "Said they'd pay by": v.pay_plan ? PAY[v.pay_plan] : "", "How they paid": v.pay_method ? PAY[v.pay_method] : "", "Amount (JD)": v.amount ?? "", "Time they asked for": v.preferred_time ? tclock(v.preferred_time) : "", Booked: dateTime(v.created_at),
+      "Said they'd pay by": v.pay_plan ? PAY[v.pay_plan] : "", "How they paid": v.pay_method && v.status !== "cancelled" ? PAY[v.pay_method] : "", "Amount (JD)": v.status !== "cancelled" ? v.amount ?? "" : "", "Time they asked for": v.preferred_time ? tclock(v.preferred_time) : "", Booked: dateTime(v.created_at),
     });
     const sv = seasonVisits().sort((a, b) => a.day.localeCompare(b.day) || byTime(a, b));
     const wb = XLSX.utils.book_new();
@@ -1041,8 +1048,15 @@
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([
       ...Object.entries(PAY).filter(([k]) => k !== "none").map(([k, t]) => ({ What: t, Visits: got.filter((v) => v.pay_method === k).length, "Amount (JD)": got.filter((v) => v.pay_method === k).reduce((n, v) => n + Number(v.amount || 0), 0) })),
       { What: "Didn't pay", Visits: got.filter((v) => v.pay_method === "none").length, "Amount (JD)": 0 },
-      { What: "Not recorded yet", Visits: got.filter((v) => !v.pay_method).length, "Amount (JD)": "" },
-      { What: "Total", Visits: got.length, "Amount (JD)": got.reduce((n, v) => n + Number(v.amount || 0), 0) }]), "Payments");
+      { What: "Total donations", Visits: got.length, "Amount (JD)": got.reduce((n, v) => n + Number(v.amount || 0), 0) },
+      { What: "Expenses", Visits: "", "Amount (JD)": seasonExpenses() },
+      { What: "Net income", Visits: "", "Amount (JD)": got.reduce((n, v) => n + Number(v.amount || 0), 0) - seasonExpenses() },
+      { What: "Not recorded yet (days so far)", Visits: sv.filter((v) => ["new", "confirmed"].includes(v.status) && v.day <= todayJo()).length, "Amount (JD)": "" }]), "Payments");
+    // Expenses: one row per day and car, with that car's donations and net.
+    const ex = (S.expenses || []).filter((x) => inSeason(x.day)).sort((a, b) => a.day.localeCompare(b.day) || (carById(a.car_id)?.sort ?? 0) - (carById(b.car_id)?.sort ?? 0));
+    const carGave = (x) => got.filter((v) => v.day === x.day && (isMulti(x.day) ? v.car_id === x.car_id : true)).reduce((n, v) => n + Number(v.amount || 0), 0);
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(ex.length ? ex.map((x) => ({ Day: dayShort(x.day), Date: x.day, Car: carById(x.car_id)?.name || "",
+      "Donations (JD)": carGave(x), "Expenses (JD)": Number(x.amount), "Net (JD)": carGave(x) - Number(x.amount) })) : [{ Day: "No expenses yet" }]), "Expenses");
     XLSX.writeFile(wb, `santa-december-${year()}-${todayJo()}.xlsx`);
     logEvent("exported", "Exported December visits to Excel");
   }
@@ -1186,6 +1200,7 @@
         if (r.action === "deleted") return `deleted the booking ${lbl}`;
         if (keys.length === 1 && c.reminded_at) return `sent a reminder to ${lbl}`;
         if (c.status && ["done", "cancelled"].includes(c.status[1]) && c.pay_method) return `marked ${lbl} as <b>${STATUS[c.status[1]]}</b> (${esc(c.pay_method[1] === "none" ? "didn't pay" : `${jd(c.amount?.[1])}, ${PAY[c.pay_method[1]]}`)})`;
+        if (c.status && c.status[0] === "done" && c.pay_method && !c.pay_method[1]) return `cleared the payment for ${lbl} (back to <b>${esc(STATUS[c.status[1]] || c.status[1])}</b>)`;
         if (!c.status && (c.amount || c.pay_method)) return `changed the payment for ${lbl}`;
         if (keys.length === 1 && c.status) return `marked ${lbl} as <b>${esc(STATUS[c.status[1]] || c.status[1])}</b>`;
         if (c.day) return `moved ${lbl} to ${esc(dayShort(c.day[1]))}`;
@@ -1194,6 +1209,8 @@
         return `changed ${lbl}`;
       case "december day": return `changed the settings for ${lbl}`;
       case "december day car": return `changed the cars for ${lbl}`;
+      case "december day area": return r.action === "deleted" ? `removed an area from a day: ${lbl}` : `limited a day's areas: ${lbl}`;
+      case "december expense": return r.action === "deleted" ? `cleared the expenses for ${lbl}` : `set the expenses for ${lbl} to <b>${esc(jd(Array.isArray(c.amount) ? c.amount[1] : c.amount))}</b>`;
       case "december time slot": return `changed a time slot: ${lbl}`;
       case "december car": return r.action === "created" ? `added ${lbl}` : r.action === "deleted" ? `removed ${lbl}` : `changed ${lbl}`;
       case "december area": return r.action === "created" ? `added the area ${lbl}` : r.action === "deleted" ? `deleted the area ${lbl}` : `changed the area ${lbl}`;
@@ -1405,7 +1422,8 @@
       </div>
       ${!mapsLink(v) && v.status !== "done" ? `<div>${noMapTag}</div>` : ""}
       <div class="sec"><h3>Status</h3>
-        <div class="seg" id="d-status">${Object.entries(STATUS).map(([k, t]) => `<button type="button" class="${k}" data-st="${k}" aria-pressed="${k === status}">${t}</button>`).join("")}</div>
+        ${status === "done" ? `<p style="margin:0"><span class="pill done">Visited</span> <span class="muted">To undo it, clear the payment on the Donations page.</span></p>`
+          : `<div class="seg" id="d-status">${Object.entries(STATUS).filter(([k]) => k !== "done").map(([k, t]) => `<button type="button" class="${k}" data-st="${k}" aria-pressed="${k === status}">${t}</button>`).join("")}</div>`}
       </div>
       <div class="sec"><h3>Visit</h3>
         <div class="visit-box">
@@ -1434,7 +1452,7 @@
       </div>
       <div class="sec" id="d-pay-sec"><h3>Payment</h3>
         <label class="f"><span>They said they'd pay by</span><select id="d-plan"><option value="">Not said</option>${Object.entries(PAY).filter(([k]) => k !== "none").map(([k, t]) => `<option value="${k}" ${v.pay_plan === k ? "selected" : ""}>${t}</option>`).join("")}</select></label>
-        <p class="muted" style="margin:0;font-size:13.5px">${paidText(v) ? `Paid: <b>${esc(paidText(v))}</b>. To change it, use the Donations page.` : "Not paid yet. It's added when the booking is marked Visited or Cancelled, or on the Donations page."}</p>
+        <p class="muted" style="margin:0;font-size:13.5px">${v.status === "cancelled" ? "Cancelled." : paidText(v) ? `Paid: <b>${esc(paidText(v))}</b>. To change it, use the Donations page.` : `Not paid yet. Record it on the <button type="button" class="btn link" id="d-paypage">Donations page</button>: that marks the visit Visited.`}</p>
       </div>
       <details class="more"><summary>More: team notes, wanted time, history</summary><div>
         <label class="f"><span>Team notes (families never see this)</span><textarea id="d-team" rows="2">${esc(v.team_notes)}</textarea></label>
@@ -1470,7 +1488,8 @@
         $("d-until").onchange = warn;
         $("d-phone").onchange = warn;
         $("d-area").addEventListener("change", warn);
-        $("d-status").querySelectorAll("[data-st]").forEach((el) => (el.onclick = () => {
+        if ($("d-paypage")) $("d-paypage").onclick = () => { close(); payFor(v); };
+        $("d-status")?.querySelectorAll("[data-st]").forEach((el) => (el.onclick = () => {
           status = el.dataset.st;
           $("d-status").querySelectorAll("[data-st]").forEach((x) => x.setAttribute("aria-pressed", x.dataset.st === status));
           warn();
@@ -1506,11 +1525,8 @@
           // Only send what changed here, so a teammate's edit made meanwhile isn't overwritten.
           const norm = (k, x) => (/_time$/.test(k) ? hhmm(x) || null : x === "" || x === undefined ? null : x);
           for (const k of Object.keys(patch)) if (norm(k, patch[k]) === norm(k, start[k])) delete patch[k];
-          // Closing it (Visited or Cancelled) with no payment yet: save the rest, then ask for the payment.
-          const needPay = ["done", "cancelled"].includes(patch.status) && !v.pay_method;
-          if (needPay) delete patch.status;
-          if (!Object.keys(patch).length) { close(); if (needPay) payModal(v, status); return; }
-          if (await update(v, patch)) { close(); if (needPay) payModal(v, status); }
+          if (!Object.keys(patch).length) return close();
+          if (await update(v, patch)) close();
         };
         $("d-delete").onclick = async () => {
           if (!confirm(`Delete ${v.name}'s booking for good? To keep a record, set the status to Cancelled instead.`)) return;

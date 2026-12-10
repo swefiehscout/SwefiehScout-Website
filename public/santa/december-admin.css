@@ -620,6 +620,11 @@ table.tbl { width: 100%; border-collapse: collapse; }
 .tbl-wrap { overflow-x: auto; }
 .prow input, .prow select { min-height: 40px; }
 .prow .saved { font-size: 12px; }
+.pexp { display: grid; grid-template-columns: minmax(0, 260px) auto; gap: 4px 10px; align-items: end; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.pexp .saved { font-size: 12px; padding-bottom: 12px; }
+.pnet { grid-column: 1 / -1; margin: 4px 0 0; }
+.paysplit { margin: -4px 0 0; font-size: 13.5px; }
+.tbl tr.total td { border-bottom: 0; border-top: 2px solid var(--line); }
 @media (max-width: 640px) {
   .paydays { gap: 4px; }
   .paydays button { min-height: 44px; font-size: 15px; border-radius: 8px; }

@@ -9,7 +9,7 @@
   const PAY = { cash: "Cash", cliq: "CliQ", transfer: "Bank transfer" };
 
   const S = {
-    me: "", tab: "bookings", settings: null, cars: [], areas: [], overrides: [], bookings: [], messages: [],
+    me: "", tab: "bookings", settings: null, cars: [], areas: [], expenses: [], overrides: [], bookings: [], messages: [],
     search: "", filter: "all",
     log: null, logMore: false, logF: { q: "", kind: "all", who: "" },
     schedView: null, schedCar: null,   // null = pick by screen width
@@ -45,7 +45,8 @@
   // What a family actually paid, the same way as December: "" (not recorded yet), "none" (didn't pay)
   // or how they paid. Stored as amount + donation_method; Didn't pay is an amount of 0.
   const HOW = { ...PAY, none: "Didn't pay" };
-  const howOf = (b) => (b.amount == null ? "" : Number(b.amount) === 0 ? "none" : b.donation_method || b.payment_method);
+  // A cancelled booking never shows a payment: it just says Cancelled.
+  const howOf = (b) => (b.status === "cancelled" || b.amount == null ? "" : Number(b.amount) === 0 ? "none" : b.donation_method || b.payment_method);
   const paidText = (b) => { const h = howOf(b); return h === "none" ? "Didn't pay" : h ? `${jd(b.amount)} · ${HOW[h]}` : ""; };
   const payPatch = (how, amount) => (how === "none" ? { amount: 0, donation_method: null, paid: false }
     : how ? { amount, donation_method: how, paid: Number(amount) > 0 } : { amount: null, donation_method: null, paid: false });
@@ -172,6 +173,9 @@
     const bad = r.find((x) => x.error);
     if (bad) { console.error(bad.error); toast("Couldn't load data: " + bad.error.message); return false; }
     [S.settings, S.cars, S.areas, S.overrides, S.bookings, S.messages] = r.map((x) => x.data);
+    // Expenses (one total per car). null = the table isn't in the database yet.
+    const ex = await sb.from("eve_expenses").select("*");
+    S.expenses = ex.error ? null : ex.data || [];
     sortAreas();
     return true;
   }
@@ -244,45 +248,10 @@
     const patch = { status };
     if (status === "waitlist") { patch.car_id = null; patch.slot_time = null; }
     if (ACTIVE.includes(status) && (!b.car_id || !b.slot_time)) return toast(`Give ${b.name} a car and a time first (Find a place or Move).`);
-    if ((status === "done" || status === "cancelled") && b.status !== "waitlist") return payModal(b, status);
+    // A booking becomes Visited only on the Donations page, when its payment is recorded.
+    if (status === "done") return toast("Record the payment on the Donations page: that marks it Visited.");
     if (await update(b, patch, true)) toast(`${b.name}: ${STATUS[status]}`, () => update(b, before, true));
   }
-  // Closing a booking (Visited or Cancelled): how they paid and how much. This pop-up and the
-  // Donations page are the only places a payment is entered, the same as December.
-  function payModal(b, status = "done") {
-    const word = STATUS[status];
-    modal(`${esc(b.name)} · ${word}`, `
-      ${b.payment_method ? `<p style="margin:0">They said they'd pay by <b>${esc(PAY[b.payment_method])}</b>.</p>` : ""}
-      <p class="muted" style="margin:0">Before closing this booking, add how they paid and how much${status === "cancelled" ? " (for example a deposit they don't get back), or Didn't pay" : ""}.</p>
-      ${payFields("p", b)}`,
-      `<button class="btn ${status === "cancelled" ? "danger" : "primary"}" id="p-save">Mark as ${word.toLowerCase()}</button><button class="btn" id="p-x">Cancel</button>`, (close) => {
-        $("p-x").onclick = close;
-        wirePay("p");
-        $("p-save").onclick = async () => {
-          const pay = readPay("p");
-          if (pay.error) return toast(pay.error);
-          const before = { status: b.status, amount: b.amount ?? null, donation_method: b.donation_method ?? null, paid: !!b.paid };
-          const patch = { status, ...payPatch(pay.how, pay.amount) };
-          close();
-          if (await update(b, patch, true)) toast(`${b.name}: ${word} · ${paidText({ ...b, ...patch })}`, () => update(b, before, true));
-        };
-      });
-  }
-  const payFields = (px, b) => `<div class="g2">
-      <label class="f"><span>How they paid *</span><select id="${px}-pay"><option value="">Choose…</option>${Object.entries(HOW).map(([k, t]) => `<option value="${k}" ${(howOf(b) || b.payment_method) === k ? "selected" : ""}>${t}</option>`).join("")}</select></label>
-      <label class="f"><span>Amount (JD) *</span><input id="${px}-amount" type="number" min="0" step="0.5" inputmode="decimal" value="${howOf(b) && howOf(b) !== "none" ? b.amount : ""}" placeholder="0"></label>
-    </div>`;
-  const wirePay = (px) => {
-    const sync = () => { const none = $(`${px}-pay`).value === "none"; $(`${px}-amount`).disabled = none; if (none) $(`${px}-amount`).value = ""; };
-    $(`${px}-pay`).addEventListener("change", sync); sync();
-  };
-  const readPay = (px) => {
-    const how = $(`${px}-pay`).value || null, raw = $(`${px}-amount`).value;
-    if (!how) return { error: "Choose how they paid (or Didn't pay)." };
-    if (how === "none") return { how, amount: 0 };
-    if (raw === "" || !(Number(raw) > 0)) return { error: "Add how much they paid." };
-    return { how, amount: Number(raw) };
-  };
   async function setCarHours(car, patch) {
     const before = { start_time: car.start_time ?? null, end_time: car.end_time ?? null };
     const { error } = await sb.from("cars").update(patch).eq("id", car.id);
@@ -515,14 +484,14 @@
       <button class="btn" id="m-move">Move or swap this family</button>
       <button class="btn" id="m-open">Open details</button>
       ${b.status === "new" ? `<button class="btn good" id="m-conf">Mark as confirmed</button>` : ""}
-      ${b.status === "confirmed" ? `<button class="btn good" id="m-done">Mark as visited (add payment)</button>` : ""}
+      ${["new", "confirmed"].includes(b.status) && b.car_id && b.slot_time ? `<button class="btn good" id="m-pay">Record payment (marks it Visited)</button>` : ""}
       ${b.car_id && b.slot_time ? `<button class="btn" id="m-spot">Block ${esc(carName(b.car_id))} at ${esc(shortTime(hhmm(b.slot_time)))}, or allow more than one family</button>` : ""}
     </div>`, "", (close) => {
       if ($("m-spot")) $("m-spot").onclick = () => { close(); cellMenu(b.car_id, hhmm(b.slot_time)); };
       $("m-move").onclick = () => { close(); S.moving = b.id; S.tab = "schedule"; render(); };
       $("m-open").onclick = () => { close(); openBooking(b.id); };
       if ($("m-conf")) $("m-conf").onclick = () => { close(); setStatus(b, "confirmed"); };
-      if ($("m-done")) $("m-done").onclick = () => { close(); setStatus(b, "done"); };
+      if ($("m-pay")) $("m-pay").onclick = () => { close(); payFor(b); };
     });
   }
   function cellMenu(carId, slot) {
@@ -686,6 +655,16 @@
   // ===== Donations =====
   // Pick a car; its families show in time order with the amount and how they paid, saved as you type.
   // Works the same as December's Donations page.
+  // Donations, one car at a time (the same as December). Recording what a family gave (or Didn't pay)
+  // is the only way a booking becomes Visited; clearing it puts the booking back to Confirmed.
+  // Each car also has one expenses total, which gives the net income.
+  const payFor = (b) => {
+    S.donCar = b.car_id; S.tab = "donations"; render(); scrollTo(0, 0);
+    const r = $("main").querySelector(`[data-pay="${b.id}"]`);
+    if (r) { r.scrollIntoView({ block: "center" }); r.querySelector("input")?.focus(); }
+  };
+  const expOf = (carId) => Number((S.expenses || []).find((x) => x.car_id === carId)?.amount || 0);
+  const allExpenses = () => activeCars().reduce((n, c) => n + expOf(c.id), 0);
   function viewDonations() {
     const carId = ensureCar("donCar");
     const visits = S.bookings.filter((b) => ACTIVE.includes(b.status));
@@ -694,26 +673,38 @@
     const howOpts = (b) => `<option value="">Not recorded</option>` + Object.entries(HOW).map(([k, t]) => `<option value="${k}" ${howOf(b) === k ? "selected" : ""}>${t}</option>`).join("");
     const row = (b) => `<div class="prow" data-pay="${b.id}">
         <span class="ptime num">${esc(shortTime(hhmm(b.slot_time)))}</span>
-        <span class="pwho"><span class="pname"><b>${esc(b.name)}</b></span><span class="muted">${esc(areaName(b.area_id))}${b.payment_method ? ` · said ${esc(PAY[b.payment_method])}` : ""} · <span class="pill ${b.status}">${STATUS[b.status]}</span></span></span>
+        <span class="pwho"><span class="pname"><b>${esc(b.name)}</b></span><span class="muted">${esc(areaName(b.area_id))}${b.payment_method ? ` · said ${esc(PAY[b.payment_method])}` : ""} · <span class="pill ${b.status}" data-pill>${STATUS[b.status]}</span></span></span>
         <input type="number" min="0" step="0.5" inputmode="decimal" data-k="amount" value="${howOf(b) && howOf(b) !== "none" ? b.amount : ""}" placeholder="JD" aria-label="Amount (JD) for ${esc(b.name)}">
         <select data-k="how" aria-label="How ${esc(b.name)} paid">${howOpts(b)}</select>
         <span class="saved" data-saved></span></div>`;
     const recorded = (l) => l.filter((b) => howOf(b));
-    $("main").innerHTML = intro("Donations", "Pick a car, then record what each family gave and how. Everything saves as you type.") + `
+    const expBox = !car ? "" : S.expenses ? `<div class="pexp">
+        <label class="f"><span>${esc(car.name)}'s expenses (JD)</span><input id="exp-amt" type="number" min="0" step="0.5" inputmode="decimal" value="${expOf(car.id) || ""}" placeholder="0"></label>
+        <span class="saved" id="exp-saved"></span>
+        <p class="pnet" id="pnet"></p></div>`
+      : `<p class="muted" style="margin:0">Expenses need a database update: run supabase/santa-expenses.sql in Supabase › SQL Editor.</p>`;
+    $("main").innerHTML = intro("Donations", "Pick a car. Recording what a family gave marks the visit as Visited. Everything saves as you type.") + `
       <div class="tiles" id="pay-tiles"></div>
+      <p class="muted paysplit" id="pay-split"></p>
       ${carChips(carId, "data-doncar")}
       <div class="panel"><h3>${esc(carName(carId))}${car?.driver ? ` · ${esc(car.driver)}` : ""}</h3>
         ${list.length ? `<div class="plist">${list.map(row).join("")}</div>` : `<div class="empty">No visits for this car.</div>`}
+        ${expBox}
       </div>
       <div class="panel"><div class="row"><h3 style="flex:1">By car</h3><button class="btn small" id="don-xls">Export to Excel</button></div>
-        <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Car</th><th>Visits</th><th>Recorded</th><th>Total</th></tr></thead><tbody id="by-car"></tbody></table></div></div>`;
+        <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Car</th><th>Paid</th><th>Donations</th><th>Expenses</th><th>Net</th></tr></thead><tbody id="by-car"></tbody></table></div></div>`;
     const sum = (l) => l.reduce((n, b) => n + (Number(b.amount) || 0), 0);
     const totals = () => {
-      const got = recorded(visits);
-      $("pay-tiles").innerHTML = `<div class="tile money"><b>${jd(sum(got))}</b><span>Total recorded</span></div>
-        ${Object.entries(PAY).map(([k, t]) => `<div class="tile"><b>${jd(sum(got.filter((b) => howOf(b) === k)))}</b><span>${t}</span></div>`).join("")}
+      const got = recorded(visits), spent = allExpenses();
+      $("pay-tiles").innerHTML = `<div class="tile money"><b>${jd(sum(got))}</b><span>Donations</span></div>
+        <div class="tile"><b>${jd(spent)}</b><span>Expenses</span></div>
+        <div class="tile ${sum(got) - spent < 0 ? "call" : "money"}"><b>${jd(sum(got) - spent)}</b><span>Net income</span></div>
         <div class="tile"><b>${got.length} <span class="muted" style="font-size:16px">of ${visits.length}</span></b><span>Visits with a payment recorded</span></div>`;
-      $("by-car").innerHTML = activeCars().map((c) => `<tr><td>${esc(c.name)}</td><td class="num">${route(c.id).length}</td><td class="num">${recorded(route(c.id)).length}</td><td class="num"><b>${jd(sum(recorded(route(c.id))))}</b></td></tr>`).join("");
+      $("pay-split").textContent = Object.entries(PAY).map(([k, t]) => `${t} ${jd(sum(got.filter((b) => howOf(b) === k)))}`).join(" · ");
+      const line = (l, e) => `<td class="num">${recorded(l).length} of ${l.length}</td><td class="num">${jd(sum(recorded(l)))}</td><td class="num">${jd(e)}</td><td class="num"><b>${jd(sum(recorded(l)) - e)}</b></td>`;
+      $("by-car").innerHTML = activeCars().map((c) => `<tr><td>${esc(c.name)}</td>${line(route(c.id), expOf(c.id))}</tr>`).join("")
+        + (activeCars().length >= 2 ? `<tr class="total"><td><b>Total</b></td>${line(activeCars().flatMap((c) => route(c.id)), spent)}</tr>` : "");
+      if ($("pnet")) $("pnet").innerHTML = `Donations ${jd(sum(recorded(list)))} · Expenses ${jd(expOf(car.id))} · <b>Net ${jd(sum(recorded(list)) - expOf(car.id))}</b>`;
     };
     totals();
     $("main").querySelectorAll("[data-doncar]").forEach((el) => (el.onclick = () => { S.donCar = Number(el.dataset.doncar); render(); }));
@@ -725,27 +716,46 @@
         // An amount with no method takes what they said they'd pay with; Didn't pay has no amount.
         if (amt.value !== "" && Number(amt.value) > 0 && !how.value) how.value = b.payment_method || "cash";
         if (how.value === "none") amt.value = "";
-        const ok = how.value === "none" || (how.value && Number(amt.value) > 0);
-        // A closed booking (Visited or Cancelled) always keeps a payment: it can't be cleared here.
-        if (["done", "cancelled"].includes(b.status) && !ok) {
-          if (typing) return;
-          amt.value = howOf(b) && howOf(b) !== "none" ? b.amount : ""; how.value = howOf(b);
-          return toast(`${b.name} is ${STATUS[b.status].toLowerCase()}, so the payment can't be empty. Choose Didn't pay if they gave nothing.`);
-        }
-        const patch = payPatch(how.value && (how.value === "none" || amt.value !== "") ? how.value : "", amt.value === "" ? null : Number(amt.value));
-        if (patch.amount === (b.amount == null ? null : Number(b.amount)) && (patch.donation_method ?? null) === (b.donation_method ?? null)) return;
+        const full = how.value === "none" || (how.value && Number(amt.value) > 0), empty = !how.value && amt.value === "";
+        if (!full && !empty) { if (!typing) saved.textContent = "Add the amount"; return; }
+        // Recorded = Visited. Cleared = back to Confirmed.
+        const patch = full ? { ...payPatch(how.value, how.value === "none" ? 0 : Number(amt.value)), status: "done" }
+          : { ...payPatch("", null), status: b.status === "done" ? "confirmed" : b.status };
+        if (patch.amount === (b.amount == null ? null : Number(b.amount)) && (patch.donation_method ?? null) === (b.donation_method ?? null) && patch.status === b.status) { saved.textContent = ""; return; }
+        const before = { status: b.status, amount: b.amount ?? null, donation_method: b.donation_method ?? null, paid: !!b.paid };
         saved.textContent = "Saving…";
         const { error } = await sb.from("bookings").update({ ...patch, updated_by: S.me }).eq("id", b.id);
         if (error) { saved.textContent = ""; return toast("Not saved: " + error.message); }
         Object.assign(b, patch);
         saved.textContent = "Saved";
+        const pill = r.querySelector("[data-pill]");
+        pill.className = `pill ${b.status}`; pill.textContent = STATUS[b.status];
+        if (before.status !== b.status) toast(`${b.name}: ${STATUS[b.status]}`, () => update(b, before, true));
         totals();
         S.pendingRender = true;
       };
       amt.oninput = () => { clearTimeout(timer); timer = setTimeout(() => save(true), 700); };
       amt.onchange = () => { clearTimeout(timer); save(); };
-      how.onchange = () => save();
+      how.onchange = () => { if (!how.value) amt.value = ""; save(); };
     });
+    const ea = $("exp-amt");
+    if (ea) {
+      let timer;
+      const saveExp = async () => {
+        const val = ea.value === "" ? 0 : Number(ea.value);
+        if (!(val >= 0)) return ($("exp-saved").textContent = "Check the amount");
+        if (val === expOf(car.id)) return;
+        $("exp-saved").textContent = "Saving…";
+        const { error } = val ? await sb.from("eve_expenses").upsert({ car_id: car.id, amount: val })
+          : await sb.from("eve_expenses").delete().eq("car_id", car.id);
+        if (error) { $("exp-saved").textContent = ""; return toast("Not saved: " + error.message); }
+        S.expenses = S.expenses.filter((x) => x.car_id !== car.id).concat(val ? [{ car_id: car.id, amount: val }] : []);
+        $("exp-saved").textContent = "Saved";
+        totals();
+      };
+      ea.oninput = () => { clearTimeout(timer); timer = setTimeout(saveExp, 700); };
+      ea.onchange = () => { clearTimeout(timer); saveExp(); };
+    }
   }
   function exportDonations() {
     logEvent("exported", "Exported donations to Excel");
@@ -756,10 +766,13 @@
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "Donations");
     const got = S.bookings.filter((b) => ACTIVE.includes(b.status) && howOf(b) && howOf(b) !== "none");
     const sum = (f) => got.filter(f).reduce((s, b) => s + Number(b.amount), 0);
-    const totals = [{ What: "Total", "Amount (JD)": sum(() => true) },
+    const totals = [{ What: "Total donations", "Amount (JD)": sum(() => true) },
       ...Object.entries(PAY).map(([k, v]) => ({ What: v, "Amount (JD)": sum((b) => howOf(b) === k) })),
-      ...activeCars().map((c) => ({ What: c.name, "Amount (JD)": sum((b) => b.car_id === c.id) }))];
+      { What: "Expenses", "Amount (JD)": allExpenses() },
+      { What: "Net income", "Amount (JD)": sum(() => true) - allExpenses() }];
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(totals), "Totals");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(activeCars().map((c) => ({ Car: c.name, "Donations (JD)": sum((b) => b.car_id === c.id),
+      "Expenses (JD)": expOf(c.id), "Net (JD)": sum((b) => b.car_id === c.id) - expOf(c.id) }))), "By car");
     XLSX.writeFile(wb, `santa-donations-${todayJo()}.xlsx`);
   }
 
@@ -875,6 +888,8 @@
         if (r.action === "deleted") return `deleted the booking ${bk}`;
         if (c.status && Object.keys(c).length === 1) return `marked ${bk} as <b>${esc(STATUS[c.status[1]] || c.status[1])}</b>`;
         if ((c.car_id || c.slot_time) && Object.keys(c).every((k) => ["car_id", "slot_time", "status"].includes(k))) return `moved ${bk}`;
+        if (c.status && c.status[1] === "done") return `marked ${bk} as <b>Visited</b>${c.amount ? ` (${esc(Number(c.amount[1]) === 0 ? "didn't pay" : jd(c.amount[1]))})` : ""}`;
+        if (c.status && c.status[0] === "done") return `cleared the payment for ${bk} (back to <b>${esc(STATUS[c.status[1]] || c.status[1])}</b>)`;
         if (c.amount || c.donation_method || c.collected_by) return `recorded a donation for ${bk}`;
         return `changed ${bk}`;
       case "time slot":
@@ -888,6 +903,7 @@
         if (r.action === "created") return r.actor === "Website" ? `sent a message on the Contact page (<b>${esc(c.name || "")}</b>)` : `restored the ${msgLbl}`;
         if (c.handled) return `marked the ${msgLbl} as ${c.handled[1] ? "replied" : "not replied"}`;
         return `${r.action} the ${msgLbl}`;
+      case "expense": return r.action === "deleted" ? `cleared the expenses for <b>${lbl}</b>` : `set the expenses for <b>${lbl}</b> to <b>${esc(jd(Array.isArray(c.amount) ? c.amount[1] : c.amount))}</b>`;
       case "team": { const t = r.label || r.action; return esc(t.charAt(0).toLowerCase() + t.slice(1)); }
       case "team member": return r.action === "created" ? `added <b>${lbl}</b> to the team` : r.action === "deleted" ? `removed <b>${lbl}</b> from the team` : `changed the team member <b>${lbl}</b>`;
       default: return `${esc(r.action)} ${esc(r.entity)} ${lbl}`;
@@ -905,7 +921,7 @@
       : r.entity === "message" ? ["phone", "email", "message"] : Object.keys(c).filter((k) => !HIDE_FIELDS.has(k));
     return `<div>${keys.filter((k) => c[k] != null && c[k] !== "").map((k) => `${esc(fieldLabel(k))}: <b>${esc(fieldValue(k, c[k]))}</b>`).join(" · ")}</div>`;
   }
-  const LOG_KINDS = { all: "Everything", booking: "Bookings", "time slot": "Blocked times & visits allowed", car: "Cars", area: "Areas", settings: "Night settings", message: "Messages", team: "Sign-ins, prints & exports", "team member": "Team changes" };
+  const LOG_KINDS = { all: "Everything", booking: "Bookings", "time slot": "Blocked times & visits allowed", car: "Cars", area: "Areas", settings: "Night settings", message: "Messages", expense: "Expenses", team: "Sign-ins, prints & exports", "team member": "Team changes" };
   async function loadLog(older) {
     let q = sb.from("activity_log").select("*").order("id", { ascending: false }).limit(500);
     if (older && S.log.length) q = q.lt("id", S.log[S.log.length - 1].id);
@@ -1355,7 +1371,8 @@
         ${mapsUrl(b) ? `<a class="btn small" target="_blank" rel="noopener" href="${esc(mapsUrl(b))}">Open map</a>` : ""}
       </div>
       <div class="sec"><h3>Status</h3>
-        <div class="seg" id="d-status">${Object.entries(STATUS).map(([k, v]) => `<button type="button" class="${k}" data-st="${k}" aria-pressed="${k === status}">${v}</button>`).join("")}</div>
+        ${status === "done" ? `<p style="margin:0"><span class="pill done">Visited</span> <span class="muted">To undo it, clear the payment on the Donations page.</span></p>`
+          : `<div class="seg" id="d-status">${Object.entries(STATUS).filter(([k]) => k !== "done").map(([k, v]) => `<button type="button" class="${k}" data-st="${k}" aria-pressed="${k === status}">${v}</button>`).join("")}</div>`}
       </div>
       <div class="sec"><h3>Visit</h3>
         <div class="visit-box">
@@ -1382,7 +1399,7 @@
         ${b.lat != null ? `<div class="row"><a class="btn small" target="_blank" rel="noopener" href="${esc(navUrl(b))}">Directions in Google Maps</a></div>` : ""}</div>
       <div class="sec" id="d-pay-sec"><h3>Payment</h3>
         <label class="f"><span>They said they'd pay by</span><select id="d-pay">${Object.entries(PAY).map(([k, v]) => `<option value="${k}" ${b.payment_method === k ? "selected" : ""}>${v}</option>`).join("")}</select></label>
-        <p class="muted" style="margin:0;font-size:13.5px">${paidText(b) ? `Paid: <b>${esc(paidText(b))}</b>. To change it, use the Donations page.` : "Not paid yet. It's added when the booking is marked Visited or Cancelled, or on the Donations page."}</p>
+        <p class="muted" style="margin:0;font-size:13.5px">${b.status === "cancelled" ? "Cancelled." : b.status === "waitlist" ? "Not paid yet." : paidText(b) ? `Paid: <b>${esc(paidText(b))}</b>. To change it, use the Donations page.` : `Not paid yet. Record it on the <button type="button" class="btn link" id="d-paypage">Donations page</button>: that marks the visit Visited.`}</p>
       </div>
       <details class="more"><summary>More: team notes, wanted time, history</summary><div>
         <label class="f"><span>Team notes (families never see this)</span><textarea id="d-admin" rows="2">${esc(b.admin_notes)}</textarea></label>
@@ -1406,7 +1423,8 @@
           if ($("d-phone").value && !normPhone($("d-phone").value)) w.push("The mobile number doesn't look like a Jordanian number.");
           $("d-warn").innerHTML = w.map((x) => `<div class="note">${esc(x)}</div>`).join("");
         };
-        $("d-status").querySelectorAll("[data-st]").forEach((el) => (el.onclick = () => {
+        if ($("d-paypage")) $("d-paypage").onclick = () => { close(); payFor(b); };
+        $("d-status")?.querySelectorAll("[data-st]").forEach((el) => (el.onclick = () => {
           status = el.dataset.st;
           $("d-status").querySelectorAll("[data-st]").forEach((x) => x.setAttribute("aria-pressed", x.dataset.st === status));
           warn();
@@ -1418,7 +1436,7 @@
           const o = options(probe, $("d-slot").value || hhmm(b.preferred_time), 1)[0];
           if (!o) return toast("No free place anywhere right now.");
           $("d-car").value = o.car.id; $("d-slot").value = o.slot;
-          if (!ACTIVE.includes(status)) $("d-status").querySelector('[data-st="new"]').click();
+          if (!ACTIVE.includes(status)) $("d-status")?.querySelector('[data-st="new"]').click();
           warn();
           toast(`${optionText(o)}. Press Save to keep it.`);
         };
@@ -1450,11 +1468,8 @@
           // Only send what was changed here, so a teammate's edit made meanwhile isn't overwritten.
           const norm = (k, v) => (k.endsWith("_time") ? hhmm(v) || null : v === "" || v === undefined ? null : v);
           for (const k of Object.keys(patch)) if (norm(k, patch[k]) === norm(k, start[k])) delete patch[k];
-          // Closing it (Visited or Cancelled) with no payment yet: save the rest, then ask for the payment.
-          const needPay = ["done", "cancelled"].includes(patch.status) && start.status !== "waitlist" && !howOf(b);
-          if (needPay) delete patch.status;
-          if (!Object.keys(patch).length) { close(); if (needPay) payModal(b, status); return; }
-          if (await update(b, patch)) { close(); if (needPay) payModal(b, status); }
+          if (!Object.keys(patch).length) return close();
+          if (await update(b, patch)) close();
         };
         $("d-delete").onclick = async () => {
           if (!confirm(`Delete ${b.name}'s booking for good? To keep a record, set the status to Cancelled instead.`)) return;

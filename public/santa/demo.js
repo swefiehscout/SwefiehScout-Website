@@ -123,7 +123,7 @@
   const RPC = { is_admin: () => true };
 
   // ---- Minimal query builder ----
-  const PK = { slot_overrides: (r) => r.car_id + "|" + t5(r.slot_time) };
+  const PK = { slot_overrides: (r) => r.car_id + "|" + t5(r.slot_time), eve_expenses: (r) => String(r.car_id) };
   function from(table) {
     const q = { filters: [], order: [], op: "select", payload: null, single: false, returning: false, limit: null, lt: null };
     const run = () => {
@@ -166,6 +166,7 @@
         if (table === "cars") {
           (db.areas || []).forEach((a) => { if (ids.includes(a.car_id)) a.car_id = null; if (ids.includes(a.car2_id)) a.car2_id = null; });
           db.slot_overrides = (db.slot_overrides || []).filter((o) => !ids.includes(o.car_id));
+          db.eve_expenses = (db.eve_expenses || []).filter((x) => !ids.includes(x.car_id));
         }
         if (table === "areas") (db.bookings || []).forEach((b) => { if (ids.includes(b.area_id)) b.area_id = null; });
       }
@@ -201,7 +202,7 @@
   }
 
   // Mirror of the database's activity log triggers.
-  const ENT = { bookings: "booking", cars: "car", areas: "area", settings: "settings", slot_overrides: "time slot", messages: "message" };
+  const ENT = { bookings: "booking", cars: "car", areas: "area", settings: "settings", slot_overrides: "time slot", messages: "message", eve_expenses: "expense" };
   function logChange(table, op, rows, before) {
     const ent = ENT[table];
     if (!ent) return;
@@ -217,7 +218,7 @@
       }
       const carNm = (id) => db.cars.find((c) => c.id === id)?.name;
       const label = ent === "booking" ? `${r.ref} · ${r.name}` : ent === "car" ? r.name : ent === "area" ? r.name_en : ent === "settings" ? "Night settings"
-        : ent === "time slot" ? `${carNm(r.car_id)} at ${String(r.slot_time).slice(0, 5)}` : `Message from ${r.name}`;
+        : ent === "expense" ? carNm(r.car_id) : ent === "time slot" ? `${carNm(r.car_id)} at ${String(r.slot_time).slice(0, 5)}` : `Message from ${r.name}`;
       db.activity_log.unshift({ id: db.logSeq++, at: new Date().toISOString(), actor, action: op === "insert" ? "created" : op === "delete" ? "deleted" : op === "upsert" ? "created" : "changed",
         entity: ent, entity_id: r.id != null ? String(r.id) : null, label, changes });
     });
