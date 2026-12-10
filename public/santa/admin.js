@@ -673,17 +673,20 @@
     const howOpts = (b) => `<option value="">Not recorded</option>` + Object.entries(HOW).map(([k, t]) => `<option value="${k}" ${howOf(b) === k ? "selected" : ""}>${t}</option>`).join("");
     const row = (b) => `<div class="prow" data-pay="${b.id}">
         <span class="ptime num">${esc(shortTime(hhmm(b.slot_time)))}</span>
-        <span class="pwho"><span class="pname"><b>${esc(b.name)}</b></span><span class="muted">${esc(areaName(b.area_id))}${b.payment_method ? ` · said ${esc(PAY[b.payment_method])}` : ""} · <span class="pill ${b.status}" data-pill>${STATUS[b.status]}</span></span></span>
+        <span class="pwho"><span class="pname"><b>${esc(b.name)}</b></span><span class="muted">${esc(areaName(b.area_id))}${b.payment_method ? ` · said ${esc(PAY[b.payment_method])}` : ""} · <span class="pill ${b.status}" data-pill>${STATUS[b.status]}</span><span data-pre>${preTag(b)}</span></span></span>
         <input type="number" min="0" step="0.5" inputmode="decimal" data-k="amount" value="${howOf(b) && howOf(b) !== "none" ? b.amount : ""}" placeholder="JD" aria-label="Amount (JD) for ${esc(b.name)}">
         <select data-k="how" aria-label="How ${esc(b.name)} paid">${howOpts(b)}</select>
         <span class="saved" data-saved></span></div>`;
     const recorded = (l) => l.filter((b) => howOf(b));
+    // Prepaid: paid before Christmas Eve, not visited yet. From the night itself it gets a "Mark visited" button.
+    const early = todayJo() < S.settings.event_date;
+    const preTag = (b) => (howOf(b) && b.status !== "done" ? ` <span class="pill prepaid">Prepaid</span>${!early ? ` <button type="button" class="btn small good" data-visited>Mark visited</button>` : ""}` : "");
     const expBox = !car ? "" : S.expenses ? `<div class="pexp">
         <label class="f"><span>${esc(car.name)}'s expenses (JD)</span><input id="exp-amt" type="number" min="0" step="0.5" inputmode="decimal" value="${expOf(car.id) || ""}" placeholder="0"></label>
         <span class="saved" id="exp-saved"></span>
         <p class="pnet" id="pnet"></p></div>`
       : `<p class="muted" style="margin:0">Expenses need a database update: run supabase/santa-expenses.sql in Supabase › SQL Editor.</p>`;
-    $("main").innerHTML = intro("Donations", "Pick a car. Recording what a family gave marks the visit as Visited. Everything saves as you type.") + `
+    $("main").innerHTML = intro("Donations", "Pick a car. Recording what a family gave marks the visit as Visited (before the visit's day, it's saved as Prepaid). Everything saves as you type.") + `
       <div class="tiles" id="pay-tiles"></div>
       <p class="muted paysplit" id="pay-split"></p>
       ${carChips(carId, "data-doncar")}
@@ -715,11 +718,12 @@
       const save = async (typing) => {
         // An amount with no method takes what they said they'd pay with; Didn't pay has no amount.
         if (amt.value !== "" && Number(amt.value) > 0 && !how.value) how.value = b.payment_method || "cash";
+        if (how.value === "none" && early && b.status !== "done") { how.value = howOf(b); saved.textContent = ""; return toast("Didn't pay can only be chosen on Christmas Eve."); }
         if (how.value === "none") amt.value = "";
         const full = how.value === "none" || (how.value && Number(amt.value) > 0), empty = !how.value && amt.value === "";
         if (!full && !empty) { if (!typing) saved.textContent = "Add the amount"; return; }
-        // Recorded = Visited. Cleared = back to Confirmed.
-        const patch = full ? { ...payPatch(how.value, how.value === "none" ? 0 : Number(amt.value)), status: "done" }
+        // Recorded = Visited (Prepaid, status unchanged, before Christmas Eve). Cleared = back to Confirmed.
+        const patch = full ? { ...payPatch(how.value, how.value === "none" ? 0 : Number(amt.value)), status: early && b.status !== "done" ? b.status : "done" }
           : { ...payPatch("", null), status: b.status === "done" ? "confirmed" : b.status };
         if (patch.amount === (b.amount == null ? null : Number(b.amount)) && (patch.donation_method ?? null) === (b.donation_method ?? null) && patch.status === b.status) { saved.textContent = ""; return; }
         const before = { status: b.status, amount: b.amount ?? null, donation_method: b.donation_method ?? null, paid: !!b.paid };
@@ -730,14 +734,24 @@
         saved.textContent = "Saved";
         const pill = r.querySelector("[data-pill]");
         pill.className = `pill ${b.status}`; pill.textContent = STATUS[b.status];
+        r.querySelector("[data-pre]").innerHTML = preTag(b); wireVisited(r, b);
         if (before.status !== b.status) toast(`${b.name}: ${STATUS[b.status]}`, () => update(b, before, true));
+        else if (full && before.amount == null) toast(`${b.name}: Prepaid. Mark them visited here on Christmas Eve.`);
         totals();
         S.pendingRender = true;
       };
       amt.oninput = () => { clearTimeout(timer); timer = setTimeout(() => save(true), 700); };
       amt.onchange = () => { clearTimeout(timer); save(); };
       how.onchange = () => { if (!how.value) amt.value = ""; save(); };
+      wireVisited(r, b);
     });
+    function wireVisited(r, b) {
+      const btn = r.querySelector("[data-visited]");
+      if (btn) btn.onclick = async () => {
+        const before = { status: b.status };
+        if (await update(b, { status: "done" }, true)) toast(`${b.name}: Visited`, () => update(b, before, true));
+      };
+    }
     const ea = $("exp-amt");
     if (ea) {
       let timer;
@@ -1399,7 +1413,7 @@
         ${b.lat != null ? `<div class="row"><a class="btn small" target="_blank" rel="noopener" href="${esc(navUrl(b))}">Directions in Google Maps</a></div>` : ""}</div>
       <div class="sec" id="d-pay-sec"><h3>Payment</h3>
         <label class="f"><span>They said they'd pay by</span><select id="d-pay">${Object.entries(PAY).map(([k, v]) => `<option value="${k}" ${b.payment_method === k ? "selected" : ""}>${v}</option>`).join("")}</select></label>
-        <p class="muted" style="margin:0;font-size:13.5px">${b.status === "cancelled" ? "Cancelled." : b.status === "waitlist" ? "Not paid yet." : paidText(b) ? `Paid: <b>${esc(paidText(b))}</b>. To change it, use the Donations page.` : `Not paid yet. Record it on the <button type="button" class="btn link" id="d-paypage">Donations page</button>: that marks the visit Visited.`}</p>
+        <p class="muted" style="margin:0;font-size:13.5px">${b.status === "cancelled" ? "Cancelled." : b.status === "waitlist" ? "Not paid yet." : paidText(b) && b.status !== "done" ? `Prepaid: <b>${esc(paidText(b))}</b>. Mark them visited on the Donations page on Christmas Eve.` : paidText(b) ? `Paid: <b>${esc(paidText(b))}</b>. To change it, use the Donations page.` : `Not paid yet. Record it on the <button type="button" class="btn link" id="d-paypage">Donations page</button>: that marks the visit Visited.`}</p>
       </div>
       <details class="more"><summary>More: team notes, wanted time, history</summary><div>
         <label class="f"><span>Team notes (families never see this)</span><textarea id="d-admin" rows="2">${esc(b.admin_notes)}</textarea></label>
@@ -1469,6 +1483,8 @@
           const norm = (k, v) => (k.endsWith("_time") ? hhmm(v) || null : v === "" || v === undefined ? null : v);
           for (const k of Object.keys(patch)) if (norm(k, patch[k]) === norm(k, start[k])) delete patch[k];
           if (!Object.keys(patch).length) return close();
+          if (patch.status === "cancelled" && howOf(b) && howOf(b) !== "none"
+            && !confirm(`${b.name} prepaid ${paidText(b)}. Cancelled bookings don't count on the Donations page, so this money drops out of the totals. Cancel anyway?`)) return;
           if (await update(b, patch)) close();
         };
         $("d-delete").onclick = async () => {

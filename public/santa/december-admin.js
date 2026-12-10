@@ -835,7 +835,8 @@
 
   // ===== Donations: like Christmas Eve's, day by day =====
   // Pick a day, then a car. Recording what a family gave (or Didn't pay) is the only way a booking
-  // becomes Visited; clearing it puts the booking back to Confirmed. Each car also has one expenses
+  // becomes Visited; clearing it puts the booking back to Confirmed. Paid before the visit's day = Prepaid:
+  // the booking stays as it is, and from its day a "Mark visited" button closes it. Each car also has one expenses
   // total for the day, which gives the net income. A dot marks a day that has passed with payments missing.
   const payFor = (v) => {
     S.payDay = v.day; S.payCar = isMulti(v.day) ? (v.car_id ? String(v.car_id) : "none") : null; go("donations");
@@ -845,7 +846,7 @@
   function viewDonations() {
     const today = todayJo(), sv = seasonVisits().filter((v) => v.status !== "cancelled");
     const onDay = (d) => sv.filter((v) => v.day === d && v.visit_time).sort(byTime);
-    const missing = (d) => d <= today && onDay(d).some((v) => !v.pay_method);
+    const missing = (d) => d <= today && onDay(d).some((v) => v.status !== "done");
     if (!S.payDay || !inSeason(S.payDay)) S.payDay = inSeason(today) && onDay(today).length ? today
       : [...visitDays()].reverse().find((d) => d <= today && missing(d)) || visitDays().find((d) => d >= today && onDay(d).length) || visitDays()[0];
     const d = S.payDay, list = onDay(d), cars = carsOn(d), multi = cars.length >= 2;
@@ -856,10 +857,12 @@
     const [car, carList] = groups.find(([c]) => gKey(c) === S.payCar);
     const exp = (id) => Number((S.expenses || []).find((x) => x.day === d && x.car_id === id)?.amount || 0);
     const gave = (l) => l.filter((v) => v.pay_method).reduce((n, v) => n + Number(v.amount || 0), 0);
+    // Prepaid: paid, not visited yet. From the visit's day it gets a "Mark visited" button.
+    const preTag = (v) => (v.pay_method && v.status !== "done" ? ` <span class="pill prepaid">Prepaid</span>${v.day <= today ? ` <button type="button" class="btn small good" data-visited>Mark visited</button>` : ""}` : "");
     const howOpts = (v) => `<option value="">Not recorded</option>` + Object.entries(PAY).map(([k, t]) => `<option value="${k}" ${v.pay_method === k ? "selected" : ""}>${t}</option>`).join("");
     const row = (v) => `<div class="prow" data-pay="${v.id}">
         <span class="ptime num">${esc(tclock(v.visit_time))}</span>
-        <span class="pwho"><span class="pname"><b>${esc(v.name)}</b> ${kindTag(v)}</span><span class="muted">${esc(areaName(v.area_id))}${v.pay_plan ? ` · said ${esc(PAY[v.pay_plan])}` : ""} · <span class="pill ${v.status}" data-pill>${STATUS[v.status]}</span></span></span>
+        <span class="pwho"><span class="pname"><b>${esc(v.name)}</b> ${kindTag(v)}</span><span class="muted">${esc(areaName(v.area_id))}${v.pay_plan ? ` · said ${esc(PAY[v.pay_plan])}` : ""} · <span class="pill ${v.status}" data-pill>${STATUS[v.status]}</span><span data-pre>${preTag(v)}</span></span></span>
         <input type="number" min="0" step="0.5" inputmode="decimal" data-k="amount" value="${v.amount ?? ""}" placeholder="JD" aria-label="Amount (JD) for ${esc(v.name)}">
         <select data-k="pay_method" aria-label="How ${esc(v.name)} paid">${howOpts(v)}</select>
         <span class="saved" data-saved></span></div>`;
@@ -868,7 +871,7 @@
         <span class="saved" id="exp-saved"></span>
         <p class="pnet" id="pnet"></p></div>`
       : `<p class="muted" style="margin:0">Expenses need a database update: run supabase/santa-expenses.sql in Supabase › SQL Editor.</p>`;
-    $("main").innerHTML = intro("Donations", "Pick a day and a car. Recording what a family gave marks the visit as Visited. Everything saves as you type.") + `
+    $("main").innerHTML = intro("Donations", "Pick a day and a car. Recording what a family gave marks the visit as Visited (before the visit's day, it's saved as Prepaid). Everything saves as you type.") + `
       <div class="tiles" id="pay-tiles"></div>
       <p class="muted paysplit" id="pay-split"></p>
       <div class="paydays">${seasonDays().map((x) => isEve(x)
@@ -904,11 +907,12 @@
       const save = async (typing) => {
         // An amount with no method takes what they said they'd pay with (else cash); Didn't pay means 0.
         if (amt.value !== "" && Number(amt.value) > 0 && !how.value) how.value = v.pay_plan || "cash";
+        if (how.value === "none" && v.day > today && v.status !== "done") { how.value = v.pay_method || ""; saved.textContent = ""; return toast("Didn't pay can only be chosen once the visit's day has come."); }
         if (how.value === "none") amt.value = "";
         const full = how.value === "none" || (how.value && Number(amt.value) > 0), empty = !how.value && amt.value === "";
         if (!full && !empty) { if (!typing) saved.textContent = "Add the amount"; return; }
-        // Recorded = Visited. Cleared = back to Confirmed.
-        const patch = full ? { pay_method: how.value, amount: how.value === "none" ? null : Number(amt.value), status: "done" }
+        // Recorded = Visited (Prepaid, status unchanged, before the visit's day). Cleared = back to Confirmed.
+        const patch = full ? { pay_method: how.value, amount: how.value === "none" ? null : Number(amt.value), status: v.day > today && v.status !== "done" ? v.status : "done" }
           : { pay_method: null, amount: null, status: v.status === "done" ? "confirmed" : v.status };
         if (patch.amount === v.amount && patch.pay_method === v.pay_method && patch.status === v.status) { saved.textContent = ""; return; }
         const before = { status: v.status, pay_method: v.pay_method, amount: v.amount };
@@ -919,7 +923,9 @@
         saved.textContent = "Saved";
         const pill = r.querySelector("[data-pill]");
         pill.className = `pill ${v.status}`; pill.textContent = STATUS[v.status];
+        r.querySelector("[data-pre]").innerHTML = preTag(v); wireVisited(r, v);
         if (before.status !== v.status) toast(`${v.name}: ${STATUS[v.status]}`, () => update(v, before, true));
+        else if (full && !before.pay_method) toast(`${v.name}: Prepaid. Mark them visited here on ${dayShort(v.day)}.`);
         tiles();
         const btn = $("main").querySelector(`[data-payday="${d}"] .pdot`);
         if (btn && !missing(d)) btn.remove();
@@ -927,7 +933,15 @@
       amt.oninput = () => { clearTimeout(timer); timer = setTimeout(() => save(true), 700); };
       amt.onchange = () => { clearTimeout(timer); save(); };
       how.onchange = () => { if (!how.value) amt.value = ""; save(); };
+      wireVisited(r, v);
     });
+    function wireVisited(r, v) {
+      const btn = r.querySelector("[data-visited]");
+      if (btn) btn.onclick = async () => {
+        const before = { status: v.status };
+        if (await update(v, { status: "done" }, true)) toast(`${v.name}: Visited`, () => update(v, before, true));
+      };
+    }
     const ea = $("exp-amt");
     if (ea) {
       let timer;
@@ -1452,7 +1466,7 @@
       </div>
       <div class="sec" id="d-pay-sec"><h3>Payment</h3>
         <label class="f"><span>They said they'd pay by</span><select id="d-plan"><option value="">Not said</option>${Object.entries(PAY).filter(([k]) => k !== "none").map(([k, t]) => `<option value="${k}" ${v.pay_plan === k ? "selected" : ""}>${t}</option>`).join("")}</select></label>
-        <p class="muted" style="margin:0;font-size:13.5px">${v.status === "cancelled" ? "Cancelled." : paidText(v) ? `Paid: <b>${esc(paidText(v))}</b>. To change it, use the Donations page.` : `Not paid yet. Record it on the <button type="button" class="btn link" id="d-paypage">Donations page</button>: that marks the visit Visited.`}</p>
+        <p class="muted" style="margin:0;font-size:13.5px">${v.status === "cancelled" ? "Cancelled." : paidText(v) && v.status !== "done" ? `Prepaid: <b>${esc(paidText(v))}</b>. Mark them visited on the Donations page from ${esc(dayShort(v.day))}.` : paidText(v) ? `Paid: <b>${esc(paidText(v))}</b>. To change it, use the Donations page.` : `Not paid yet. Record it on the <button type="button" class="btn link" id="d-paypage">Donations page</button>: that marks the visit Visited.`}</p>
       </div>
       <details class="more"><summary>More: team notes, wanted time, history</summary><div>
         <label class="f"><span>Team notes (families never see this)</span><textarea id="d-team" rows="2">${esc(v.team_notes)}</textarea></label>
@@ -1526,6 +1540,8 @@
           const norm = (k, x) => (/_time$/.test(k) ? hhmm(x) || null : x === "" || x === undefined ? null : x);
           for (const k of Object.keys(patch)) if (norm(k, patch[k]) === norm(k, start[k])) delete patch[k];
           if (!Object.keys(patch).length) return close();
+          if (patch.status === "cancelled" && v.pay_method && v.pay_method !== "none"
+            && !confirm(`${v.name} prepaid ${paidText(v)}. Cancelled bookings don't count on the Donations page, so this money drops out of the totals. Cancel anyway?`)) return;
           if (await update(v, patch)) close();
         };
         $("d-delete").onclick = async () => {
