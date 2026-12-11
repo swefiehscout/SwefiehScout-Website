@@ -1375,13 +1375,17 @@
       .map((s) => `<option value="${s}" ${hhmm(sel) === s ? "selected" : ""}>${esc(label(s))}</option>`).join("");
     const carOpts = `<option value="">No car</option>` + S.cars.map((c) => `<option value="${c.id}" ${c.id === b.car_id ? "selected" : ""}>${esc(c.name)}${c.active ? "" : " (off)"}</option>`).join("");
     const start = { ...b }; // what the drawer opened with
-    const confirmMsg = `Hi ${b.name}, this is ${cfg.ORG_NAME_EN} confirming Santa's visit on Christmas Eve at ${b.slot_time ? label(hhmm(b.slot_time)) : ""}. Booking ${b.ref}. 🎅`;
+    // The WhatsApp confirmation: the date, the half-hour window, the booking number, and a request for
+    // the location pin if there isn't one. No time yet (waitlist) = a plain WhatsApp chat.
+    const eveDate = new Date(S.settings.event_date + "T12:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
+    const confirmMsg = b.slot_time && ["new", "confirmed"].includes(b.status) ? `Hi ${b.name}! 🎅\n\nThis is the ${cfg.ORG_NAME_EN}. We're happy to confirm Santa's visit on Christmas Eve, ${eveDate}, between ${label(hhmm(b.slot_time)).replace(" to ", " and ")}.\n\nYour booking number: ${b.ref}`
+      + (b.lat != null || b.maps_link ? "" : "\n\nPlease send us your location pin here so Santa can find you.") + "\n\nIf anything changes, just reply to this message." : "";
     let status = b.status;
 
     overlay("drawer", `${esc(b.name)} <span class="muted" style="font-weight:400">· ${esc(b.ref)}</span>`, `
       <div class="row">
         <a class="btn small" href="tel:${esc(b.phone)}">Call ${esc(b.phone)}</a>
-        ${waNumber(b.phone) ? `<a class="btn small" target="_blank" rel="noopener" href="https://wa.me/${waNumber(b.phone)}?text=${encodeURIComponent(confirmMsg)}">WhatsApp confirmation</a>` : ""}
+        ${waNumber(b.phone) ? `<a class="btn small" target="_blank" rel="noopener" href="https://wa.me/${waNumber(b.phone)}${confirmMsg ? `?text=${encodeURIComponent(confirmMsg)}` : ""}">${confirmMsg ? "WhatsApp confirmation" : "WhatsApp"}</a>` : ""}
         ${mapsUrl(b) ? `<a class="btn small" target="_blank" rel="noopener" href="${esc(mapsUrl(b))}">Open map</a>` : ""}
       </div>
       <div class="sec"><h3>Status</h3>

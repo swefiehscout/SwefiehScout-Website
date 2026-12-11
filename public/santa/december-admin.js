@@ -1427,11 +1427,15 @@
     const start = { ...v };
     let status = v.status;
     const wa = waNumber(v.phone);
-    const confirmMsg = `Hi ${v.name}, this is ${ORG} confirming Santa's visit on ${dayLong(v.day)} at ${v.visit_time ? tclock(v.visit_time) : ""}${v.until_time ? ` until ${tclock(v.until_time)}` : ""}. Booking ${v.ref}. 🎅`;
+    // The WhatsApp confirmation: the day, a half-hour window (or the event's hours), the booking number,
+    // and a request for the location pin if there isn't one. No time yet = a plain WhatsApp chat.
+    const when = v.until_time ? `from ${tclock(v.visit_time)} until ${tclock(v.until_time)}` : v.visit_time ? `between ${label(v.visit_time).replace(" to ", " and ")}` : "";
+    const confirmMsg = v.visit_time && ["new", "confirmed"].includes(v.status) ? `Hi ${v.name}! 🎅\n\nThis is the ${ORG}. We're happy to confirm Santa's visit on ${dayLong(v.day)}, ${when}.\n\nYour booking number: ${v.ref}`
+      + (mapsLink(v) ? "" : "\n\nPlease send us your location pin here so Santa can find you.") + "\n\nIf anything changes, just reply to this message." : "";
     overlay("drawer", `${esc(v.name)} <span class="muted" style="font-weight:400">· ${esc(v.ref)}</span>`, `
       <div class="row">
         <a class="btn small" href="tel:${esc(v.phone)}">Call ${esc(v.phone)}</a>
-        ${wa ? `<a class="btn small" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent(confirmMsg)}">WhatsApp confirmation</a>` : ""}
+        ${wa ? `<a class="btn small" target="_blank" rel="noopener" href="https://wa.me/${wa}${confirmMsg ? `?text=${encodeURIComponent(confirmMsg)}` : ""}">${confirmMsg ? "WhatsApp confirmation" : "WhatsApp"}</a>` : ""}
         ${mapsLink(v) ? `<a class="btn small" target="_blank" rel="noopener" href="${esc(mapsLink(v))}">Open map</a>` : ""}
       </div>
       ${!mapsLink(v) && v.status !== "done" ? `<div>${noMapTag}</div>` : ""}
