@@ -50,6 +50,12 @@
     const p = normPhone(phone);
     return p ? "962" + p.slice(1) : "";
   }
+  // A WhatsApp chat link, with an optional message. api.whatsapp.com/send is used rather than wa.me:
+  // wa.me redirects there, and on some phones and WhatsApp Desktop the redirect breaks emojis.
+  function waLink(phone, text) {
+    const n = waNumber(phone);
+    return n ? `https://api.whatsapp.com/send?phone=${n}${text ? `&text=${encodeURIComponent(text)}` : ""}` : "";
+  }
   function km(lat1, lng1, lat2, lng2) {
     if ([lat1, lng1, lat2, lng2].some((v) => v == null)) return null;
     const r = (x) => (x * Math.PI) / 180;
@@ -118,5 +124,5 @@
   let configReq = null;
   const publicConfig = () => configReq || (configReq = sb.rpc("public_config"));
 
-  window.Santa = { cfg, sb, demo: !!demo, publicConfig, toMin, fromMin, clock, slotLabel, normPhone, waNumber, km, esc, mapsUrl, navUrl, parseMapsLink, isShortMapsLink, pinPicker };
+  window.Santa = { cfg, sb, demo: !!demo, publicConfig, toMin, fromMin, clock, slotLabel, normPhone, waNumber, waLink, km, esc, mapsUrl, navUrl, parseMapsLink, isShortMapsLink, pinPicker };
 })();

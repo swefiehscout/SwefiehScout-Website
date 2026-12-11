@@ -3,7 +3,7 @@
 // (status "To call"), the team calls and marks them confirmed. Same timing rules as Christmas Eve
 // (december-timing.js), with no waitlist.
 (function () {
-  const { cfg, normPhone, waNumber, esc, clock, slotLabel } = window.Santa;
+  const { cfg, normPhone, waNumber, waLink, esc, clock, slotLabel } = window.Santa;
   const demo = !!(window.SantaDecDemo && window.SantaDecDemo.on);
   const demoLocal = demo && window.SantaDecDemo.local;
   const sb = demo ? window.SantaDecDemo.createClient() : window.Santa.sb;
@@ -1005,7 +1005,7 @@
           <button class="btn primary" id="sh-print">Print ${esc(carLabel)}</button>
           ${multi ? `<button class="btn" id="sh-print-all">Print all cars</button>` : ""}
           <button class="btn" id="sh-copy">Copy as WhatsApp message</button>
-          ${waNumber(phone) ? `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${waNumber(phone)}?text=${encodeURIComponent(text)}">Send to ${esc(driver || "the driver")}</a>` : ""}
+          ${waNumber(phone) ? `<a class="btn" target="_blank" rel="noopener" href="${waLink(phone, text)}">Send to ${esc(driver || "the driver")}</a>` : ""}
         </div>
         <pre class="wa" id="sh-text">${esc(text)}</pre>
       </div>`;
@@ -1435,7 +1435,7 @@
     overlay("drawer", `${esc(v.name)} <span class="muted" style="font-weight:400">· ${esc(v.ref)}</span>`, `
       <div class="row">
         <a class="btn small" href="tel:${esc(v.phone)}">Call ${esc(v.phone)}</a>
-        ${wa ? `<a class="btn small" target="_blank" rel="noopener" href="https://wa.me/${wa}${confirmMsg ? `?text=${encodeURIComponent(confirmMsg)}` : ""}">${confirmMsg ? "WhatsApp confirmation" : "WhatsApp"}</a>` : ""}
+        ${wa ? `<a class="btn small" target="_blank" rel="noopener" href="${waLink(v.phone, confirmMsg)}">${confirmMsg ? "WhatsApp confirmation" : "WhatsApp"}</a>` : ""}
         ${mapsLink(v) ? `<a class="btn small" target="_blank" rel="noopener" href="${esc(mapsLink(v))}">Open map</a>` : ""}
       </div>
       ${!mapsLink(v) && v.status !== "done" ? `<div>${noMapTag}</div>` : ""}

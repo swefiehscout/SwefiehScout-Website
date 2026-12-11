@@ -1,6 +1,6 @@
 // Team dashboard.
 (function () {
-  const { cfg, sb, toMin: rawMin, fromMin, clock, slotLabel, normPhone, waNumber, km, esc, mapsUrl, navUrl, parseMapsLink, isShortMapsLink, pinPicker } = window.Santa;
+  const { cfg, sb, toMin: rawMin, fromMin, clock, slotLabel, normPhone, waNumber, waLink, km, esc, mapsUrl, navUrl, parseMapsLink, isShortMapsLink, pinPicker } = window.Santa;
   const $ = (id) => document.getElementById(id);
 
   // Plain-language names for each status.
@@ -594,7 +594,7 @@
       <div class="wtop">
         <div><b>${esc(b.name)}</b><div class="muted">${esc(areaName(b.area_id))}${home.length ? ` · their area's car${home.length > 1 ? "s are" : " is"} ${esc(home.map(carName).join(" & "))}` : ""}${b.lat == null ? " · no map pin" : ""}</div></div>
         <div class="row"><a class="btn small" href="tel:${esc(b.phone)}">Call ${esc(b.phone)}</a>
-          ${waNumber(b.phone) ? `<a class="btn small" target="_blank" rel="noopener" href="https://wa.me/${waNumber(b.phone)}">WhatsApp</a>` : ""}
+          ${waNumber(b.phone) ? `<a class="btn small" target="_blank" rel="noopener" href="${waLink(b.phone)}">WhatsApp</a>` : ""}
           <button class="btn small" data-open="${b.id}">Details</button></div>
       </div>
       <div class="muted" style="font-size:13px">Waiting since ${esc(dateTime(b.created_at))}</div>
@@ -813,7 +813,7 @@
       carChips(carId, "data-printcar") + `<div class="panel">
       <div class="row"><button class="btn primary" id="print-one">Print ${esc(car?.name || "")}</button><button class="btn" id="print-all">Print all cars</button>
         <button class="btn" id="copy-wa">Copy as WhatsApp message</button>
-        ${car && waNumber(car.phone) ? `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${waNumber(car.phone)}?text=${encodeURIComponent(waText(car))}">Send to ${esc(car.driver || "driver")}</a>` : ""}
+        ${car && waNumber(car.phone) ? `<a class="btn" target="_blank" rel="noopener" href="${waLink(car.phone, waText(car))}">Send to ${esc(car.driver || "driver")}</a>` : ""}
 </div>
       ${car ? `<pre class="wa" id="wa-text">${esc(waText(car))}</pre>` : ""}</div>`;
     $("main").querySelectorAll("[data-printcar]").forEach((el) => (el.onclick = () => { S.printCar = Number(el.dataset.printcar); render(); }));
@@ -1022,7 +1022,7 @@
           <b>${esc(m.name)}</b><span class="muted num">${esc(m.phone)}</span><span class="muted">${esc(m.email)}</span>
           <span class="muted" style="margin-inline-start:auto">${esc(dateTime(m.created_at))}</span></div>
         <div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(m.message)}</div>
-        <div class="row">${waNumber(m.phone) ? `<a class="btn small" target="_blank" rel="noopener" href="https://wa.me/${waNumber(m.phone)}">WhatsApp</a>` : ""}
+        <div class="row">${waNumber(m.phone) ? `<a class="btn small" target="_blank" rel="noopener" href="${waLink(m.phone)}">WhatsApp</a>` : ""}
           <label class="row" style="gap:6px"><input type="checkbox" data-msg="${m.id}" ${m.handled ? "checked" : ""}> Replied</label>
           <button class="btn small danger" data-del="${m.id}" style="margin-inline-start:auto">Delete</button></div></div>`).join("")}</div>`
         : `<div class="empty">No messages yet.</div>`);
@@ -1385,7 +1385,7 @@
     overlay("drawer", `${esc(b.name)} <span class="muted" style="font-weight:400">· ${esc(b.ref)}</span>`, `
       <div class="row">
         <a class="btn small" href="tel:${esc(b.phone)}">Call ${esc(b.phone)}</a>
-        ${waNumber(b.phone) ? `<a class="btn small" target="_blank" rel="noopener" href="https://wa.me/${waNumber(b.phone)}${confirmMsg ? `?text=${encodeURIComponent(confirmMsg)}` : ""}">${confirmMsg ? "WhatsApp confirmation" : "WhatsApp"}</a>` : ""}
+        ${waNumber(b.phone) ? `<a class="btn small" target="_blank" rel="noopener" href="${waLink(b.phone, confirmMsg)}">${confirmMsg ? "WhatsApp confirmation" : "WhatsApp"}</a>` : ""}
         ${mapsUrl(b) ? `<a class="btn small" target="_blank" rel="noopener" href="${esc(mapsUrl(b))}">Open map</a>` : ""}
       </div>
       <div class="sec"><h3>Status</h3>
