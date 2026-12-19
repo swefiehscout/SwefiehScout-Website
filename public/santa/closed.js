@@ -1,6 +1,7 @@
 // Friendly "bookings closed" notices on the public pages (home and book).
 // Reads the same public settings as the pages and picks the message by why bookings are closed:
-//   paused: the team switched bookings off  -> check back soon
+//   full:   switched off during December (the team closes it when it's full) -> fully booked, book a December day
+//   paused: the team switched bookings off before December -> check back soon
 //   late:   close to Christmas Eve (cutoff) -> call or message us
 //   over:   Christmas Eve has passed        -> thank you, see you next year
 // Each notice is an element with [data-closed] holding [data-closed-icon], [data-closed-title],
@@ -18,7 +19,8 @@
     let end = at(data.end_time);
     if (end <= start) end += 864e5;
     const now = Date.now();
-    const kind = now >= end ? "over" : now >= start - CUTOFF_HOURS * 3600e3 ? "late" : "paused";
+    const december = now >= new Date(`${String(data.event_date).slice(0, 4)}-12-01T00:00:00+03:00`).getTime();
+    const kind = now >= end ? "over" : now >= start - CUTOFF_HOURS * 3600e3 ? "late" : december ? "full" : "paused";
     const phone = String(data.contact_phone || "").trim();
     const esc = S.esc;
 
@@ -32,6 +34,14 @@
             : "If you think this is a mistake, please send us a message and we'll get back to you."),
         action: (phone ? `<a class="btn-primary" href="tel:${esc(phone.replace(/[^\d+]/g, ""))}">Call ${esc(phone)}</a>` : "")
           + `<a class="btn-secondary" href="/christmas/contact">Ask a Question</a>`,
+      },
+      full: {
+        icon: "🎅",
+        title: "Christmas Eve is fully booked",
+        text: "Thank you! Every Christmas Eve visit is now taken. Santa is still visiting families on other days in December, so you can book one of those instead."
+          + (phone ? ` You can also call us on <strong>${esc(phone)}</strong> to join the waiting list for Christmas Eve.` : ""),
+        action: `<a class="btn-primary" href="/christmas/december">Book a December Visit</a>`
+          + (phone ? `<a class="btn-secondary" href="tel:${esc(phone.replace(/[^\d+]/g, ""))}">Call ${esc(phone)}</a>` : ""),
       },
       late: {
         icon: "📞",
