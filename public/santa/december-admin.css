@@ -646,6 +646,9 @@ table.tbl { width: 100%; border-collapse: collapse; }
 
 /* Tags on a booking saying what needs a check */
 .who .tag { margin-inline-start: 6px; }
+.dphone { display: inline-block; width: 15px; height: 15px; fill: var(--call); margin-inline-start: 6px; vertical-align: 2px; }
+.drow .lim { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.lim .dphone { margin: 0; }
 .cdot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--call); margin-inline-start: 4px; vertical-align: super; }
 
 /* Filter and car buttons sit in one row (swipe it when they don't all fit), so none is left alone on a line */
@@ -660,3 +663,4 @@ table.tbl { width: 100%; border-collapse: collapse; }
 .areapick input { width: 18px; height: 18px; flex: none; }
 .dayareas { margin: -6px 0 0; font-size: 14px; }
 .db.area { background: #ece6f5; color: #5a3d8a; }
+.intro .dphone { margin: 0 2px; vertical-align: -2px; }

@@ -298,13 +298,16 @@
     const days = seasonDays(), earlier = days.filter((d) => d < today);
     const lead = new Date(days[0] + "T12:00:00Z").getUTCDay();   // Sunday first
     const wd = (d) => fmt(d, { weekday: "short" });
-    // One clear badge per day: not running, over, full, last place, or phone only (inside the cutoff).
+    // Inside the cutoff (families can't book online, only by phone): a small phone icon by the day number.
+    const PHONE_ICON = `<svg class="dphone" viewBox="0 0 24 24" role="img" aria-label="Phone only"><title>Phone only: online booking has closed for this day</title><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>`;
+    const phoneOnly = (d, s) => (s.info.open && d >= today && dayNum(d) - dayNum(today) < S.settings.cutoff_days
+      ? PHONE_ICON : "");
+    // One clear badge per day: not running, full, last place, or only some areas.
     const badge = (d, s) => {
       if (!s.info.open) return `<span class="db mute">Not running</span>`;
       if (d < today) return "";
       if (s.free === 0) return `<span class="db full">Full</span>`;
       if (s.free <= 2) return `<span class="db few">${s.free === 1 ? "1 place left" : "2 places left"}</span>`;
-      if (dayNum(d) - dayNum(today) < S.settings.cutoff_days) return `<span class="db phone">Phone only</span>`;
       if (dayAreas(d).length) return `<span class="db area" title="${esc(dayAreas(d).map(areaName).join(", "))}">Some areas</span>`;
       return "";
     };
@@ -322,7 +325,7 @@
         <span class="eve-s">${s.info.open ? `${s.n} booked · ${s.free} free` : "No visits"}</span></button>`;
       const main = !s.info.open ? "" : past ? (s.done ? `${s.done} visited` : "") : s.n ? `${s.n} booked` : "";
       return `<button class="dcell ${s.cls}${wk(d)}${main ? " has" : ""}" data-day="${d}" aria-label="${esc(dayLong(d))}: ${s.n} booked, ${s.free} free">
-        <span class="dh"><span class="dn">${n}${dot(d)}</span>${badge(d, s)}</span>
+        <span class="dh"><span class="dn">${n}${dot(d)}${phoneOnly(d, s)}</span>${badge(d, s)}</span>
         <span class="dinfo">${booked(main)}${s.info.open && !past ? `<span>${s.free} free</span>` : ""}</span></button>`;
     };
     const row = (d) => {
@@ -335,9 +338,9 @@
       const has = s.info.open && (past ? s.done : s.n);
       return `<button class="drow ${s.cls}${wk(d)}${has ? " has" : ""}" data-day="${d}"><span class="dd"><b>${n}${dot(d)}</b><span>${wd(d)}</span></span>
         <span class="info"><span class="dinfo">${has ? booked(main) : `<span>${main}</span>`}${s.info.open && !past ? `<span>${s.free} free</span>` : ""}</span></span>
-        <span class="lim">${s.info.open ? badge(d, s) : ""}</span></button>`;
+        <span class="lim">${phoneOnly(d, s)}${s.info.open ? badge(d, s) : ""}</span></button>`;
     };
-    $("main").innerHTML = intro(`December ${year()}`, "Every day at a glance. Tap a day to open its schedule and settings.") + `
+    $("main").innerHTML = intro(`December ${year()}`, `Every day at a glance. Tap a day to open its schedule and settings. ${PHONE_ICON} means it's too close to book online, so families book by phone.`) + `
       <div class="tiles">
         <button class="tile call" data-filter="new"><b>${toCall}</b><span>Families to call and confirm</span></button>
         <button class="tile" data-go="bookings"><b>${upcoming}</b><span>Visits booked from today</span></button>
