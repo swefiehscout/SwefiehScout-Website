@@ -123,7 +123,7 @@
   const RPC = { is_admin: () => true };
 
   // ---- Minimal query builder ----
-  const PK = { slot_overrides: (r) => r.car_id + "|" + t5(r.slot_time), eve_expenses: (r) => String(r.car_id), eve_car_crew: (r) => String(r.car_id) };
+  const PK = { slot_overrides: (r) => r.car_id + "|" + t5(r.slot_time), eve_expenses: (r) => String(r.car_id), eve_car_crew: (r) => String(r.car_id), eve_letters: (r) => String(r.booking_id) };
   function from(table) {
     const q = { filters: [], order: [], op: "select", payload: null, single: false, returning: false, limit: null, lt: null };
     const run = () => {
@@ -150,6 +150,7 @@
         const r = { ...q.payload };
         if (table === "bookings") Object.assign(r, { id: uuid(), ref: "S" + db.seq++, created_at: now(), updated_at: now(), lang: "en", email: "", maps_link: "", ...q.payload });
         else if (table === "activity_log") Object.assign(r, { id: db.logSeq++, at: now() });
+        else if (table === "eve_letters") Object.assign(r, { sends: 1, sent_at: now(), ...q.payload });
         else if (!r.id) r.id = Math.max(0, ...rows.map((x) => x.id || 0)) + 1;
         if (table === "cars") Object.assign(r, { driver: "", phone: "", active: true, ...q.payload });
         if (table === "areas") Object.assign(r, { car_id: null, car2_id: null, lat: null, lng: null, active: true, ...q.payload });
@@ -203,7 +204,7 @@
   }
 
   // Mirror of the database's activity log triggers.
-  const ENT = { bookings: "booking", cars: "car", areas: "area", settings: "settings", slot_overrides: "time slot", messages: "message", eve_expenses: "expense", eve_car_crew: "car crew" };
+  const ENT = { bookings: "booking", cars: "car", areas: "area", settings: "settings", slot_overrides: "time slot", messages: "message", eve_expenses: "expense", eve_car_crew: "car crew", eve_letters: "christmas letter" };
   function logChange(table, op, rows, before) {
     const ent = ENT[table];
     if (!ent) return;
@@ -219,9 +220,9 @@
       }
       const carNm = (id) => db.cars.find((c) => c.id === id)?.name;
       const label = ent === "booking" ? `${r.ref} · ${r.name}` : ent === "car" ? r.name : ent === "area" ? r.name_en : ent === "settings" ? "Night settings"
-        : ent === "expense" || ent === "car crew" ? carNm(r.car_id) : ent === "time slot" ? `${carNm(r.car_id)} at ${String(r.slot_time).slice(0, 5)}` : `Message from ${r.name}`;
+        : ent === "expense" || ent === "car crew" ? carNm(r.car_id) : ent === "christmas letter" ? (() => { const b = db.bookings.find((x) => x.id === r.booking_id); return b ? `${b.ref} · ${b.name}` : ""; })() : ent === "time slot" ? `${carNm(r.car_id)} at ${String(r.slot_time).slice(0, 5)}` : `Message from ${r.name}`;
       db.activity_log.unshift({ id: db.logSeq++, at: new Date().toISOString(), actor, action: op === "insert" ? "created" : op === "delete" ? "deleted" : op === "upsert" ? "created" : "changed",
-        entity: ent, entity_id: r.id != null ? String(r.id) : null, label, changes });
+        entity: ent, entity_id: r.id != null ? String(r.id) : r.booking_id || null, label, changes });
     });
   }
 

@@ -179,6 +179,8 @@
     // Each car's details and crew, for the printed package. null = the table isn't in the database yet.
     const cr = await sb.from("eve_car_crew").select("*");
     S.crew = cr.error ? null : cr.data || [];
+    // Who was sent the Christmas letter. null = the table isn't in the database yet.
+    await loadLetters();
     sortAreas();
     return true;
   }
@@ -292,13 +294,13 @@
       .toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })));
     renderGate();
     const more = document.querySelector("[data-more]");
-    if (more) more.setAttribute("aria-selected", ["routes", "print", "messages", "setup"].includes(S.tab));
+    if (more) more.setAttribute("aria-selected", ["routes", "print", "letters", "messages", "setup"].includes(S.tab));
     if (S.tab === "activity" && !S.isOwner) S.tab = "bookings";
     if (S.map && S.tab !== "routes") { S.map.remove(); S.map = null; }
     const focusId = document.activeElement?.id;
     const scroll = document.querySelector(".grid-wrap")?.scrollTop;
     ({ bookings: viewBookings, schedule: viewSchedule, waitlist: viewWaitlist, routes: viewRoutes,
-       donations: viewDonations, print: viewPrint, messages: viewMessages, setup: viewSetup, activity: viewActivity })[S.tab]();
+       donations: viewDonations, print: viewPrint, letters: viewLetters, messages: viewMessages, setup: viewSetup, activity: viewActivity })[S.tab]();
     // Phones: a swipeable row of buttons scrolls to show the one that's pressed.
     document.querySelectorAll(".chips").forEach((c) => { const on = c.querySelector('[aria-pressed="true"]'); if (on && c.scrollWidth > c.clientWidth) c.scrollLeft = on.offsetLeft - c.offsetLeft - (c.clientWidth - on.offsetWidth) / 2; });
     if (scroll != null && document.querySelector(".grid-wrap")) document.querySelector(".grid-wrap").scrollTop = scroll;
@@ -821,6 +823,99 @@
       catch (e) { const r = document.createRange(); r.selectNodeContents($("wa-text")); getSelection().removeAllRanges(); getSelection().addRange(r); toast("Selected. Press Cmd/Ctrl+C to copy."); }
     };
   }
+  // ===== Christmas letter: the day-before WhatsApp message (Arabic), one family at a time =====
+  // It confirms the family's time and booking number and carries the Christmas letter. Pressing Send
+  // opens WhatsApp with it ready; the press marks the family Sent (eve_letters). Who sent it goes to the
+  // activity log for owners; the team only sees Sent. Undo clears a press made by mistake.
+  const AR_DAYS = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+  const AR_MONTHS = ["كانون الثاني", "شباط", "آذار", "نيسان", "أيار", "حزيران", "تموز", "آب", "أيلول", "تشرين الأول", "تشرين الثاني", "كانون الأول"];
+  const arDigits = (n) => String(n).replace(/\d/g, (x) => "٠١٢٣٤٥٦٧٨٩"[x]);
+  const RLM = "\u200F"; // keeps WhatsApp's list lines right to left
+  // ph = a general preview with placeholders instead of a family's name, time and booking number.
+  function letterText(b, ph) {
+    const ev = S.settings.event_date, d = new Date(ev + "T12:00:00Z");
+    const eve = new Date(d.getTime() - 864e5).toISOString().slice(0, 10), today = todayJo();
+    const when = `${AR_DAYS[d.getUTCDay()]} ${arDigits(d.getUTCDate())} ${AR_MONTHS[d.getUTCMonth()]}`;
+    const day = today === ev ? `اليوم، ${when}،` : today === eve ? `غداً، ${when}،` : `يوم ${when}،`;
+    const a = toMin(hhmm(b.slot_time)), z = a + S.settings.slot_minutes;
+    const clk = (m) => `${(Math.floor(m / 60) % 12) || 12}:${String(m % 60).padStart(2, "0")}`;
+    const per = (m) => (m % 1440 < 720 ? "صباحاً" : "مساءً");
+    const time = ph ? "(الوقت)" : per(a) === per(z) ? `${clk(a)} و ${clk(z)} ${per(z)}` : `${clk(a)} ${per(a)} و ${clk(z)} ${per(z)}`;
+    return [
+      `مساء الخير ${ph ? "(اسم العائلة)" : b.name.trim()} 🎄`,
+      "",
+      `نؤكد لكم زيارة بابا نويل ${day} بين الساعة ${time}.`,
+      `رقم الحجز: ${ph ? "(رقم الحجز)" : b.ref}`,
+      "",
+      "في هذه الأيام المباركة، ومع اقتراب عيد ميلاد ربّنا يسوع المسيح، نأتي إليكم حاملين رسالة هذا العيد المجيد؛ رسالة نورٍ يولد في العتمة، ومحبةٍ تُزرع في القلوب، وعطاءٍ يعيد الأمل لمن هم بأمسّ الحاجة إليه.",
+      "",
+      `نحن مجموعة كشافة ومرشدات الروم الأرثوذكس - الصويفية، مجموعة شبابية غير ربحية تأسست عام ${arDigits(2008)}، وتضم اليوم أكثر من ${arDigits(160)} كشافًا وقائدًا. نلتقي أسبوعيًا في إطار كنسي وتربوي لتنشئة الأطفال على القيم المسيحية والخدمة والمسؤولية تجاه الآخر.`,
+      "",
+      "بدعمكم الكريم نستطيع:",
+      ...["مساندة العائلات المحتاجة في جزء من الرسوم المدرسية والمستلزمات الأساسية", "تمكين الأطفال غير القادرين من الاستمرار في النشاط الكشفي",
+        "زيارة دور المسنين ومشاركتهم فرح الميلاد", "دعم الفرقة الموسيقية الكشفية في خدمة الكنيسة والمجتمع", "تجهيز مكان اجتماعاتنا وتأمين مستلزمات الأنشطة"].map((x) => `${RLM}• ${x}`),
+      "",
+      "دعمكم شراكة في رسالة، وأثره يبقى في قلوب الأجيال القادمة. نشكر لكم محبتكم، ونتطلع لزيارتكم لنحمل إلى بيتكم بعضًا من نور الميلاد.",
+      "",
+      "ميلادٌ مجيد، وكل عام وأنتم بخير 🎄✨",
+      "",
+      "مجموعة كشافة ومرشدات الروم الأرثوذكس - الصويفية",
+    ].join("\n");
+  }
+  const letterOf = (id) => (S.letters || []).find((x) => x.booking_id === id);
+  const letterFamilies = (carId) => S.bookings.filter((b) => b.car_id === carId && b.status === "confirmed" && b.slot_time)
+    .sort((a, b) => toMin(hhmm(a.slot_time)) - toMin(hhmm(b.slot_time)) || a.name.localeCompare(b.name));
+  async function loadLetters() {
+    const r = await sb.from("eve_letters").select("*");
+    S.letters = r.error ? null : r.data || [];
+    S.lettersAt = Date.now();
+  }
+  function viewLetters() {
+    // Pick up what teammates sent (at most every 20 seconds while the page is open).
+    if (S.letters !== null && Date.now() - (S.lettersAt || 0) > 20000) {
+      S.lettersAt = Date.now();
+      loadLetters().then(() => { if (S.tab === "letters") render(); });
+    }
+    const carId = ensureCar("letterCar"), car = carById(carId);
+    const fams = car ? letterFamilies(car.id) : [];
+    const sentN = (id) => letterFamilies(id).filter((b) => letterOf(b.id)).length;
+    $("main").innerHTML = intro("Christmas letter", "The day-before message to each confirmed family, in Arabic: it confirms their time and booking number and carries the Christmas letter. Send opens WhatsApp with it ready; press Send there.") +
+      `<div class="chips">${activeCars().map((c) => `<button class="chip" data-lettercar="${c.id}" aria-pressed="${c.id === carId}">${esc(c.name)}<span class="n">${sentN(c.id)}/${letterFamilies(c.id).length}</span></button>`).join("")}</div>
+      ${S.letters === null ? `<p class="muted" style="margin:0">Sent ticks need a database update: run supabase/santa-letters.sql in Supabase › SQL Editor. Sending works already.</p>` : ""}
+      <div class="panel">${fams.length ? `<div class="lt-list">${fams.map((b) => { const l = letterOf(b.id), ok = waNumber(b.phone);
+        return `<div class="lt-row${l ? " sent" : ""}">
+          <div class="lt-who"><b>${esc(shortTime(hhmm(b.slot_time)))} · ${esc(b.name)}</b><span class="muted"><span class="num">${esc(b.phone)}</span> · ${esc(b.ref)}</span></div>
+          <div class="lt-act">${!ok ? `<span class="muted">No valid mobile</span>`
+            : l ? `<span class="lt-ok">Sent ✓</span><a class="btn small" href="${waLink(b.phone, letterText(b))}" target="_blank" rel="noopener" data-again="${b.id}">Send again</a><button class="btn small" data-undo="${b.id}">Undo</button>`
+            : `<a class="btn primary small" href="${waLink(b.phone, letterText(b))}" target="_blank" rel="noopener" data-send="${b.id}">Send Christmas letter</a>`}</div></div>`; }).join("")}</div>`
+        : `<p class="muted" style="margin:0">No confirmed families in ${esc(car?.name || "this car")} yet.</p>`}</div>
+      ${fams.length ? `<details class="panel lt-preview"><summary>See the message</summary><p class="muted" style="margin:0 0 10px">Each family gets their own name, time and booking number.</p><pre class="wa" dir="rtl">${esc(letterText(fams[0], true))}</pre></details>` : ""}`;
+    $("main").querySelectorAll("[data-lettercar]").forEach((el) => (el.onclick = () => { S.letterCar = Number(el.dataset.lettercar); render(); }));
+    $("main").querySelectorAll("[data-send]").forEach((el) => (el.onclick = () => markLetter(el.dataset.send)));
+    $("main").querySelectorAll("[data-again]").forEach((el) => (el.onclick = (e) => {
+      const b = bookingById(el.dataset.again), l = letterOf(b.id);
+      const at = new Date(l.sent_at).toLocaleTimeString("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" });
+      if (!confirm(`${b.name} was already sent the letter at ${at}. Send it again?`)) return e.preventDefault();
+      markLetter(b.id);
+    }));
+    $("main").querySelectorAll("[data-undo]").forEach((el) => (el.onclick = async () => {
+      const b = bookingById(el.dataset.undo);
+      const { error } = await sb.from("eve_letters").delete().eq("booking_id", b.id);
+      if (error) return toast("Not undone: " + error.message);
+      S.letters = S.letters.filter((x) => x.booking_id !== b.id); render(); toast(`${b.name} is back to not sent.`);
+    }));
+  }
+  // Record a press of Send (WhatsApp opens from the link itself). A second press counts as sent again.
+  async function markLetter(id) {
+    if (S.letters === null) return;
+    const cur = letterOf(id), at = new Date().toISOString();
+    let r = cur ? await sb.from("eve_letters").update({ sends: cur.sends + 1, sent_at: at }).eq("booking_id", id).select().single()
+      : await sb.from("eve_letters").insert({ booking_id: id }).select().single();
+    if (r.error && !cur) { await loadLetters(); const now = letterOf(id); if (now) r = await sb.from("eve_letters").update({ sends: now.sends + 1, sent_at: at }).eq("booking_id", id).select().single(); }
+    if (r.error) return toast("Sent, but not ticked: " + r.error.message);
+    S.letters = S.letters.filter((x) => x.booking_id !== id).concat([r.data]);
+    render();
+  }
   function printCars(cars) {
     logEvent("printed", `Printed driver sheets: ${cars.map((c) => c.name).join(", ")}`);
     // Each car's package: the front sheet (car, crew, expenses), then its stops.
@@ -911,6 +1006,8 @@
         if (c.handled) return `marked the ${msgLbl} as ${c.handled[1] ? "replied" : "not replied"}`;
         return `${r.action} the ${msgLbl}`;
       case "car crew": return `changed the crew for <b>${lbl}</b>`;
+      case "christmas letter": { const lb = r.entity_id && bookingById(r.entity_id) ? `<button class="btn link" data-open="${r.entity_id}">${lbl}</button>` : `<b>${lbl}</b>`;
+        return r.action === "created" ? `sent the Christmas letter to ${lb}` : r.action === "deleted" ? `undid the Christmas letter for ${lb}` : `sent the Christmas letter again to ${lb}`; }
       case "expense": return r.action === "deleted" ? `cleared the expenses for <b>${lbl}</b>` : `set the expenses for <b>${lbl}</b> to <b>${esc(jd(Array.isArray(c.amount) ? c.amount[1] : c.amount))}</b>`;
       case "team": { const t = r.label || r.action; return esc(t.charAt(0).toLowerCase() + t.slice(1)); }
       case "team member": return r.action === "created" ? `added <b>${lbl}</b> to the team` : r.action === "deleted" ? `removed <b>${lbl}</b> from the team` : `changed the team member <b>${lbl}</b>`;
@@ -919,7 +1016,7 @@
   }
   function logDetails(r) {
     const c = r.changes;
-    if (!c || r.entity === "team") return "";
+    if (!c || r.entity === "team" || r.entity === "christmas letter") return "";
     if (r.action === "changed") {
       return Object.entries(c).filter(([k, [a, z]]) => !HIDE_FIELDS.has(k) && fieldValue(k, a) !== fieldValue(k, z)).map(([k, [a, z]]) =>
         `<div>${esc(fieldLabel(k))}: <span class="muted">${esc(fieldValue(k, a))}</span> → <b>${esc(fieldValue(k, z))}</b></div>`).join("");
@@ -929,7 +1026,7 @@
       : r.entity === "message" ? ["phone", "email", "message"] : Object.keys(c).filter((k) => !HIDE_FIELDS.has(k));
     return `<div>${keys.filter((k) => c[k] != null && c[k] !== "").map((k) => `${esc(fieldLabel(k))}: <b>${esc(fieldValue(k, c[k]))}</b>`).join(" · ")}</div>`;
   }
-  const LOG_KINDS = { all: "Everything", booking: "Bookings", "time slot": "Blocked times & visits allowed", car: "Cars", area: "Areas", settings: "Night settings", message: "Messages", expense: "Expenses", "car crew": "Crew", team: "Sign-ins, prints & exports", "team member": "Team changes" };
+  const LOG_KINDS = { all: "Everything", booking: "Bookings", "time slot": "Blocked times & visits allowed", car: "Cars", area: "Areas", settings: "Night settings", message: "Messages", expense: "Expenses", "car crew": "Crew", "christmas letter": "Christmas letters", team: "Sign-ins, prints & exports", "team member": "Team changes" };
   async function loadLog(older) {
     let q = sb.from("activity_log").select("*").order("id", { ascending: false }).limit(500);
     if (older && S.log.length) q = q.lt("id", S.log[S.log.length - 1].id);
@@ -1628,7 +1725,7 @@
   document.querySelectorAll(".js-xls").forEach((b) => (b.onclick = exportXls));
   // Phone: the "More" tab opens the remaining sections.
   document.querySelector("[data-more]").onclick = () => modal("More", `<div class="menu">
-      <button class="btn" data-m="routes">Route map</button><button class="btn" data-m="print">Driver sheets</button>
+      <button class="btn" data-m="routes">Route map</button><button class="btn" data-m="letters">Christmas letter</button><button class="btn" data-m="print">Driver sheets</button>
       <button class="btn" data-m="messages">Messages${S.messages.filter((m) => !m.handled).length ? ` (${S.messages.filter((m) => !m.handled).length} new)` : ""}</button>
       <button class="btn js-xls2">Excel export</button>
       <button class="btn" data-m="setup">Setup</button>${S.isOwner ? `<button class="btn" data-m="activity">Activity log</button><button class="btn js-demo2">${Santa.demo ? "■ Exit demo" : "▶ Demo mode"}</button>` : ""}<button class="btn danger js-out2">Sign out</button></div>`, "", (close) => {
