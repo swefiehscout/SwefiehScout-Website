@@ -1,6 +1,6 @@
 // Team dashboard.
 (function () {
-  const { cfg, sb, toMin: rawMin, fromMin, clock, slotLabel, normPhone, waNumber, waLink, driverText, waPreview, driverSheet, printPages, crewForm, readCrew, carFront, km, esc, mapsUrl, navUrl, parseMapsLink, isShortMapsLink, pinPicker } = window.Santa;
+  const { cfg, sb, toMin: rawMin, fromMin, clock, slotLabel, normPhone, waNumber, waLink, driverText, waPreview, driverSheet, routeMap, mapPage, downloadPdfs, copyText, sheetPanel, allCarsPanel, showPages, crewForm, readCrew, carFront, km, esc, mapsUrl, navUrl, parseMapsLink, isShortMapsLink, pinPicker } = window.Santa;
   const $ = (id) => document.getElementById(id);
 
   // Plain-language names for each status.
@@ -799,7 +799,7 @@
   // Driver sheets (the same as December's): time, name, phone, area and directions only.
   const eveLong = () => new Date(S.settings.event_date + "T12:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
   const stopsOf = (carId) => route(carId).map((b) => ({ time: clock(hhmm(b.slot_time)), name: b.name, phone: b.phone,
-    area: areaName(b.area_id), details: b.address_details, url: b.lat != null ? navUrl(b) : b.maps_link || "", paid: !paidText(b) ? "" : howOf(b) === "none" ? "Didn't pay" : `Paid ${paidText(b)}` }));
+    area: areaName(b.area_id), details: b.address_details, pin: b.lat != null, url: b.lat != null ? navUrl(b) : b.maps_link || "", paid: !paidText(b) ? "" : howOf(b) === "none" ? "Didn't pay" : `Paid ${paidText(b)}` }));
   const crewOf = (carId) => (S.crew || []).find((x) => x.car_id === carId) || null;
   function waText(car) {
     const n = route(car.id).length;
@@ -808,19 +808,26 @@
   function viewPrint() {
     const carId = ensureCar("printCar");
     const car = carById(carId);
-    $("main").innerHTML = intro("Driver sheets", "Each car's visits in time order, to print or send to the driver on WhatsApp.") +
-      carChips(carId, "data-printcar") + `<div class="panel">
-      <div class="row"><button class="btn primary" id="print-one">Print ${esc(car?.name || "")}</button><button class="btn" id="print-all">Print all cars</button>
-        <button class="btn" id="copy-wa">Copy as WhatsApp message</button>
-        ${car && waNumber(car.phone) ? `<a class="btn" target="_blank" rel="noopener" href="${waLink(car.phone, waText(car))}">Send to ${esc(car.driver || "driver")}</a>` : ""}
-</div>
-      ${car ? `<pre class="wa" id="wa-text">${waPreview(waText(car))}</pre>` : ""}</div>`;
+    $("main").innerHTML = intro("Driver packages", "Each car's printed package (front sheet, stops and route map), or its stops sent to the driver on WhatsApp.") +
+      carChips(carId, "data-printcar") + (car ? sheetPanel({ title: car.name, driver: car.driver, phone: car.phone, stops: stopsOf(car.id), printId: "pdf-one", printSub: "Front sheet, stops and route map",
+        copyId: "copy-wa", waHref: waNumber(car.phone) ? waLink(car.phone, waText(car)) : "", noPhone: "add it in Setup › Crew" }) : `<div class="panel"><p class="muted" style="margin:0">No cars yet.</p></div>`)
+      + allCarsPanel({ cars: activeCars().length, stops: activeCars().reduce((n, c) => n + route(c.id).length, 0), pdfId: "pdf-all" });
     $("main").querySelectorAll("[data-printcar]").forEach((el) => (el.onclick = () => { S.printCar = Number(el.dataset.printcar); render(); }));
-    $("print-one").onclick = () => printCars([car]);
-    $("print-all").onclick = () => printCars(activeCars());
-    $("copy-wa").onclick = async () => {
-      try { await navigator.clipboard.writeText(waText(car)); toast("Copied. Paste it in WhatsApp."); logEvent("copied", `Copied the WhatsApp route for ${car.name}`); }
-      catch (e) { const r = document.createRange(); r.selectNodeContents($("wa-text")); getSelection().removeAllRanges(); getSelection().addRange(r); toast("Selected. Press Cmd/Ctrl+C to copy."); }
+    if ($("sc-nophone")) $("sc-nophone").onclick = () => { S.crewCar = car.id; S.tab = "setup"; render(); $("crew-panel")?.scrollIntoView({ block: "start" }); };
+    if ($("pdf-one")) $("pdf-one").onclick = (e) => downloadCars([car], e.currentTarget);
+    $("pdf-all").onclick = (e) => downloadCars(activeCars(), e.currentTarget);
+    if ($("pv-print")) $("pv-print").onclick = () => overlay("modal pv", `${esc(car.name)} PDF`, `<div class="pv-wrap" id="pv-wrap"><p class="muted">Preparing the package and map…</p></div>`,
+      `<button class="btn primary" id="pv-go">Download ${esc(car.name)} (PDF)</button><button class="btn" id="pv-close">Close</button>`, async (close) => {
+        $("pv-close").onclick = close; $("pv-go").onclick = (e) => downloadCars([car], e.currentTarget);
+        const html = await carPackage(car); if ($("pv-wrap")) showPages($("pv-wrap"), html);
+      });
+    if ($("pv-msg")) $("pv-msg").onclick = () => overlay("modal pv-msg", `Message for ${esc(car.driver || car.name)}`, `<pre class="wa">${waPreview(waText(car))}</pre>`,
+      `<button class="btn primary" id="pv-copy">Copy message</button><button class="btn" id="pv-close">Close</button>`, (close) => {
+        $("pv-close").onclick = close; $("pv-copy").onclick = async () => { if (await copyText(waText(car))) { toast("Copied. Paste it in WhatsApp."); close(); } else toast("Couldn't copy here."); };
+      });
+    if ($("copy-wa")) $("copy-wa").onclick = async () => {
+      if (await copyText(waText(car))) { toast("Copied. Paste it in WhatsApp."); logEvent("copied", `Copied the WhatsApp route for ${car.name}`); }
+      else toast("Couldn't copy here. Use Send on WhatsApp instead.");
     };
   }
   // ===== Christmas letter: the day-before WhatsApp message (Arabic), one family at a time =====
@@ -916,12 +923,26 @@
     S.letters = S.letters.filter((x) => x.booking_id !== id).concat([r.data]);
     render();
   }
-  function printCars(cars) {
-    logEvent("printed", `Printed driver sheets: ${cars.map((c) => c.name).join(", ")}`);
-    // Each car's package: the front sheet (car, crew, expenses), then its stops.
-    const date = `Christmas Eve, ${eveLong()} ${S.settings.event_date.slice(0, 4)}`;
-    printPages(cars.map((c) => carFront({ title: c.name, date, crew: crewOf(c.id), driver: c.driver, phone: c.phone, stops: stopsOf(c.id) })
-      + driverSheet({ title: c.name, date, driver: c.driver, phone: c.phone, stops: stopsOf(c.id) })).join(""));
+  // One car's package: the front sheet (areas, crew, expenses), its stops, then its route map.
+  async function carPackage(c) {
+    const date = `Christmas Eve, ${eveLong()} ${S.settings.event_date.slice(0, 4)}`, stops = stopsOf(c.id);
+    const img = await routeMap(route(c.id).map((b, i) => { const [lat, lng] = point(b); return { lat, lng, n: i + 1 }; }));
+    return carFront({ title: c.name, date, crew: crewOf(c.id), driver: c.driver, phone: c.phone, stops })
+      + driverSheet({ title: c.name, date, driver: c.driver, phone: c.phone, stops })
+      + mapPage({ title: c.name, date, driver: c.driver, phone: c.phone, stops, img });
+  }
+  // Download one car's package as its PDF, or every car's as one zip with a PDF for each.
+  async function downloadCars(cars, btn) {
+    const b = btn?.querySelector("b") || btn, label = b?.textContent;
+    if (btn) { btn.disabled = true; b.textContent = "Preparing…"; }
+    toast(cars.length > 1 ? `Making ${cars.length} PDFs, one per car. This takes a moment.` : `Making ${cars[0].name}'s PDF…`);
+    try {
+      const files = [];
+      for (const c of cars) files.push({ name: `${c.name} Christmas Eve`, html: await carPackage(c) });
+      await downloadPdfs(files, `Christmas Eve car packages ${S.settings.event_date.slice(0, 4)}`);
+      toast(cars.length > 1 ? "Downloaded: one zip with a PDF for each car." : "Downloaded.");
+    } catch (err) { console.error(err); toast("Couldn't make the PDF: " + err.message); }
+    if (btn) { btn.disabled = false; b.textContent = label; }
   }
   // Excel export (from the side panel or More), with a confirmation, the same as December.
   function exportXls() {
@@ -1014,9 +1035,15 @@
       default: return `${esc(r.action)} ${esc(r.entity)} ${lbl}`;
     }
   }
+  // A crew change in the log, as the crew now is: "Driver: Santa · With: George (Elf), Maya (Mama Santa)".
+  const crewLog = (c) => {
+    const ppl = (Array.isArray(c.people) ? c.people : []).map((x) => (x.role ? `${x.name} (${x.role})` : x.name)).join(", ");
+    return `<div>${[c.driver_role ? `Driver's role: <b>${esc(c.driver_role)}</b>` : "", ppl ? `With: <b>${esc(ppl)}</b>` : ""].filter(Boolean).join(" · ") || "No crew"}</div>`;
+  };
   function logDetails(r) {
     const c = r.changes;
     if (!c || r.entity === "team" || r.entity === "christmas letter") return "";
+    if (r.entity === "car crew") return r.action === "deleted" ? "" : crewLog(c);
     if (r.action === "changed") {
       return Object.entries(c).filter(([k, [a, z]]) => !HIDE_FIELDS.has(k) && fieldValue(k, a) !== fieldValue(k, z)).map(([k, [a, z]]) =>
         `<div>${esc(fieldLabel(k))}: <span class="muted">${esc(fieldValue(k, a))}</span> → <b>${esc(fieldValue(k, z))}</b></div>`).join("");
@@ -1026,13 +1053,15 @@
       : r.entity === "message" ? ["phone", "email", "message"] : Object.keys(c).filter((k) => !HIDE_FIELDS.has(k));
     return `<div>${keys.filter((k) => c[k] != null && c[k] !== "").map((k) => `${esc(fieldLabel(k))}: <b>${esc(fieldValue(k, c[k]))}</b>`).join(" · ")}</div>`;
   }
-  const LOG_KINDS = { all: "Everything", booking: "Bookings", "time slot": "Blocked times & visits allowed", car: "Cars", area: "Areas", settings: "Night settings", message: "Messages", expense: "Expenses", "car crew": "Crew", "christmas letter": "Christmas letters", team: "Sign-ins, prints & exports", "team member": "Team changes" };
+  const LOG_KINDS = { all: "Everything", booking: "Bookings", "time slot": "Blocked times & visits allowed", car: "Cars", area: "Areas", settings: "Night settings", message: "Messages", expense: "Expenses", "car crew": "Crew", "christmas letter": "Christmas letters", team: "Sign-ins & exports", "team member": "Team changes" };
   async function loadLog(older) {
     let q = sb.from("activity_log").select("*").order("id", { ascending: false }).limit(500);
     if (older && S.log.length) q = q.lt("id", S.log[S.log.length - 1].id);
     const { data, error } = await q;
     if (error) { toast("Couldn't load the activity log: " + error.message); return; }
-    S.log = older ? S.log.concat(data) : data;
+    // Prints and downloads aren't shown (older ones are still in the database).
+    const rows = (data || []).filter((r) => r.action !== "printed");
+    S.log = older ? S.log.concat(rows) : rows;
     S.logMore = data.length === 500;
     render();
   }
@@ -1177,7 +1206,7 @@
       <div><button class="btn" id="add-car">+ Add a car</button></div>
     </div>
     ${crewCar ? `<div class="panel" id="crew-panel"><h3>Crew</h3>
-      <p class="muted" style="margin:0">Each car's driver (name, phone and role) and up to 4 more people: 5 at most. The driver's phone is where Driver sheets sends the stops on WhatsApp.</p>
+      <p class="muted" style="margin:0">Each car's driver (name, phone and role) and up to 4 more people: 5 at most. The driver's phone is where Driver packages sends the stops on WhatsApp.</p>
       ${carChips(crewCar.id, "data-crewcar")}
       ${crewForm(crewOf(crewCar.id), crewCar, !!S.crew)}<div><button class="btn primary" id="crew-save">Save ${esc(crewCar.name)}'s crew</button></div>
       ${S.crew ? "" : `<p class="muted" style="margin:0">The other people and roles need a database update: run supabase/santa-crew.sql in Supabase › SQL Editor.</p>`}</div>` : ""}
@@ -1725,7 +1754,7 @@
   document.querySelectorAll(".js-xls").forEach((b) => (b.onclick = exportXls));
   // Phone: the "More" tab opens the remaining sections.
   document.querySelector("[data-more]").onclick = () => modal("More", `<div class="menu">
-      <button class="btn" data-m="routes">Route map</button><button class="btn" data-m="letters">Christmas letter</button><button class="btn" data-m="print">Driver sheets</button>
+      <button class="btn" data-m="routes">Route map</button><button class="btn" data-m="letters">Christmas letter</button><button class="btn" data-m="print">Driver packages</button>
       <button class="btn" data-m="messages">Messages${S.messages.filter((m) => !m.handled).length ? ` (${S.messages.filter((m) => !m.handled).length} new)` : ""}</button>
       <button class="btn js-xls2">Excel export</button>
       <button class="btn" data-m="setup">Setup</button>${S.isOwner ? `<button class="btn" data-m="activity">Activity log</button><button class="btn js-demo2">${Santa.demo ? "■ Exit demo" : "▶ Demo mode"}</button>` : ""}<button class="btn danger js-out2">Sign out</button></div>`, "", (close) => {

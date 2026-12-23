@@ -76,12 +76,88 @@
         <div class="ds-title"><h2>${esc(title)}</h2><p>${esc(date)}</p></div>
         <div class="ds-meta">${meta}</div>
       </header>`;
-  // Put the pages in place and open the print dialog once the logo has loaded.
-  async function printPages(html) {
-    const area = document.getElementById("print-area");
-    area.innerHTML = html;
-    await Promise.race([Promise.all([...area.querySelectorAll("img")].map((i) => i.decode().catch(() => {}))), new Promise((r) => setTimeout(r, 2500))]);
-    window.print();
+  // "Download each car": every car's pages as its own A4 PDF, all in one zip. The pages are drawn
+  // off-screen with the print styles, so each PDF looks the same as the printed package.
+  const loadScript = (src) => new Promise((ok, bad) => {
+    if (document.querySelector(`script[src="${src}"]`)) return ok();
+    const el = document.createElement("script"); el.src = src; el.onload = ok; el.onerror = () => bad(new Error("couldn't load " + src)); document.head.appendChild(el);
+  });
+  const saveBlob = (blob, name) => {
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  };
+  // One car = its PDF; several cars = one zip with a PDF for each.
+  // A package's pages exactly as they go into the PDF: each drawn off-screen with the page styles,
+  // placed on A4 (mm) inside 12 mm margins; a page taller than that is shrunk to fit.
+  async function pdfPages(html) {
+    await loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");
+    const box = document.createElement("div");
+    box.className = "pdf-render"; document.body.appendChild(box);
+    try {
+      box.innerHTML = html;
+      await Promise.all([...box.querySelectorAll("img")].map((i) => i.decode().catch(() => {})));
+      const out = [];
+      for (const page of box.querySelectorAll(".ds-page")) {
+        const cv = await html2canvas(page, { scale: 2, backgroundColor: "#fff", useCORS: true, logging: false });
+        let w = 186, h = (cv.height * w) / cv.width;
+        if (h > 273) { w = (w * 273) / h; h = 273; }
+        out.push({ img: cv.toDataURL("image/jpeg", 0.85), x: 12 + (186 - w) / 2, y: 12, w, h });
+      }
+      return out;
+    } finally { box.remove(); }
+  }
+  async function downloadPdfs(files, zipName) {
+    await Promise.all(["https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js",
+      "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"].map(loadScript));
+    const zip = new JSZip();
+    for (const f of files) {
+      const pdf = new jspdf.jsPDF({ unit: "mm", format: "a4" });
+      (await pdfPages(f.html)).forEach((p, i) => { if (i) pdf.addPage(); pdf.addImage(p.img, "JPEG", p.x, p.y, p.w, p.h); });
+      if (files.length === 1) return saveBlob(pdf.output("blob"), f.name + ".pdf");
+      zip.file(f.name + ".pdf", pdf.output("blob"));
+    }
+    saveBlob(await zip.generateAsync({ type: "blob" }), zipName + ".zip");
+  }
+  // Copy text (falls back to a hidden text box where the clipboard isn't allowed).
+  async function copyText(t) {
+    try { await navigator.clipboard.writeText(t); return true; } catch (e) {
+      const ta = document.createElement("textarea"); ta.value = t; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;opacity:0;top:0";
+      document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand("copy"); } catch (e2) {} ta.remove(); return ok;
+    }
+  }
+  // Driver sheets: the chosen car's panel, its name, driver and stops, then big buttons (no preview).
+  const ICON = {
+    print: '<svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></svg>',
+    copy: '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>',
+    wa: '<svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/></svg>',
+    download: '<svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>',
+  };
+  function sheetPanel({ title, driver, phone, stops, printId, printSub, copyId, waHref, noPhone }) {
+    const meta = [driver ? `Driver: ${driver}` : "No driver set", phone, `${stops.length} ${stops.length === 1 ? "stop" : "stops"}`, stops.length ? stopSpan(stops) : ""].filter(Boolean).join(" · ");
+    return `<div class="panel sc">
+      <div class="sc-head"><h3>${esc(title)}</h3><p>${esc(meta)}</p></div>
+      <div class="sc-btns">
+        <button class="sc-btn main" id="${printId}">${ICON.download}<span><b>Download ${esc(title)} (PDF)</b><small>${esc(printSub)}</small></span></button>
+        <button class="sc-btn" id="${copyId}">${ICON.copy}<span><b>Copy WhatsApp message</b><small>The stops, to paste in any chat</small></span></button>
+        ${waHref ? `<a class="sc-btn" target="_blank" rel="noopener" href="${waHref}">${ICON.wa}<span><b>Send to ${esc(driver || "the driver")} on WhatsApp</b><small>Opens the chat with the stops ready</small></span></a>`
+          : noPhone ? `<button class="sc-btn off" id="sc-nophone">${ICON.wa}<span><b>Send to the driver on WhatsApp</b><small>No driver phone yet: ${esc(noPhone)}</small></span></button>` : ""}
+      </div>
+      <div class="sc-more"><button class="btn link" id="pv-print">Preview the PDF</button><button class="btn link" id="pv-msg">Preview message</button></div></div>`;
+  }
+  // Driver sheets: the panel for every car at once (under the chosen car's panel).
+  function allCarsPanel({ cars, stops, pdfId }) {
+    return `<div class="panel sc">
+      <div class="sc-head"><h3>All cars</h3><p>${cars} ${cars === 1 ? "car" : "cars"} · ${stops} ${stops === 1 ? "stop" : "stops"}</p></div>
+      <div class="sc-btns">
+        <button class="sc-btn" id="${pdfId}">${ICON.download}<span><b>Download all cars (PDF)</b><small>One zip with a PDF for each car</small></span></button>
+      </div></div>`;
+  }
+  // Preview: the PDF's own pages, each on an A4 sheet with its margins, exactly as it downloads.
+  async function showPages(el, html) {
+    el.innerHTML = `<p class="muted pv-wait">Preparing the pages…</p>`;
+    const pages = await pdfPages(html);
+    el.innerHTML = `<div class="pv-pages">${pages.map((p) => `<div class="pv-sheet"><img src="${p.img}" alt=""
+      style="left:${(p.x / 210) * 100}%;top:${(p.y / 297) * 100}%;width:${(p.w / 210) * 100}%"></div>`).join("")}</div>`;
   }
   // On screen, show WhatsApp's *bold* as bold, without the stars (copying keeps them for WhatsApp).
   const waPreview = (text) => esc(text).replace(/\*([^*\n]+)\*/g, "<b>$1</b>");
@@ -98,6 +174,64 @@
         <span class="ds-where"><b>${esc(x.area || "")}</b>${x.details ? `<span>${esc(x.details)}</span>` : ""}${x.url ? "" : `<em>No location yet: call the family</em>`}</span>
         <span class="ds-pay">${x.paid ? `<b>${esc(x.paid)}</b>` : `<span class="ds-paybox"><span class="ds-jd">JD</span><span class="ds-how"><span><i></i>Cash</span><span><i></i>CliQ</span></span></span>`}</span>
         <span class="ds-tick" aria-hidden="true"></span></li>`).join("")}</ol>` : `<p class="ds-empty">No stops yet.</p>`}
+    </section>`;
+  }
+  // A car's route as one picture for print: OpenStreetMap tiles fitted to the stops, the route as a
+  // dashed line and numbered pins. pts: [{ lat, lng, n }]. A small JPEG, so the PDF stays light.
+  // Gives null when there's nothing to show or the map can't load (the page then says so).
+  async function routeMap(pts, W = 1000, H = 920) {
+    pts = pts.filter((p) => p.lat != null && p.lng != null);
+    if (!pts.length) return null;
+    // World pixels at zoom 0, then the exact (fractional) zoom that fits every house with a small margin.
+    const x0 = (lng) => ((lng + 180) / 360) * 256;
+    const y0 = (lat) => { const r = (lat * Math.PI) / 180; return ((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * 256; };
+    const pad = 45, X0 = pts.map((p) => x0(p.lng)), Y0 = pts.map((p) => y0(p.lat));
+    const sx = Math.max(...X0) - Math.min(...X0), sy = Math.max(...Y0) - Math.min(...Y0);
+    const zf = Math.min(16, Math.log2(Math.min(sx ? (W - 2 * pad) / sx : Infinity, sy ? (H - 2 * pad) / sy : Infinity)));
+    // Tiles from the whole zoom just below, drawn a little larger (k is 1 to 2), so street names stay readable.
+    const z = Math.max(3, Math.floor(zf)), k = 2 ** (zf - z), n = 2 ** z;
+    const cx = ((Math.max(...X0) + Math.min(...X0)) / 2) * n, cy = ((Math.max(...Y0) + Math.min(...Y0)) / 2) * n;
+    const toX = (wx) => (wx - cx) * k + W / 2, toY = (wy) => (wy - cy) * k + H / 2;
+    const S = 2, cv = document.createElement("canvas");
+    cv.width = W * S; cv.height = H * S;
+    const ctx = cv.getContext("2d");
+    ctx.scale(S, S); ctx.fillStyle = "#eee"; ctx.fillRect(0, 0, W, H);
+    const jobs = [], T = 256 * k;
+    for (let tx = Math.floor((cx - W / 2 / k) / 256); tx <= Math.floor((cx + W / 2 / k) / 256); tx++)
+      for (let ty = Math.floor((cy - H / 2 / k) / 256); ty <= Math.floor((cy + H / 2 / k) / 256); ty++)
+        jobs.push(new Promise((ok) => {
+          const img = new Image(); img.crossOrigin = "anonymous";
+          img.onload = () => { ctx.drawImage(img, toX(tx * 256), toY(ty * 256), T + 0.5, T + 0.5); ok(true); };
+          img.onerror = () => ok(false);
+          img.src = `https://tile.openstreetmap.org/${z}/${((tx % n) + n) % n}/${ty}.png`;
+        }));
+    const got = await Promise.race([Promise.all(jobs), new Promise((r) => setTimeout(() => r(null), 10000))]);
+    if (!got || !got.some(Boolean)) return null;
+    const P = pts.map((p) => [toX(x0(p.lng) * n), toY(y0(p.lat) * n)]);
+    if (P.length > 1) {
+      ctx.setLineDash([8, 6]); ctx.lineWidth = 3.5; ctx.strokeStyle = "rgba(142,27,27,.85)";
+      ctx.beginPath(); P.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke(); ctx.setLineDash([]);
+    }
+    // Later stops first, so stop 1 sits on top where pins overlap.
+    pts.map((p, i) => [p, P[i]]).reverse().forEach(([p, [x, y]]) => {
+      ctx.beginPath(); ctx.arc(x, y, 13, 0, 2 * Math.PI); ctx.fillStyle = "#8e1b1b"; ctx.fill();
+      ctx.lineWidth = 2.5; ctx.strokeStyle = "#fff"; ctx.stroke();
+      ctx.fillStyle = "#fff"; ctx.font = "bold 13px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(String(p.n), x, y + 0.5);
+    });
+    const at = "© OpenStreetMap contributors";
+    ctx.font = "10px system-ui, sans-serif"; const tw = ctx.measureText(at).width;
+    ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.fillRect(W - tw - 10, H - 16, tw + 10, 16);
+    ctx.fillStyle = "#333"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(at, W - tw - 5, H - 8);
+    try { return cv.toDataURL("image/jpeg", 0.82); } catch (e) { return null; }
+  }
+  // The third page of a car's package: its route map, then the houses in order (numbers match the pins).
+  function mapPage({ title, date, driver, phone, stops, img }) {
+    return `<section class="ds-page dm">
+      ${sheetHead(title, date, `${driver || phone ? `<p>Driver: <b>${esc([driver, phone].filter(Boolean).join(" · "))}</b></p>` : ""}
+          <p><b>${stops.length}</b> ${stops.length === 1 ? "stop" : "stops"}${stops.length ? ` · ${esc(stopSpan(stops))}` : ""}</p>`)}
+      ${img ? `<img class="dm-map" src="${img}" alt="">` : `<p class="ds-empty">${stops.length ? "The map couldn't load. Print again with an internet connection." : "No stops yet."}</p>`}
+      ${stops.length ? `<ol class="dm-list">${stops.map((x, i) => `<li><span class="dm-n">${i + 1}</span><span class="dm-t">${esc(x.time)}</span><span class="dm-w"><b>${esc(x.name)}</b> · ${esc(x.area || "")}${x.pin ? "" : " <em>(no pin: area centre)</em>"}</span></li>`).join("")}</ol>` : ""}
     </section>`;
   }
   // A car's crew: the driver (name, phone, role) and up to 4 more people with their roles: 5 at most.
@@ -130,7 +264,11 @@
     q("[data-crew-driver-role]").value = c?.driver_role || "";
     [0, 1, 2, 3].forEach((i) => { const x = (c?.people || [])[i] || {}; q(`[data-crew-name="${i}"]`).value = x.name || ""; q(`[data-crew-role="${i}"]`).value = x.role || ""; });
   }
-  const stopSpan = (stops) => (stops.length ? `${stops[0].time.split(" to ")[0]} to ${stops[stops.length - 1].time.split(" to ").pop()}` : "");
+  const stopSpan = (stops) => {
+    if (!stops.length) return "";
+    const a = stops[0].time.split(" to ")[0], z = stops[stops.length - 1].time.split(" to ").pop();
+    return a === z ? a : `${a} to ${z}`;
+  };
   // The front sheet of a car's package: the car, its areas and crew, rows for expenses, and the money
   // at the end. Printed before the car's stops sheet.
   function carFront({ title, date, crew, driver, phone, stops }) {
@@ -223,5 +361,5 @@
   let configReq = null;
   const publicConfig = () => configReq || (configReq = sb.rpc("public_config"));
 
-  window.Santa = { cfg, sb, demo: !!demo, publicConfig, toMin, fromMin, clock, slotLabel, normPhone, waNumber, waLink, driverText, waPreview, driverSheet, printPages, crewForm, readCrew, fillCrew, carFront, km, esc, mapsUrl, navUrl, parseMapsLink, isShortMapsLink, pinPicker };
+  window.Santa = { cfg, sb, demo: !!demo, publicConfig, toMin, fromMin, clock, slotLabel, normPhone, waNumber, waLink, driverText, waPreview, driverSheet, routeMap, mapPage, downloadPdfs, copyText, sheetPanel, allCarsPanel, showPages, crewForm, readCrew, fillCrew, carFront, km, esc, mapsUrl, navUrl, parseMapsLink, isShortMapsLink, pinPicker };
 })();

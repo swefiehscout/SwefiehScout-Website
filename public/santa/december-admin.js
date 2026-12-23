@@ -3,7 +3,7 @@
 // (status "To call"), the team calls and marks them confirmed. Same timing rules as Christmas Eve
 // (december-timing.js), with no waitlist.
 (function () {
-  const { cfg, normPhone, waNumber, waLink, driverText, waPreview, driverSheet, printPages, crewForm, readCrew, fillCrew, carFront, esc, clock, slotLabel } = window.Santa;
+  const { cfg, normPhone, waNumber, waLink, driverText, waPreview, copyText, sheetPanel, allCarsPanel, showPages, driverSheet, downloadPdfs, crewForm, readCrew, fillCrew, carFront, esc, clock, slotLabel } = window.Santa;
   const demo = !!(window.SantaDecDemo && window.SantaDecDemo.on);
   const demoLocal = demo && window.SantaDecDemo.local;
   const sb = demo ? window.SantaDecDemo.createClient() : window.Santa.sb;
@@ -1014,35 +1014,49 @@
     const phone = multi ? (car !== "none" ? car.phone : "") : cars[0]?.phone;
     const driver = multi ? (car !== "none" ? car.driver : "") : cars[0]?.driver;
     const carLabel = multi ? (car === "none" ? "No car yet" : car.name) : cars[0]?.name || "";
-    $("main").innerHTML = intro("Driver sheets", "The visits for a day in time order, to print or send to the driver on WhatsApp.") + `
+    $("main").innerHTML = intro("Driver packages", "Each car's printed package for a day (front sheet and stops), or its stops sent to the driver on WhatsApp.") + `
       <div class="row"><label class="f" style="min-width:260px"><span>Day</span><select id="sh-day">${dayOptions(d)}</select></label></div>
       ${multi ? `<div class="chips">${cars.map((c) => `<button class="chip" data-shcar="${c.id}" aria-pressed="${c.id === S.sheetCar}">${esc(c.name)}<span class="n">${sheetStops(d, c.id).length}</span></button>`).join("")}
         ${hasNone ? `<button class="chip" data-shcar="none" aria-pressed="${S.sheetCar === "none"}">No car yet<span class="n">${sheetStops(d, "none").length}</span></button>` : ""}</div>` : ""}
-      <div class="panel">
-        <div class="row">
-          <button class="btn primary" id="sh-print">Print ${esc(carLabel)}</button>
-          ${multi ? `<button class="btn" id="sh-print-all">Print all cars</button>` : ""}
-          <button class="btn" id="sh-copy">Copy as WhatsApp message</button>
-          ${waNumber(phone) ? `<a class="btn" target="_blank" rel="noopener" href="${waLink(phone, text)}">Send to ${esc(driver || "the driver")}</a>` : ""}
-        </div>
-        <pre class="wa" id="sh-text">${waPreview(text)}</pre>
-      </div>`;
+      ${sheetPanel({ title: carLabel || "Santa visits", driver, phone, stops: stopsFor(d, car), printId: "sh-pdf", printSub: "Front sheet and stops",
+        copyId: "sh-copy", waHref: waNumber(phone) ? waLink(phone, text) : "", noPhone: car === "none" ? "" : "add it in this day's settings" })}
+      ${multi ? allCarsPanel({ cars: cars.length, stops: cars.reduce((n, c) => n + sheetStops(d, c.id).length, 0) + (hasNone ? sheetStops(d, "none").length : 0), pdfId: "sh-pdf-all" }) : ""}`;
     $("sh-day").onchange = (e) => { S.sheetDay = e.target.value; S.sheetCar = null; render(); };
     $("main").querySelectorAll("[data-shcar]").forEach((el) => (el.onclick = () => { S.sheetCar = el.dataset.shcar === "none" ? "none" : Number(el.dataset.shcar); render(); }));
-    $("sh-print").onclick = () => printSheets(d, multi ? [car] : [null]);
-    if ($("sh-print-all")) $("sh-print-all").onclick = () => printSheets(d, hasNone ? [...cars, "none"] : cars);
+    if ($("sc-nophone")) $("sc-nophone").onclick = () => daySettings(d);
+    $("sh-pdf").onclick = (e) => downloadDay(d, multi ? [car] : [null], e.currentTarget);
+    if ($("sh-pdf-all")) $("sh-pdf-all").onclick = (e) => downloadDay(d, hasNone ? [...cars, "none"] : cars, e.currentTarget);
+    const pvCar = multi ? car : null, pvName = carLabel || "Santa visits";
+    $("pv-print").onclick = () => overlay("modal pv", `${esc(pvName)} PDF`, `<div class="pv-wrap" id="pv-wrap"></div>`,
+      `<button class="btn primary" id="pv-go">Download ${esc(pvName)} (PDF)</button><button class="btn" id="pv-close">Close</button>`, (close) => {
+        $("pv-close").onclick = close; $("pv-go").onclick = (e) => downloadDay(d, [pvCar], e.currentTarget);
+        showPages($("pv-wrap"), decPackage(d, pvCar));
+      });
+    $("pv-msg").onclick = () => overlay("modal pv-msg", `Message for ${esc(driver || pvName)}`, `<pre class="wa">${waPreview(text)}</pre>`,
+      `<button class="btn primary" id="pv-copy">Copy message</button><button class="btn" id="pv-close">Close</button>`, (close) => {
+        $("pv-close").onclick = close; $("pv-copy").onclick = async () => { if (await copyText(text)) { toast("Copied. Paste it in WhatsApp."); close(); } else toast("Couldn't copy here."); };
+      });
     $("sh-copy").onclick = async () => {
-      try { await navigator.clipboard.writeText(text); toast("Copied. Paste it in WhatsApp."); logEvent("copied", `Copied the December sheet for ${dayShort(d)}`); }
-      catch (e) { const r = document.createRange(); r.selectNodeContents($("sh-text")); getSelection().removeAllRanges(); getSelection().addRange(r); toast("Selected. Press Cmd/Ctrl+C to copy."); }
+      if (await copyText(text)) { toast("Copied. Paste it in WhatsApp."); logEvent("copied", `Copied the December sheet for ${dayShort(d)}`); }
+      else toast("Couldn't copy here. Use Send on WhatsApp instead.");
     };
   }
-  function printSheets(d, cars) {
-    logEvent("printed", `Printed the December sheet for ${dayShort(d)}`);
-    printPages(cars.map((car) => { const c = sheetCar(d, car);
-      // Each car's package: the front sheet (car, crew, expenses), then its stops.
-      const date = `${dayLong(d)} ${d.slice(0, 4)}`, stops = stopsFor(d, car);
-      return carFront({ title: sheetTitle(d, car), date, crew: c ? crewOn(d, c.id) : null, driver: c?.driver, phone: c?.phone, stops })
-        + driverSheet({ title: sheetTitle(d, car), date, driver: c?.driver, phone: c?.phone, stops }); }).join(""));
+  // One car's package for a day: the front sheet (areas, crew, expenses), then its stops.
+  function decPackage(d, car) {
+    const c = sheetCar(d, car), date = `${dayLong(d)} ${d.slice(0, 4)}`, stops = stopsFor(d, car);
+    return carFront({ title: sheetTitle(d, car), date, crew: c ? crewOn(d, c.id) : null, driver: c?.driver, phone: c?.phone, stops })
+      + driverSheet({ title: sheetTitle(d, car), date, driver: c?.driver, phone: c?.phone, stops });
+  }
+  // Download one car's package for the day as its PDF, or every car's as one zip with a PDF for each.
+  async function downloadDay(d, list, btn) {
+    const b = btn?.querySelector("b") || btn, label = b?.textContent;
+    if (btn) { btn.disabled = true; b.textContent = "Preparing…"; }
+    toast(list.length > 1 ? `Making ${list.length} PDFs, one per car. This takes a moment.` : "Making the PDF…");
+    try {
+      await downloadPdfs(list.map((car) => ({ name: `${sheetTitle(d, car)} ${dayShort(d)}`, html: decPackage(d, car) })), `December ${dayShort(d)} car packages`);
+      toast(list.length > 1 ? "Downloaded: one zip with a PDF for each car." : "Downloaded.");
+    } catch (err) { console.error(err); toast("Couldn't make the PDF: " + err.message); }
+    if (btn) { btn.disabled = false; b.textContent = label; }
   }
 
   // ===== Excel =====
@@ -1243,9 +1257,15 @@
       default: return `${esc(r.action)} ${lbl}`;
     }
   }
+  // A crew change in the log, as the crew now is: "Driver: Santa · With: George (Elf), Maya (Mama Santa)".
+  const crewLog = (c) => {
+    const ppl = (Array.isArray(c.people) ? c.people : []).map((x) => (x.role ? `${x.name} (${x.role})` : x.name)).join(", ");
+    return `<div>${[c.driver_role ? `Driver's role: <b>${esc(c.driver_role)}</b>` : "", ppl ? `With: <b>${esc(ppl)}</b>` : ""].filter(Boolean).join(" · ") || "No crew"}</div>`;
+  };
   function logDetails(r) {
     const c = r.changes;
     if (!c) return "";
+    if (r.entity === "december car crew") return r.action === "deleted" ? "" : crewLog(c);
     if (r.action === "changed") return Object.entries(c).filter(([k, [a, z]]) => !HIDE.has(k) && fieldValue(k, a) !== fieldValue(k, z))
       .map(([k, [a, z]]) => `<div>${esc(FIELD[k] || k.replace(/_/g, " "))}: <span class="muted">${esc(fieldValue(k, a))}</span> → <b>${esc(fieldValue(k, z))}</b></div>`).join("");
     const keys = r.entity === "december visit" ? ["day", "preferred_time", "kind", "phone", "area_id", "pay_plan"] : Object.keys(c).filter((k) => !HIDE.has(k));
@@ -1256,7 +1276,9 @@
     if (older && S.log?.length) q = q.lt("id", S.log[S.log.length - 1].id);
     const { data, error } = await q;
     if (error) { toast("Couldn't load the activity log: " + error.message); return; }
-    S.log = older ? S.log.concat(data) : data;
+    // Prints and downloads aren't shown (older ones are still in the database).
+    const rows = (data || []).filter((r) => r.action !== "printed");
+    S.log = older ? S.log.concat(rows) : rows;
     S.logMore = data.length === 300;
     render();
   }
