@@ -1041,8 +1041,8 @@
     printPages(cars.map((car) => { const c = sheetCar(d, car);
       // Each car's package: the front sheet (car, crew, expenses), then its stops.
       const date = `${dayLong(d)} ${d.slice(0, 4)}`, stops = stopsFor(d, car);
-      return carFront({ title: sheetTitle(d, car), date, team: S.settings.contact_phone, crew: c ? crewOn(d, c.id) : null, driver: c?.driver, stops })
-        + driverSheet({ title: sheetTitle(d, car), date, driver: c?.driver, phone: c?.phone, team: S.settings.contact_phone, stops }); }).join(""));
+      return carFront({ title: sheetTitle(d, car), date, crew: c ? crewOn(d, c.id) : null, driver: c?.driver, phone: c?.phone, stops })
+        + driverSheet({ title: sheetTitle(d, car), date, driver: c?.driver, phone: c?.phone, stops }); }).join(""));
   }
 
   // ===== Excel =====

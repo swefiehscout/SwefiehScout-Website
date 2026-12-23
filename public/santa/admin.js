@@ -825,8 +825,8 @@
     logEvent("printed", `Printed driver sheets: ${cars.map((c) => c.name).join(", ")}`);
     // Each car's package: the front sheet (car, crew, expenses), then its stops.
     const date = `Christmas Eve, ${eveLong()} ${S.settings.event_date.slice(0, 4)}`;
-    printPages(cars.map((c) => carFront({ title: c.name, date, team: S.settings.contact_phone, crew: crewOf(c.id), driver: c.driver, stops: stopsOf(c.id) })
-      + driverSheet({ title: c.name, date, driver: c.driver, phone: c.phone, team: S.settings.contact_phone, stops: stopsOf(c.id) })).join(""));
+    printPages(cars.map((c) => carFront({ title: c.name, date, crew: crewOf(c.id), driver: c.driver, phone: c.phone, stops: stopsOf(c.id) })
+      + driverSheet({ title: c.name, date, driver: c.driver, phone: c.phone, stops: stopsOf(c.id) })).join(""));
   }
   // Excel export (from the side panel or More), with a confirmation, the same as December.
   function exportXls() {

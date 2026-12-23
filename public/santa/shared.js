@@ -70,10 +70,10 @@
   }
   // The printed sheet for one car: a clear header and one row per stop, a space to write the payment
   // (or what's already paid) and a box to tick. No links.
-  // The top of every printed page: the scout logo and name, the car, the day, and what this page is.
-  const sheetHead = (title, date, kind, meta) => `<header class="ds-head">
+  // The top of every printed page: the scout logo, the car and the day.
+  const sheetHead = (title, date, meta) => `<header class="ds-head">
         <img class="ds-logo" src="/santa/logo.png" alt="">
-        <div class="ds-title"><small>Greek Orthodox Scouts &amp; Guides, Swefieh</small><h2>${esc(title)} <span class="ds-kind">${esc(kind)}</span></h2><p>${esc(date)}</p></div>
+        <div class="ds-title"><h2>${esc(title)}</h2><p>${esc(date)}</p></div>
         <div class="ds-meta">${meta}</div>
       </header>`;
   // Put the pages in place and open the print dialog once the logo has loaded.
@@ -85,11 +85,11 @@
   }
   // On screen, show WhatsApp's *bold* as bold, without the stars (copying keeps them for WhatsApp).
   const waPreview = (text) => esc(text).replace(/\*([^*\n]+)\*/g, "<b>$1</b>");
-  function driverSheet({ title, date, driver, phone, team, stops }) {
+  function driverSheet({ title, date, driver, phone, stops }) {
     const span = stops.length ? ` · ${stopSpan(stops)}` : "";
     return `<section class="ds-page">
-      ${sheetHead(title, date, "Stops", `${driver || phone ? `<p>Driver: <b>${esc([driver, phone].filter(Boolean).join(" · "))}</b></p>` : ""}
-          <p><b>${stops.length}</b> ${stops.length === 1 ? "stop" : "stops"}${esc(span)}</p>${team ? `<p>Team phone: <b>${esc(team)}</b></p>` : ""}`)}
+      ${sheetHead(title, date, `${driver || phone ? `<p>Driver: <b>${esc([driver, phone].filter(Boolean).join(" · "))}</b></p>` : ""}
+          <p><b>${stops.length}</b> ${stops.length === 1 ? "stop" : "stops"}${esc(span)}</p>`)}
       ${stops.length ? `<div class="ds-cols"><span></span><span>Time</span><span>Family</span><span>Address</span><span>Payment</span><span>Done</span></div>
       <ol class="ds-list">${stops.map((x, i) => `<li class="ds-stop">
         <span class="ds-n">${i + 1}</span>
@@ -133,12 +133,13 @@
   const stopSpan = (stops) => (stops.length ? `${stops[0].time.split(" to ")[0]} to ${stops[stops.length - 1].time.split(" to ").pop()}` : "");
   // The front sheet of a car's package: the car, its areas and crew, rows for expenses, and the money
   // at the end. Printed before the car's stops sheet.
-  function carFront({ title, date, team, crew, driver, stops }) {
+  function carFront({ title, date, crew, driver, phone, stops }) {
     const areas = [...new Set(stops.map((x) => x.area).filter(Boolean))];
     const ppl = [{ name: driver || "", role: ["Driver", crew?.driver_role].filter(Boolean).join(" · ") }].concat(crew?.people || [], Array(4).fill({})).slice(0, 5);
     const blank = `<span class="df-blank"></span>`;
     return `<section class="ds-page df">
-      ${sheetHead(title, date, "Car package", `<p><b>${stops.length}</b> ${stops.length === 1 ? "stop" : "stops"}${stops.length ? ` · ${esc(stopSpan(stops))}` : ""}</p>${team ? `<p>Team phone: <b>${esc(team)}</b></p>` : ""}`)}
+      ${sheetHead(title, date, `${driver || phone ? `<p>Driver: <b>${esc([driver, phone].filter(Boolean).join(" · "))}</b></p>` : ""}
+          <p><b>${stops.length}</b> ${stops.length === 1 ? "stop" : "stops"}${stops.length ? ` · ${esc(stopSpan(stops))}` : ""}</p>`)}
       <div class="df-grid">
         <div class="df-box"><h3>Areas</h3>
           ${areas.length ? `<ul class="df-areas">${areas.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : blank}</div>
