@@ -3,7 +3,7 @@
 // (status "To call"), the team calls and marks them confirmed. Same timing rules as Christmas Eve
 // (december-timing.js), with no waitlist.
 (function () {
-  const { cfg, normPhone, waNumber, waLink, esc, clock, slotLabel } = window.Santa;
+  const { cfg, normPhone, waNumber, waLink, driverText, driverSheet, esc, clock, slotLabel } = window.Santa;
   const demo = !!(window.SantaDecDemo && window.SantaDecDemo.on);
   const demoLocal = demo && window.SantaDecDemo.local;
   const sb = demo ? window.SantaDecDemo.createClient() : window.Santa.sb;
@@ -971,22 +971,14 @@
     return visitsOn(d).filter((v) => ["confirmed", "done"].includes(v.status) && v.visit_time
       && (!isMulti(d) || (carId === "none" ? !carsOn(d).some((c) => c.id === v.car_id) : v.car_id === carId))).sort(byTime);
   }
+  // Driver sheets (the same as Christmas Eve's): time, name, phone, area and directions only.
+  const sheetCar = (d, car) => (car === "none" ? null : car || carsOn(d)[0] || null);
+  const sheetTitle = (d, car) => (car === "none" ? "No car yet" : sheetCar(d, car)?.name || "Santa visits");
+  const stopsFor = (d, car) => sheetStops(d, car === "none" ? "none" : car?.id).map((v) => ({ time: whenText(v), name: v.name + (v.kind === "event" ? " (event)" : ""),
+    phone: v.phone, area: areaName(v.area_id), details: v.address_details, url: mapsLink(v) }));
   function sheetText(d, car) {
-    const title = car && car !== "none" ? `🎅 ${car.name} · ${dayLong(d)}` : car === "none" ? `🎅 No car yet · ${dayLong(d)}` : `🎅 Santa visits · ${dayLong(d)}`;
-    const one = !isMulti(d) ? carsOn(d)[0] : null;
-    const driver = car && car !== "none" ? car.driver : one?.driver;
-    const lines = [title, driver ? `Driver: ${driver}` : "", ""];
-    const stops = sheetStops(d, car === "none" ? "none" : car?.id);
-    stops.forEach((v, i) => {
-      lines.push(`${i + 1}. ${whenText(v)} · ${v.name}${v.kind === "event" ? " (event)" : ""}`, `📞 ${v.phone}`,
-        `🏠 ${areaName(v.area_id)}${v.address_details ? ", " + v.address_details : ""}`);
-      lines.push(mapsLink(v) ? `🧭 ${mapsLink(v)}` : "⚠️ No location yet, call the family");
-      if (v.notes) lines.push(`📝 ${v.notes}`);
-      if (v.team_notes) lines.push(`🗒️ Team: ${v.team_notes}`);
-      lines.push("");
-    });
-    if (!stops.length) lines.push("No confirmed visits yet.");
-    return lines.filter((l, i, a) => !(l === "" && a[i - 1] === "")).join("\n").trim();
+    const stops = stopsFor(d, car), c = sheetCar(d, car);
+    return driverText({ title: `${sheetTitle(d, car)} · ${dayLong(d)}`, sub: [c?.driver ? `Driver: ${c.driver}` : "", `${stops.length} ${stops.length === 1 ? "stop" : "stops"}`].filter(Boolean).join(" · "), stops });
   }
   function viewSheets() {
     const today = todayJo();
@@ -1023,18 +1015,8 @@
   }
   function printSheets(d, cars) {
     logEvent("printed", `Printed the December sheet for ${dayShort(d)}`);
-    $("print-area").innerHTML = cars.map((c) => {
-      const stops = sheetStops(d, c === "none" ? "none" : c?.id);
-      const one = !c ? carsOn(d)[0] : null;
-      const title = c === "none" ? "No car yet" : c ? c.name : "Santa visits";
-      const drv = c && c !== "none" ? [c.driver, c.phone] : one ? [one.driver, one.phone] : [];
-      return `<div class="print-car"><h2>${esc(title)}</h2><p>${esc(dayLong(d))}${drv.filter(Boolean).length ? " · " + esc(drv.filter(Boolean).join(" ")) : ""}</p>
-        <table><thead><tr><th>Time</th><th>Name</th><th>Phone</th><th>Area / address</th><th>Notes</th><th>Location</th><th>Payment</th></tr></thead><tbody>
-        ${stops.map((v) => `<tr><td>${esc(whenText(v))}</td><td>${esc(v.name)}${v.kind === "event" ? " (event)" : ""}<br>${esc(v.ref)}</td><td>${esc(v.phone)}</td>
-          <td>${esc(areaName(v.area_id))}${v.address_details ? "<br>" + esc(v.address_details) : ""}</td>
-          <td>${esc(v.notes)}${v.team_notes ? "<br>Team: " + esc(v.team_notes) : ""}</td><td>${mapsLink(v) ? esc(mapsLink(v)) : "No location yet"}</td><td>${esc(paidText(v) || (v.pay_plan ? `Will pay by ${PAY[v.pay_plan]}` : ""))}</td></tr>`).join("") || `<tr><td colspan="7">No confirmed visits.</td></tr>`}
-        </tbody></table></div>`;
-    }).join("");
+    $("print-area").innerHTML = cars.map((car) => { const c = sheetCar(d, car);
+      return driverSheet({ title: sheetTitle(d, car), date: `${dayLong(d)} ${d.slice(0, 4)}`, driver: c?.driver, phone: c?.phone, team: S.settings.contact_phone, stops: stopsFor(d, car) }); }).join("");
     window.print();
   }
 

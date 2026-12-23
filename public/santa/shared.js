@@ -56,6 +56,35 @@
     const n = waNumber(phone);
     return n ? `https://api.whatsapp.com/send?phone=${n}${text ? `&text=${encodeURIComponent(text)}` : ""}` : "";
   }
+  // Driver sheets, the same for Christmas Eve and December: only what the driver needs
+  // (time, name, phone, area and directions, and the location link on WhatsApp).
+  // stops: [{ time, name, phone, area, details, url }]
+  function driverText({ title, sub, stops }) {
+    const lines = [`🎅 *${title}*`, sub || "", ""];
+    stops.forEach((x, i) => {
+      lines.push(`*${i + 1}. ${x.time} · ${x.name}*`, `📞 ${x.phone}`,
+        `🏠 ${[x.area, x.details].filter(Boolean).join(", ")}`, x.url ? `📍 ${x.url}` : "📍 No location yet, call the family", "");
+    });
+    if (!stops.length) lines.push("No stops yet.");
+    return lines.filter((l, i, a) => !(l === "" && a[i - 1] === "")).join("\n").trim();
+  }
+  // The printed sheet for one car: a clear header and one row per stop, with a box to tick. No links.
+  function driverSheet({ title, date, driver, phone, team, stops }) {
+    const span = stops.length ? ` · ${stops[0].time.split(" to ")[0]} to ${stops[stops.length - 1].time.split(" to ").pop()}` : "";
+    return `<section class="ds-page">
+      <header class="ds-head">
+        <div><h2>${esc(title)}</h2><p>${esc(date)}</p></div>
+        <div class="ds-meta">${driver || phone ? `<p>Driver: <b>${esc([driver, phone].filter(Boolean).join(" · "))}</b></p>` : ""}
+          <p><b>${stops.length}</b> ${stops.length === 1 ? "stop" : "stops"}${esc(span)}</p>${team ? `<p>Team phone: <b>${esc(team)}</b></p>` : ""}</div>
+      </header>
+      ${stops.length ? `<ol class="ds-list">${stops.map((x, i) => `<li class="ds-stop">
+        <span class="ds-n">${i + 1}</span>
+        <span class="ds-time">${esc(x.time)}</span>
+        <span class="ds-who"><b>${esc(x.name)}</b><span>${esc(x.phone)}</span></span>
+        <span class="ds-where"><b>${esc(x.area || "")}</b>${x.details ? `<span>${esc(x.details)}</span>` : ""}${x.url ? "" : `<em>No location yet: call the family</em>`}</span>
+        <span class="ds-tick" aria-hidden="true"></span></li>`).join("")}</ol>` : `<p class="ds-empty">No stops yet.</p>`}
+    </section>`;
+  }
   function km(lat1, lng1, lat2, lng2) {
     if ([lat1, lng1, lat2, lng2].some((v) => v == null)) return null;
     const r = (x) => (x * Math.PI) / 180;
@@ -124,5 +153,5 @@
   let configReq = null;
   const publicConfig = () => configReq || (configReq = sb.rpc("public_config"));
 
-  window.Santa = { cfg, sb, demo: !!demo, publicConfig, toMin, fromMin, clock, slotLabel, normPhone, waNumber, waLink, km, esc, mapsUrl, navUrl, parseMapsLink, isShortMapsLink, pinPicker };
+  window.Santa = { cfg, sb, demo: !!demo, publicConfig, toMin, fromMin, clock, slotLabel, normPhone, waNumber, waLink, driverText, driverSheet, km, esc, mapsUrl, navUrl, parseMapsLink, isShortMapsLink, pinPicker };
 })();

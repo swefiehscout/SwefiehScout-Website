@@ -1,0 +1,26 @@
+/* Driver sheets: the printed page for each car, the same in both admins. Hidden on screen. */
+#print-area { display: none; }
+@media print {
+  @page { size: A4 portrait; margin: 12mm; }
+  body > *:not(#print-area) { display: none !important; }
+  #print-area { display: block; }
+  body { background: #fff !important; }
+  .ds-page { break-after: page; page-break-after: always; color: #111; font: 13px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .ds-page:last-child { break-after: auto; page-break-after: auto; }
+  .ds-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding-bottom: 10px; margin-bottom: 4px; border-bottom: 2.5px solid #111; }
+  .ds-head h2 { margin: 0; font-size: 26px; line-height: 1.1; }
+  .ds-head p { margin: 2px 0 0; }
+  .ds-head > div:first-child p { font-size: 15px; color: #444; }
+  .ds-meta { text-align: end; font-size: 13px; }
+  .ds-list { list-style: none; margin: 0; padding: 0; }
+  .ds-stop { display: grid; grid-template-columns: 26px 92px minmax(0, 1fr) minmax(0, 1.25fr) 22px; gap: 12px; align-items: start;
+    padding: 10px 0; border-bottom: 1px solid #bbb; break-inside: avoid; page-break-inside: avoid; }
+  .ds-n { font-size: 13px; color: #666; padding-top: 2px; }
+  .ds-time { font-size: 16px; font-weight: 700; white-space: nowrap; }
+  .ds-who, .ds-where { display: grid; gap: 2px; }
+  .ds-who b { font-size: 15px; }
+  .ds-who span { font-size: 14px; letter-spacing: .02em; }
+  .ds-where em { font-style: normal; font-weight: 600; }
+  .ds-tick { width: 18px; height: 18px; border: 1.5px solid #333; border-radius: 4px; margin-top: 2px; }
+  .ds-empty { padding: 16px 0; color: #444; }
+}

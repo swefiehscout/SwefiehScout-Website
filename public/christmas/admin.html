@@ -403,16 +403,7 @@ pre.wa { white-space: pre-wrap; background: var(--bg); border-radius: 10px; padd
 }
 .toast button { background: #fff; color: var(--ink); border: 0; border-radius: 8px; padding: 6px 12px; font-weight: 600; cursor: pointer; }
 
-/* Print: only the route sheets */
-#print-area { display: none; }
-@media print {
-  body > *:not(#print-area) { display: none !important; }
-  #print-area { display: block; }
-  .print-car { page-break-after: always; font-size: 12px; }
-  .print-car h2 { font-size: 22px; margin: 0 0 4px; }
-  .print-car table { width: 100%; border-collapse: collapse; }
-  .print-car th, .print-car td { border: 1px solid #999; padding: 5px; text-align: start; vertical-align: top; }
-}
+/* Print: the driver sheets are styled in /santa/print.css */
 /* Open / close bookings switch */
 .gate { width: 100%; margin: 0 0 6px; font-weight: 600; }
 .gate.open { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
@@ -557,6 +548,7 @@ pre.wa { white-space: pre-wrap; background: var(--bg); border-radius: 10px; padd
   .fold-more { display: inline-flex; justify-self: start; }
 }
 </style>
+<link rel="stylesheet" href="/santa/print.css">
 </head>
 <body>
 

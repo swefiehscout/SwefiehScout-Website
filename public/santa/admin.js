@@ -1,6 +1,6 @@
 // Team dashboard.
 (function () {
-  const { cfg, sb, toMin: rawMin, fromMin, clock, slotLabel, normPhone, waNumber, waLink, km, esc, mapsUrl, navUrl, parseMapsLink, isShortMapsLink, pinPicker } = window.Santa;
+  const { cfg, sb, toMin: rawMin, fromMin, clock, slotLabel, normPhone, waNumber, waLink, driverText, driverSheet, km, esc, mapsUrl, navUrl, parseMapsLink, isShortMapsLink, pinPicker } = window.Santa;
   const $ = (id) => document.getElementById(id);
 
   // Plain-language names for each status.
@@ -791,20 +791,13 @@
   }
 
   // ===== Print (driver sheets) =====
+  // Driver sheets (the same as December's): time, name, phone, area and directions only.
+  const eveLong = () => new Date(S.settings.event_date + "T12:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
+  const stopsOf = (carId) => route(carId).map((b) => ({ time: clock(hhmm(b.slot_time)), name: b.name, phone: b.phone,
+    area: areaName(b.area_id), details: b.address_details, url: b.lat != null ? navUrl(b) : b.maps_link || "" }));
   function waText(car) {
-    const lines = [`🎅 ${car.name} · Christmas Eve route`, car.driver ? `Driver: ${car.driver}` : "", ""];
-    route(car.id).forEach((b, i) => {
-      lines.push(`${i + 1}. ${label(hhmm(b.slot_time))} · ${b.name}`, `📞 ${b.phone}`,
-        `🏠 ${areaName(b.area_id)}${b.address_details ? ", " + b.address_details : ""}`);
-      if (b.lat != null) lines.push(`🧭 Directions: ${navUrl(b)}`);
-      if (b.maps_link) lines.push(`📍 Family's link: ${b.maps_link}`);
-      if (b.lat == null && !b.maps_link) lines.push("⚠️ No location yet: call the family");
-      if (b.gift_message) lines.push(`🎁 ${b.gift_message}`);
-      if (b.notes) lines.push(`📝 ${b.notes}`);
-      lines.push(`💝 Donation: ${PAY[b.payment_method]}`, "");
-    });
-    if (!route(car.id).length) lines.push("No stops yet.");
-    return lines.filter((l, i, a) => !(l === "" && a[i - 1] === "")).join("\n");
+    const n = route(car.id).length;
+    return driverText({ title: `${car.name} · Christmas Eve, ${eveLong()}`, sub: [car.driver ? `Driver: ${car.driver}` : "", `${n} ${n === 1 ? "stop" : "stops"}`].filter(Boolean).join(" · "), stops: stopsOf(car.id) });
   }
   function viewPrint() {
     const carId = ensureCar("printCar");
@@ -826,13 +819,8 @@
   }
   function printCars(cars) {
     logEvent("printed", `Printed driver sheets: ${cars.map((c) => c.name).join(", ")}`);
-    $("print-area").innerHTML = cars.map((c) => `<div class="print-car">
-      <h2>${esc(c.name)}</h2><p>${esc(c.driver || "")} ${esc(c.phone || "")} · Christmas Eve ${esc(S.settings.event_date)}</p>
-      <table><thead><tr><th>Time</th><th>Family</th><th>Phone</th><th>Area / address</th><th>Gift &amp; notes</th><th>Donation</th><th>Received (JD)</th></tr></thead><tbody>
-      ${route(c.id).map((b) => `<tr><td>${esc(label(hhmm(b.slot_time)))}</td><td>${esc(b.name)}<br>${esc(b.ref)}</td><td>${esc(b.phone)}</td>
-        <td>${esc(areaName(b.area_id))}${b.address_details ? "<br>" + esc(b.address_details) : ""}${b.lat != null ? `<br>Directions: ${esc(navUrl(b))}` : ""}${b.maps_link ? `<br>Family's link: ${esc(b.maps_link)}` : ""}</td>
-        <td>${esc(b.gift_message)}${b.notes ? "<br>" + esc(b.notes) : ""}</td><td>${esc(PAY[b.payment_method])}</td><td></td></tr>`).join("") || `<tr><td colspan="7">No stops.</td></tr>`}
-      </tbody></table></div>`).join("");
+    $("print-area").innerHTML = cars.map((c) => driverSheet({ title: c.name, date: `Christmas Eve, ${eveLong()} ${S.settings.event_date.slice(0, 4)}`,
+      driver: c.driver, phone: c.phone, team: S.settings.contact_phone, stops: stopsOf(c.id) })).join("");
     window.print();
   }
   // Excel export (from the side panel or More), with a confirmation, the same as December.
