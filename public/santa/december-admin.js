@@ -3,7 +3,7 @@
 // (status "To call"), the team calls and marks them confirmed. Same timing rules as Christmas Eve
 // (december-timing.js), with no waitlist.
 (function () {
-  const { cfg, normPhone, waNumber, waLink, driverText, driverSheet, printPages, crewForm, readCrew, fillCrew, carFront, esc, clock, slotLabel } = window.Santa;
+  const { cfg, normPhone, waNumber, waLink, driverText, waPreview, driverSheet, printPages, crewForm, readCrew, fillCrew, carFront, esc, clock, slotLabel } = window.Santa;
   const demo = !!(window.SantaDecDemo && window.SantaDecDemo.on);
   const demoLocal = demo && window.SantaDecDemo.local;
   const sb = demo ? window.SantaDecDemo.createClient() : window.Santa.sb;
@@ -1025,7 +1025,7 @@
           <button class="btn" id="sh-copy">Copy as WhatsApp message</button>
           ${waNumber(phone) ? `<a class="btn" target="_blank" rel="noopener" href="${waLink(phone, text)}">Send to ${esc(driver || "the driver")}</a>` : ""}
         </div>
-        <pre class="wa" id="sh-text">${esc(text)}</pre>
+        <pre class="wa" id="sh-text">${waPreview(text)}</pre>
       </div>`;
     $("sh-day").onchange = (e) => { S.sheetDay = e.target.value; S.sheetCar = null; render(); };
     $("main").querySelectorAll("[data-shcar]").forEach((el) => (el.onclick = () => { S.sheetCar = el.dataset.shcar === "none" ? "none" : Number(el.dataset.shcar); render(); }));

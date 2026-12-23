@@ -83,6 +83,8 @@
     await Promise.race([Promise.all([...area.querySelectorAll("img")].map((i) => i.decode().catch(() => {}))), new Promise((r) => setTimeout(r, 2500))]);
     window.print();
   }
+  // On screen, show WhatsApp's *bold* as bold, without the stars (copying keeps them for WhatsApp).
+  const waPreview = (text) => esc(text).replace(/\*([^*\n]+)\*/g, "<b>$1</b>");
   function driverSheet({ title, date, driver, phone, team, stops }) {
     const span = stops.length ? ` · ${stopSpan(stops)}` : "";
     return `<section class="ds-page">
@@ -220,5 +222,5 @@
   let configReq = null;
   const publicConfig = () => configReq || (configReq = sb.rpc("public_config"));
 
-  window.Santa = { cfg, sb, demo: !!demo, publicConfig, toMin, fromMin, clock, slotLabel, normPhone, waNumber, waLink, driverText, driverSheet, printPages, crewForm, readCrew, fillCrew, carFront, km, esc, mapsUrl, navUrl, parseMapsLink, isShortMapsLink, pinPicker };
+  window.Santa = { cfg, sb, demo: !!demo, publicConfig, toMin, fromMin, clock, slotLabel, normPhone, waNumber, waLink, driverText, waPreview, driverSheet, printPages, crewForm, readCrew, fillCrew, carFront, km, esc, mapsUrl, navUrl, parseMapsLink, isShortMapsLink, pinPicker };
 })();

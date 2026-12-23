@@ -1,6 +1,6 @@
 // Team dashboard.
 (function () {
-  const { cfg, sb, toMin: rawMin, fromMin, clock, slotLabel, normPhone, waNumber, waLink, driverText, driverSheet, printPages, crewForm, readCrew, carFront, km, esc, mapsUrl, navUrl, parseMapsLink, isShortMapsLink, pinPicker } = window.Santa;
+  const { cfg, sb, toMin: rawMin, fromMin, clock, slotLabel, normPhone, waNumber, waLink, driverText, waPreview, driverSheet, printPages, crewForm, readCrew, carFront, km, esc, mapsUrl, navUrl, parseMapsLink, isShortMapsLink, pinPicker } = window.Santa;
   const $ = (id) => document.getElementById(id);
 
   // Plain-language names for each status.
@@ -812,7 +812,7 @@
         <button class="btn" id="copy-wa">Copy as WhatsApp message</button>
         ${car && waNumber(car.phone) ? `<a class="btn" target="_blank" rel="noopener" href="${waLink(car.phone, waText(car))}">Send to ${esc(car.driver || "driver")}</a>` : ""}
 </div>
-      ${car ? `<pre class="wa" id="wa-text">${esc(waText(car))}</pre>` : ""}</div>`;
+      ${car ? `<pre class="wa" id="wa-text">${waPreview(waText(car))}</pre>` : ""}</div>`;
     $("main").querySelectorAll("[data-printcar]").forEach((el) => (el.onclick = () => { S.printCar = Number(el.dataset.printcar); render(); }));
     $("print-one").onclick = () => printCars([car]);
     $("print-all").onclick = () => printCars(activeCars());
