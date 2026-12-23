@@ -24,12 +24,11 @@
   .ds-who b { font-size: 15px; }
   .ds-who span { font-size: 14px; letter-spacing: .02em; }
   .ds-where em { font-style: normal; font-weight: 600; }
-  .ds-pay { display: grid; gap: 6px; }
   .ds-pay b { font-size: 13px; }
-  .ds-jd { display: block; height: 24px; border-bottom: 1.5px solid #333; font-size: 11px; color: #666; text-align: end; line-height: 34px; }
-  .ds-how { font-size: 11px; color: #333; white-space: nowrap; }
-  .ds-how i { display: inline-block; width: 10px; height: 10px; border: 1.2px solid #333; border-radius: 2px; margin: 0 2px 0 4px; vertical-align: -1px; }
-  .ds-how i:first-child { margin-inline-start: 0; }
+  .ds-paybox { display: flex; align-items: center; gap: 10px; }
+  .ds-jd { width: 66px; height: 34px; border: 1.5px solid #333; border-radius: 5px; font-size: 10px; color: #666; text-align: end; padding: 2px 5px 0 0; box-sizing: border-box; }
+  .ds-how { display: grid; gap: 4px; font-size: 11.5px; color: #333; }
+  .ds-how i { display: inline-block; width: 11px; height: 11px; border: 1.3px solid #333; border-radius: 2px; margin-inline-end: 5px; vertical-align: -1px; }
   .ds-tick { width: 18px; height: 18px; border: 1.5px solid #333; border-radius: 4px; margin-top: 2px; }
   .ds-empty { padding: 16px 0; color: #444; }
 }

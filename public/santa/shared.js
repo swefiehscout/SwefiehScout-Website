@@ -84,7 +84,7 @@
         <span class="ds-time">${esc(x.time)}</span>
         <span class="ds-who"><b>${esc(x.name)}</b><span>${esc(x.phone)}</span></span>
         <span class="ds-where"><b>${esc(x.area || "")}</b>${x.details ? `<span>${esc(x.details)}</span>` : ""}${x.url ? "" : `<em>No location yet: call the family</em>`}</span>
-        <span class="ds-pay">${x.paid ? `<b>${esc(x.paid)}</b>` : `<span class="ds-jd">JD</span><span class="ds-how"><i></i>Cash <i></i>CliQ <i></i>Transfer</span>`}</span>
+        <span class="ds-pay">${x.paid ? `<b>${esc(x.paid)}</b>` : `<span class="ds-paybox"><span class="ds-jd">JD</span><span class="ds-how"><span><i></i>Cash</span><span><i></i>CliQ</span></span></span>`}</span>
         <span class="ds-tick" aria-hidden="true"></span></li>`).join("")}</ol>` : `<p class="ds-empty">No stops yet.</p>`}
     </section>`;
   }
