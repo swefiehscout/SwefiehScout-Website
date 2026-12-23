@@ -975,7 +975,7 @@
   const sheetCar = (d, car) => (car === "none" ? null : car || carsOn(d)[0] || null);
   const sheetTitle = (d, car) => (car === "none" ? "No car yet" : sheetCar(d, car)?.name || "Santa visits");
   const stopsFor = (d, car) => sheetStops(d, car === "none" ? "none" : car?.id).map((v) => ({ time: whenText(v), name: v.name + (v.kind === "event" ? " (event)" : ""),
-    phone: v.phone, area: areaName(v.area_id), details: v.address_details, url: mapsLink(v) }));
+    phone: v.phone, area: areaName(v.area_id), details: v.address_details, url: mapsLink(v), paid: !paidText(v) ? "" : v.pay_method === "none" ? "Didn't pay" : `Paid ${paidText(v)}` }));
   function sheetText(d, car) {
     const stops = stopsFor(d, car), c = sheetCar(d, car);
     return driverText({ title: `${sheetTitle(d, car)} · ${dayLong(d)}`, sub: [c?.driver ? `Driver: ${c.driver}` : "", `${stops.length} ${stops.length === 1 ? "stop" : "stops"}`].filter(Boolean).join(" · "), stops });

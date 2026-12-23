@@ -794,7 +794,7 @@
   // Driver sheets (the same as December's): time, name, phone, area and directions only.
   const eveLong = () => new Date(S.settings.event_date + "T12:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
   const stopsOf = (carId) => route(carId).map((b) => ({ time: clock(hhmm(b.slot_time)), name: b.name, phone: b.phone,
-    area: areaName(b.area_id), details: b.address_details, url: b.lat != null ? navUrl(b) : b.maps_link || "" }));
+    area: areaName(b.area_id), details: b.address_details, url: b.lat != null ? navUrl(b) : b.maps_link || "", paid: !paidText(b) ? "" : howOf(b) === "none" ? "Didn't pay" : `Paid ${paidText(b)}` }));
   function waText(car) {
     const n = route(car.id).length;
     return driverText({ title: `${car.name} · Christmas Eve, ${eveLong()}`, sub: [car.driver ? `Driver: ${car.driver}` : "", `${n} ${n === 1 ? "stop" : "stops"}`].filter(Boolean).join(" · "), stops: stopsOf(car.id) });

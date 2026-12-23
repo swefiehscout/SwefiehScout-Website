@@ -68,7 +68,8 @@
     if (!stops.length) lines.push("No stops yet.");
     return lines.filter((l, i, a) => !(l === "" && a[i - 1] === "")).join("\n").trim();
   }
-  // The printed sheet for one car: a clear header and one row per stop, with a box to tick. No links.
+  // The printed sheet for one car: a clear header and one row per stop, a space to write the payment
+  // (or what's already paid) and a box to tick. No links.
   function driverSheet({ title, date, driver, phone, team, stops }) {
     const span = stops.length ? ` · ${stops[0].time.split(" to ")[0]} to ${stops[stops.length - 1].time.split(" to ").pop()}` : "";
     return `<section class="ds-page">
@@ -77,11 +78,13 @@
         <div class="ds-meta">${driver || phone ? `<p>Driver: <b>${esc([driver, phone].filter(Boolean).join(" · "))}</b></p>` : ""}
           <p><b>${stops.length}</b> ${stops.length === 1 ? "stop" : "stops"}${esc(span)}</p>${team ? `<p>Team phone: <b>${esc(team)}</b></p>` : ""}</div>
       </header>
-      ${stops.length ? `<ol class="ds-list">${stops.map((x, i) => `<li class="ds-stop">
+      ${stops.length ? `<div class="ds-cols"><span></span><span>Time</span><span>Family</span><span>Address</span><span>Payment</span><span>Done</span></div>
+      <ol class="ds-list">${stops.map((x, i) => `<li class="ds-stop">
         <span class="ds-n">${i + 1}</span>
         <span class="ds-time">${esc(x.time)}</span>
         <span class="ds-who"><b>${esc(x.name)}</b><span>${esc(x.phone)}</span></span>
         <span class="ds-where"><b>${esc(x.area || "")}</b>${x.details ? `<span>${esc(x.details)}</span>` : ""}${x.url ? "" : `<em>No location yet: call the family</em>`}</span>
+        <span class="ds-pay">${x.paid ? `<b>${esc(x.paid)}</b>` : `<span class="ds-jd">JD</span><span class="ds-how"><i></i>Cash <i></i>CliQ <i></i>Transfer</span>`}</span>
         <span class="ds-tick" aria-hidden="true"></span></li>`).join("")}</ol>` : `<p class="ds-empty">No stops yet.</p>`}
     </section>`;
   }
