@@ -317,6 +317,15 @@ pre.wa { white-space: pre-wrap; background: var(--bg); border-radius: 10px; padd
 .toast button { background: #fff; color: var(--ink); border: 0; border-radius: 8px; padding: 6px 12px; font-weight: 600; cursor: pointer; }
 
 /* Print: the driver sheets are styled in /santa/print.css */
+/* Car details and crew (Driver sheets) */
+.crew { display: grid; gap: 12px; }
+.crew-rows { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 6px 8px; }
+.crew-h { font-size: 13px; color: var(--muted); }
+.crew-wide { grid-column: 1 / -1; }
+.crew-h.crew-sep { margin-top: 8px; }
+.crewbox { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
+.crewbox h4 { margin: 0 0 8px; font-size: 14px; }
+.crewbox .btn { margin-top: 8px; }
 /* Open / close bookings switch */
 .gate { width: 100%; margin: 0 0 6px; font-weight: 600; }
 .gate.open { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }

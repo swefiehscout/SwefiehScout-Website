@@ -215,7 +215,7 @@
   }
 
   // ---------- Inserts / history / activity, as the database triggers do ----------
-  const ENT = { dec_visits: "december visit", dec_days: "december day", dec_cars: "december car", dec_areas: "december area", dec_day_cars: "december day car", dec_day_areas: "december day area", dec_expenses: "december expense", dec_slot_overrides: "december time slot", dec_settings: "december settings" };
+  const ENT = { dec_visits: "december visit", dec_days: "december day", dec_cars: "december car", dec_areas: "december area", dec_day_cars: "december day car", dec_day_areas: "december day area", dec_expenses: "december expense", dec_car_crew: "december car crew", dec_slot_overrides: "december time slot", dec_settings: "december settings" };
   const longDay = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
   const shortDay = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "short" });
   function label(table, r) {
@@ -224,6 +224,7 @@
     if (table === "dec_cars") return r.name;
     if (table === "dec_day_cars") return `${(db.dec_cars.find((c) => c.id === r.car_id) || {}).name || "Car"} on ${shortDay(r.day)}`;
     if (table === "dec_day_areas") return `${(db.dec_areas.find((a) => a.id === r.area_id) || {}).name_en || "Area"} on ${shortDay(r.day)}`;
+    if (table === "dec_car_crew") return `${(db.dec_cars.find((c) => c.id === r.car_id) || {}).name || "Car"} on ${shortDay(r.day)}`;
     if (table === "dec_expenses") return `${(db.dec_cars.find((c) => c.id === r.car_id) || {}).name || "Car"} on ${shortDay(r.day)}`;
     if (table === "dec_slot_overrides") return `${shortDay(r.day)} ${String(r.slot_time).slice(0, 5)}`;
     if (table === "dec_areas") return r.name_en;
@@ -249,7 +250,7 @@
   };
 
   // ---------- Minimal query builder ----------
-  const PK = { dec_days: ["day"], dec_settings: ["id"], dec_day_cars: ["day", "car_id"], dec_day_areas: ["day", "area_id"], dec_expenses: ["day", "car_id"], dec_slot_overrides: ["day", "car_key", "slot_time"] };
+  const PK = { dec_days: ["day"], dec_settings: ["id"], dec_day_cars: ["day", "car_id"], dec_day_areas: ["day", "area_id"], dec_expenses: ["day", "car_id"], dec_car_crew: ["day", "car_id"], dec_slot_overrides: ["day", "car_key", "slot_time"] };
   const same = (k, a, b) => k === "slot_time" ? String(a).slice(0, 5) === String(b).slice(0, 5) : String(a) === String(b);
   function from(table) {
     const q = { filters: [], ins: [], likes: [], order: [], op: "select", payload: null, single: false, limit: null, lt: null, head: false };
@@ -300,7 +301,8 @@
         const ids = out.map((r) => r.id);
         if (table === "dec_cars") { db.dec_visits.forEach((v) => { if (ids.includes(v.car_id)) v.car_id = null; });
           db.dec_day_cars = db.dec_day_cars.filter((r) => !ids.includes(r.car_id));
-          db.dec_expenses = (db.dec_expenses || []).filter((r) => !ids.includes(r.car_id)); }
+          db.dec_expenses = (db.dec_expenses || []).filter((r) => !ids.includes(r.car_id));
+          db.dec_car_crew = (db.dec_car_crew || []).filter((r) => !ids.includes(r.car_id)); }
         if (table === "dec_areas") { db.dec_visits.forEach((v) => { if (ids.includes(v.area_id)) v.area_id = null; }); db.dec_day_areas = (db.dec_day_areas || []).filter((r) => !ids.includes(r.area_id)); }
         if (table === "dec_visits") db.dec_visit_history = db.dec_visit_history.filter((h) => !ids.includes(h.visit_id));
         out.forEach((r) => log(table, "deleted", r, r));

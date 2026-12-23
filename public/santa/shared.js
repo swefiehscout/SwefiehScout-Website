@@ -70,14 +70,24 @@
   }
   // The printed sheet for one car: a clear header and one row per stop, a space to write the payment
   // (or what's already paid) and a box to tick. No links.
+  // The top of every printed page: the scout logo and name, the car, the day, and what this page is.
+  const sheetHead = (title, date, kind, meta) => `<header class="ds-head">
+        <img class="ds-logo" src="/santa/logo.png" alt="">
+        <div class="ds-title"><small>Greek Orthodox Scouts &amp; Guides, Swefieh</small><h2>${esc(title)} <span class="ds-kind">${esc(kind)}</span></h2><p>${esc(date)}</p></div>
+        <div class="ds-meta">${meta}</div>
+      </header>`;
+  // Put the pages in place and open the print dialog once the logo has loaded.
+  async function printPages(html) {
+    const area = document.getElementById("print-area");
+    area.innerHTML = html;
+    await Promise.race([Promise.all([...area.querySelectorAll("img")].map((i) => i.decode().catch(() => {}))), new Promise((r) => setTimeout(r, 2500))]);
+    window.print();
+  }
   function driverSheet({ title, date, driver, phone, team, stops }) {
-    const span = stops.length ? ` · ${stops[0].time.split(" to ")[0]} to ${stops[stops.length - 1].time.split(" to ").pop()}` : "";
+    const span = stops.length ? ` · ${stopSpan(stops)}` : "";
     return `<section class="ds-page">
-      <header class="ds-head">
-        <div><h2>${esc(title)}</h2><p>${esc(date)}</p></div>
-        <div class="ds-meta">${driver || phone ? `<p>Driver: <b>${esc([driver, phone].filter(Boolean).join(" · "))}</b></p>` : ""}
-          <p><b>${stops.length}</b> ${stops.length === 1 ? "stop" : "stops"}${esc(span)}</p>${team ? `<p>Team phone: <b>${esc(team)}</b></p>` : ""}</div>
-      </header>
+      ${sheetHead(title, date, "Stops", `${driver || phone ? `<p>Driver: <b>${esc([driver, phone].filter(Boolean).join(" · "))}</b></p>` : ""}
+          <p><b>${stops.length}</b> ${stops.length === 1 ? "stop" : "stops"}${esc(span)}</p>${team ? `<p>Team phone: <b>${esc(team)}</b></p>` : ""}`)}
       ${stops.length ? `<div class="ds-cols"><span></span><span>Time</span><span>Family</span><span>Address</span><span>Payment</span><span>Done</span></div>
       <ol class="ds-list">${stops.map((x, i) => `<li class="ds-stop">
         <span class="ds-n">${i + 1}</span>
@@ -86,6 +96,60 @@
         <span class="ds-where"><b>${esc(x.area || "")}</b>${x.details ? `<span>${esc(x.details)}</span>` : ""}${x.url ? "" : `<em>No location yet: call the family</em>`}</span>
         <span class="ds-pay">${x.paid ? `<b>${esc(x.paid)}</b>` : `<span class="ds-paybox"><span class="ds-jd">JD</span><span class="ds-how"><span><i></i>Cash</span><span><i></i>CliQ</span></span></span>`}</span>
         <span class="ds-tick" aria-hidden="true"></span></li>`).join("")}</ol>` : `<p class="ds-empty">No stops yet.</p>`}
+    </section>`;
+  }
+  // A car's crew: the driver (name, phone, role) and up to 4 more people with their roles: 5 at most.
+  // The driver's name and phone stay saved on the car itself; the rest is the crew table's.
+  // full = false shows only the driver (before the crew table exists).
+  const CREW_ROLES = ["Santa", "Mama Santa", "Elf", "ايقاع", "قربة"];
+  const roleSelect = (attr, sel, label) => `<select ${attr} aria-label="${label}"><option value="">Role</option>${CREW_ROLES.concat(sel && !CREW_ROLES.includes(sel) ? [sel] : [])
+    .map((r) => `<option value="${esc(r)}" ${r === sel ? "selected" : ""}>${esc(r)}</option>`).join("")}</select>`;
+  function crewForm(c, drv = {}, full = true) {
+    const ppl = (c?.people || []).concat(Array(4).fill({})).slice(0, 4);
+    return `<div class="crew">
+      <div class="crew-rows"><span class="crew-h">Driver</span><span class="crew-h">${full ? "Role" : ""}</span>
+        <input data-crew-driver value="${esc(drv.driver || "")}" aria-label="Driver's name" placeholder="Driver's name">
+        ${full ? roleSelect("data-crew-driver-role", c?.driver_role || "", "Driver's role") : "<span></span>"}
+        <input class="crew-wide" data-crew-phone value="${esc(drv.phone || "")}" aria-label="Driver's phone" placeholder="Driver's phone, 07…" inputmode="tel">
+        ${full ? `<span class="crew-h crew-sep">Name</span><span class="crew-h crew-sep">Role</span>
+        ${ppl.map((x, i) => `<input data-crew-name="${i}" value="${esc(x.name || "")}" aria-label="Person ${i + 2} name" placeholder="Person ${i + 2}">
+          ${roleSelect(`data-crew-role="${i}"`, x.role || "", `Person ${i + 2} role`)}`).join("")}` : ""}</div>
+    </div>`;
+  }
+  function readCrew(root) {
+    const q = (sel) => root.querySelector(sel);
+    const people = q("[data-crew-name]") ? [0, 1, 2, 3].map((i) => ({ name: q(`[data-crew-name="${i}"]`).value.trim(), role: q(`[data-crew-role="${i}"]`).value })).filter((x) => x.name) : [];
+    return { driver: q("[data-crew-driver]").value.trim(), phone: q("[data-crew-phone]").value.trim(),
+      crew: { vehicle: "", driver_role: q("[data-crew-driver-role]")?.value || "", people } };
+  }
+  // Fill a crew form (e.g. copied from another day) without saving.
+  function fillCrew(root, c) {
+    const q = (sel) => root.querySelector(sel);
+    q("[data-crew-driver-role]").value = c?.driver_role || "";
+    [0, 1, 2, 3].forEach((i) => { const x = (c?.people || [])[i] || {}; q(`[data-crew-name="${i}"]`).value = x.name || ""; q(`[data-crew-role="${i}"]`).value = x.role || ""; });
+  }
+  const stopSpan = (stops) => (stops.length ? `${stops[0].time.split(" to ")[0]} to ${stops[stops.length - 1].time.split(" to ").pop()}` : "");
+  // The front sheet of a car's package: the car, its areas and crew, rows for expenses, and the money
+  // at the end. Printed before the car's stops sheet.
+  function carFront({ title, date, team, crew, driver, stops }) {
+    const areas = [...new Set(stops.map((x) => x.area).filter(Boolean))];
+    const ppl = [{ name: driver || "", role: ["Driver", crew?.driver_role].filter(Boolean).join(" · ") }].concat(crew?.people || [], Array(4).fill({})).slice(0, 5);
+    const blank = `<span class="df-blank"></span>`;
+    return `<section class="ds-page df">
+      ${sheetHead(title, date, "Car package", `<p><b>${stops.length}</b> ${stops.length === 1 ? "stop" : "stops"}${stops.length ? ` · ${esc(stopSpan(stops))}` : ""}</p>${team ? `<p>Team phone: <b>${esc(team)}</b></p>` : ""}`)}
+      <div class="df-grid">
+        <div class="df-box"><h3>Areas</h3>
+          ${areas.length ? `<ul class="df-areas">${areas.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : blank}</div>
+        <div class="df-box"><h3>The crew</h3>
+          <table class="df-tbl"><thead><tr><th>Name</th><th>Role</th></tr></thead><tbody>
+          ${ppl.map((x) => `<tr><td>${esc(x.name || "")}</td><td>${esc(x.role || "")}</td></tr>`).join("")}</tbody></table></div>
+      </div>
+      <div class="df-box"><h3>Expenses</h3>
+        <table class="df-tbl df-exp"><thead><tr><th>What</th><th>Amount (JD)</th></tr></thead><tbody>
+        ${Array(8).fill(`<tr><td></td><td></td></tr>`).join("")}
+        <tr class="df-total"><td>Total expenses</td><td></td></tr></tbody></table></div>
+      <div class="df-box"><h3>At the end</h3>
+        <div class="df-money"><div><span>Cash collected</span><i></i></div><div><span>CliQ received</span><i></i></div><div><span>Expenses</span><i></i></div><div><span>Handed to (name and signature)</span><i></i></div></div></div>
     </section>`;
   }
   function km(lat1, lng1, lat2, lng2) {
@@ -156,5 +220,5 @@
   let configReq = null;
   const publicConfig = () => configReq || (configReq = sb.rpc("public_config"));
 
-  window.Santa = { cfg, sb, demo: !!demo, publicConfig, toMin, fromMin, clock, slotLabel, normPhone, waNumber, waLink, driverText, driverSheet, km, esc, mapsUrl, navUrl, parseMapsLink, isShortMapsLink, pinPicker };
+  window.Santa = { cfg, sb, demo: !!demo, publicConfig, toMin, fromMin, clock, slotLabel, normPhone, waNumber, waLink, driverText, driverSheet, printPages, crewForm, readCrew, fillCrew, carFront, km, esc, mapsUrl, navUrl, parseMapsLink, isShortMapsLink, pinPicker };
 })();

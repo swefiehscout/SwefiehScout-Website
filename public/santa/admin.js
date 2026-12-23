@@ -1,6 +1,6 @@
 // Team dashboard.
 (function () {
-  const { cfg, sb, toMin: rawMin, fromMin, clock, slotLabel, normPhone, waNumber, waLink, driverText, driverSheet, km, esc, mapsUrl, navUrl, parseMapsLink, isShortMapsLink, pinPicker } = window.Santa;
+  const { cfg, sb, toMin: rawMin, fromMin, clock, slotLabel, normPhone, waNumber, waLink, driverText, driverSheet, printPages, crewForm, readCrew, carFront, km, esc, mapsUrl, navUrl, parseMapsLink, isShortMapsLink, pinPicker } = window.Santa;
   const $ = (id) => document.getElementById(id);
 
   // Plain-language names for each status.
@@ -176,6 +176,9 @@
     // Expenses (one total per car). null = the table isn't in the database yet.
     const ex = await sb.from("eve_expenses").select("*");
     S.expenses = ex.error ? null : ex.data || [];
+    // Each car's details and crew, for the printed package. null = the table isn't in the database yet.
+    const cr = await sb.from("eve_car_crew").select("*");
+    S.crew = cr.error ? null : cr.data || [];
     sortAreas();
     return true;
   }
@@ -795,6 +798,7 @@
   const eveLong = () => new Date(S.settings.event_date + "T12:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
   const stopsOf = (carId) => route(carId).map((b) => ({ time: clock(hhmm(b.slot_time)), name: b.name, phone: b.phone,
     area: areaName(b.area_id), details: b.address_details, url: b.lat != null ? navUrl(b) : b.maps_link || "", paid: !paidText(b) ? "" : howOf(b) === "none" ? "Didn't pay" : `Paid ${paidText(b)}` }));
+  const crewOf = (carId) => (S.crew || []).find((x) => x.car_id === carId) || null;
   function waText(car) {
     const n = route(car.id).length;
     return driverText({ title: `${car.name} · Christmas Eve, ${eveLong()}`, sub: [car.driver ? `Driver: ${car.driver}` : "", `${n} ${n === 1 ? "stop" : "stops"}`].filter(Boolean).join(" · "), stops: stopsOf(car.id) });
@@ -819,9 +823,10 @@
   }
   function printCars(cars) {
     logEvent("printed", `Printed driver sheets: ${cars.map((c) => c.name).join(", ")}`);
-    $("print-area").innerHTML = cars.map((c) => driverSheet({ title: c.name, date: `Christmas Eve, ${eveLong()} ${S.settings.event_date.slice(0, 4)}`,
-      driver: c.driver, phone: c.phone, team: S.settings.contact_phone, stops: stopsOf(c.id) })).join("");
-    window.print();
+    // Each car's package: the front sheet (car, crew, expenses), then its stops.
+    const date = `Christmas Eve, ${eveLong()} ${S.settings.event_date.slice(0, 4)}`;
+    printPages(cars.map((c) => carFront({ title: c.name, date, team: S.settings.contact_phone, crew: crewOf(c.id), driver: c.driver, stops: stopsOf(c.id) })
+      + driverSheet({ title: c.name, date, driver: c.driver, phone: c.phone, team: S.settings.contact_phone, stops: stopsOf(c.id) })).join(""));
   }
   // Excel export (from the side panel or More), with a confirmation, the same as December.
   function exportXls() {
@@ -905,6 +910,7 @@
         if (r.action === "created") return r.actor === "Website" ? `sent a message on the Contact page (<b>${esc(c.name || "")}</b>)` : `restored the ${msgLbl}`;
         if (c.handled) return `marked the ${msgLbl} as ${c.handled[1] ? "replied" : "not replied"}`;
         return `${r.action} the ${msgLbl}`;
+      case "car crew": return `changed the crew for <b>${lbl}</b>`;
       case "expense": return r.action === "deleted" ? `cleared the expenses for <b>${lbl}</b>` : `set the expenses for <b>${lbl}</b> to <b>${esc(jd(Array.isArray(c.amount) ? c.amount[1] : c.amount))}</b>`;
       case "team": { const t = r.label || r.action; return esc(t.charAt(0).toLowerCase() + t.slice(1)); }
       case "team member": return r.action === "created" ? `added <b>${lbl}</b> to the team` : r.action === "deleted" ? `removed <b>${lbl}</b> from the team` : `changed the team member <b>${lbl}</b>`;
@@ -923,7 +929,7 @@
       : r.entity === "message" ? ["phone", "email", "message"] : Object.keys(c).filter((k) => !HIDE_FIELDS.has(k));
     return `<div>${keys.filter((k) => c[k] != null && c[k] !== "").map((k) => `${esc(fieldLabel(k))}: <b>${esc(fieldValue(k, c[k]))}</b>`).join(" · ")}</div>`;
   }
-  const LOG_KINDS = { all: "Everything", booking: "Bookings", "time slot": "Blocked times & visits allowed", car: "Cars", area: "Areas", settings: "Night settings", message: "Messages", expense: "Expenses", team: "Sign-ins, prints & exports", "team member": "Team changes" };
+  const LOG_KINDS = { all: "Everything", booking: "Bookings", "time slot": "Blocked times & visits allowed", car: "Cars", area: "Areas", settings: "Night settings", message: "Messages", expense: "Expenses", "car crew": "Crew", team: "Sign-ins, prints & exports", "team member": "Team changes" };
   async function loadLog(older) {
     let q = sb.from("activity_log").select("*").order("id", { ascending: false }).limit(500);
     if (older && S.log.length) q = q.lt("id", S.log[S.log.length - 1].id);
@@ -1039,7 +1045,7 @@
 
   // ===== Setup =====
   function viewSetup() {
-    const s = S.settings;
+    const s = S.settings, crewCar = carById(ensureCar("crewCar"));
     const carOpts = (sel) => `<option value="">None</option>` + S.cars.map((c) => `<option value="${c.id}" ${c.id === sel ? "selected" : ""}>${esc(c.name)}${c.active ? "" : " (off)"}</option>`).join("");
     $("main").innerHTML = intro("Setup", "The night's hours, cars and areas. Changes here never delete bookings.") + `
     <div class="panel"><h3>The night</h3>
@@ -1058,12 +1064,10 @@
       <div><button class="btn primary" id="save-settings">Save</button></div>
     </div>
     <div class="panel"><h3>Cars</h3>
-      <p class="muted help" style="margin:0">Leave Starts / Ends empty to use the night's hours. Fill them in to give one car different hours, for example to keep Car 3 out until 12:00 AM. Column position sets the order cars appear in, left to right (1 comes first). Untick Running to take a car out and keep its bookings (they show up as "please check" on the Bookings page). Delete is only for a car with no bookings, such as one added by mistake.</p>
-      <div class="tbl-wrap"><table class="tbl stack setup"><thead><tr><th>Name</th><th>Driver</th><th>Driver phone</th><th>Starts</th><th>Ends</th><th title="Lower numbers appear first in the schedule, lists and exports">Column position</th><th>Running</th><th>Areas it covers</th><th></th></tr></thead><tbody>
+      <p class="muted help" style="margin:0">Leave Starts / Ends empty to use the night's hours. Fill them in to give one car different hours, for example to keep Car 3 out until 12:00 AM. Column position sets the order cars appear in, left to right (1 comes first). Untick Running to take a car out and keep its bookings (they show up as "please check" on the Bookings page). Delete is only for a car with no bookings, such as one added by mistake. Each car's driver and phone are set in Crew below.</p>
+      <div class="tbl-wrap"><table class="tbl stack setup"><thead><tr><th>Name</th><th>Starts</th><th>Ends</th><th title="Lower numbers appear first in the schedule, lists and exports">Column position</th><th>Running</th><th>Areas it covers</th><th></th></tr></thead><tbody>
       ${S.cars.map((c) => `<tr>
         <td class="st-title" data-label="Name"><input data-car="${c.id}" data-k="name" value="${esc(c.name)}"></td>
-        <td data-label="Driver"><input data-car="${c.id}" data-k="driver" value="${esc(c.driver)}"></td>
-        <td data-label="Driver phone"><input data-car="${c.id}" data-k="phone" value="${esc(c.phone)}" placeholder="07…"></td>
         <td style="width:120px" data-label="Starts"><input type="time" data-car="${c.id}" data-k="start_time" value="${hhmm(c.start_time)}" title="Leave empty to use the night's hours"></td>
         <td style="width:120px" data-label="Ends"><input type="time" data-car="${c.id}" data-k="end_time" value="${hhmm(c.end_time)}" title="Leave empty to use the night's hours"></td>
         <td style="width:80px" data-label="Column position"><input type="number" data-car="${c.id}" data-k="sort" value="${c.sort}"></td>
@@ -1075,6 +1079,11 @@
       </tbody></table></div>
       <div><button class="btn" id="add-car">+ Add a car</button></div>
     </div>
+    ${crewCar ? `<div class="panel" id="crew-panel"><h3>Crew</h3>
+      <p class="muted" style="margin:0">Each car's driver (name, phone and role) and up to 4 more people: 5 at most. The driver's phone is where Driver sheets sends the stops on WhatsApp.</p>
+      ${carChips(crewCar.id, "data-crewcar")}
+      ${crewForm(crewOf(crewCar.id), crewCar, !!S.crew)}<div><button class="btn primary" id="crew-save">Save ${esc(crewCar.name)}'s crew</button></div>
+      ${S.crew ? "" : `<p class="muted" style="margin:0">The other people and roles need a database update: run supabase/santa-crew.sql in Supabase › SQL Editor.</p>`}</div>` : ""}
     <div class="panel"><h3>Areas</h3>
       <p class="muted help" style="margin:0">Families can only book their area's car. Give a busy area a second car to share it: the website then books whichever of the two has more room at that time (if both have the same, the one with fewer visits that night). If they're full at the time they want, they can join the waitlist and the team places them from there. The coordinates are used when a family doesn't drop a pin. Untick Shown to hide an area from the booking form; Delete is only for an area with no bookings.</p>
       <div class="tbl-wrap"><table class="tbl stack setup"><thead><tr><th>Area</th><th>Its car</th><th>Second car</th><th>Lat</th><th>Lng</th><th>Shown</th><th></th></tr></thead><tbody class="fold">
@@ -1094,6 +1103,22 @@
     </div>
 `;
 
+    $("main").querySelectorAll("[data-crewcar]").forEach((el) => (el.onclick = () => { S.crewCar = Number(el.dataset.crewcar); render(); }));
+    if ($("crew-save")) $("crew-save").onclick = async () => {
+      const { driver, phone, crew } = readCrew($("crew-panel"));
+      if (driver !== (crewCar.driver || "") || phone !== (crewCar.phone || "")) {
+        const { error } = await sb.from("cars").update({ driver, phone }).eq("id", crewCar.id);
+        if (error) return toast("Not saved: " + error.message);
+        Object.assign(crewCar, { driver, phone });
+      }
+      if (S.crew) {
+        const row = { car_id: crewCar.id, ...crew };
+        const { error } = await sb.from("eve_car_crew").upsert(row);
+        if (error) return toast("Not saved: " + error.message);
+        S.crew = S.crew.filter((x) => x.car_id !== crewCar.id).concat([row]);
+      }
+      toast(`Saved ${crewCar.name}'s crew`); render();
+    };
     // Phones: each car and area is one short line until Edit; long notes open on tap.
     $("main").querySelectorAll("[data-rowedit]").forEach((el) => (el.onclick = () => {
       const open = el.closest("tr").classList.toggle("open"); el.textContent = open ? "Done" : "Edit";

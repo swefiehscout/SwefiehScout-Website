@@ -3,7 +3,7 @@
 // (status "To call"), the team calls and marks them confirmed. Same timing rules as Christmas Eve
 // (december-timing.js), with no waitlist.
 (function () {
-  const { cfg, normPhone, waNumber, waLink, driverText, driverSheet, esc, clock, slotLabel } = window.Santa;
+  const { cfg, normPhone, waNumber, waLink, driverText, driverSheet, printPages, crewForm, readCrew, fillCrew, carFront, esc, clock, slotLabel } = window.Santa;
   const demo = !!(window.SantaDecDemo && window.SantaDecDemo.on);
   const demoLocal = demo && window.SantaDecDemo.local;
   const sb = demo ? window.SantaDecDemo.createClient() : window.Santa.sb;
@@ -189,6 +189,9 @@
     // Expenses (one total per day and car). null = the table isn't in the database yet.
     const ex = await sb.from("dec_expenses").select("*");
     S.expenses = ex.error ? null : ex.data || [];
+    // Each day's car details and crew, for the printed package. null = the table isn't in the database yet.
+    const cr = await sb.from("dec_car_crew").select("*");
+    S.crew = cr.error ? null : cr.data || [];
     const bad = r.find((x) => x.error);
     if (bad) {
       console.error(bad.error);
@@ -676,7 +679,7 @@
     const s = S.settings, season = { a: hhmm(s.start_time), z: hhmm(s.end_time) };
     const draft = {
       open: dayInfo(d).open,
-      cars: carsOn(d).map((c) => ({ id: c.id, name: c.name, driver: c.driver || "", phone: c.phone || "", start: hhmm(c.start_time) || season.a, end: hhmm(c.end_time) || season.z })),
+      cars: carsOn(d).map((c) => ({ id: c.id, name: c.name, driver: c.driver || "", phone: c.phone || "", start: hhmm(c.start_time) || season.a, end: hhmm(c.end_time) || season.z, crew: crewOn(d, c.id) })),
     };
     const oldAreas = dayAreas(d);
     draft.areas = [...oldAreas];
@@ -685,11 +688,12 @@
     const carHtml = () => draft.cars.map((c, i) => `<div class="carcard">
         <div class="carcard-top"><b>${esc(c.name)}</b>${draft.cars.length > 1 ? `<button class="btn small danger" data-rm="${i}">Remove</button>` : ""}</div>
         <div class="g2">
-          <label class="f"><span>Driver</span><input data-i="${i}" data-k="driver" value="${esc(c.driver)}" placeholder="Driver's name"></label>
-          <label class="f"><span>Driver phone</span><input data-i="${i}" data-k="phone" value="${esc(c.phone)}" placeholder="07…" inputmode="tel"></label>
           <label class="f"><span>Starts</span><input type="time" data-i="${i}" data-k="start" value="${c.start}"></label>
           <label class="f"><span>Ends</span><input type="time" data-i="${i}" data-k="end" value="${c.end}"></label>
-        </div></div>`).join("");
+        </div>
+        <div class="crewbox" data-crew-i="${i}"><h4>Crew</h4>
+          ${crewForm(c.crew, c, !!S.crew)}
+          ${S.crew && crewNear(d, c.id) ? `<button type="button" class="btn small" data-crew-copy="${i}">Copy the crew from ${esc(dayShort(crewNear(d, c.id).day))}</button>` : ""}</div></div>`).join("");
     overlay("drawer", `${esc(dayLong(d))}`, `
       <label class="row"><input type="checkbox" id="x-open" ${draft.open ? "checked" : ""}> Running this day</label>
       <div class="sec"><h3>Cars</h3>
@@ -713,9 +717,14 @@
           draft.open = $("x-open").checked;
           draft.areas = segValue("x-amode", "am") === "some" ? [...$("x-areas").querySelectorAll("[data-area]:checked")].map((el) => Number(el.dataset.area)) : [];
           $("x-cars").querySelectorAll("[data-i]").forEach((el) => { draft.cars[Number(el.dataset.i)][el.dataset.k] = el.value.trim(); });
+          $("x-cars").querySelectorAll("[data-crew-i]").forEach((el) => { const r = readCrew(el), c = draft.cars[Number(el.dataset.crewI)]; Object.assign(c, { driver: r.driver, phone: r.phone }); if (S.crew) c.crew = r.crew; });
         };
         const wire = () => {
           $("x-cars").querySelectorAll("[data-rm]").forEach((el) => (el.onclick = () => { sync(); draft.cars.splice(Number(el.dataset.rm), 1); $("x-cars").innerHTML = carHtml(); wire(); }));
+          $("x-cars").querySelectorAll("[data-crew-copy]").forEach((el) => (el.onclick = () => {
+            const i = Number(el.dataset.crewCopy), from = crewNear(d, draft.cars[i].id);
+            fillCrew(el.closest("[data-crew-i]"), from); toast(`Copied from ${dayShort(from.day)}. Press Save to keep it.`);
+          }));
         };
         wire();
         $("x-add").onclick = async () => {
@@ -728,7 +737,7 @@
             if (error) return toast("Not added: " + error.message);
             S.cars.push(data); next = data;
           }
-          draft.cars.push({ id: next.id, name: next.name, driver: "", phone: "", start: season.a, end: season.z });
+          draft.cars.push({ id: next.id, name: next.name, driver: "", phone: "", start: season.a, end: season.z, crew: crewOn(d, next.id) });
           draft.cars.sort((a, b) => carById(a.id).sort - carById(b.id).sort || a.id - b.id);
           $("x-cars").innerHTML = carHtml(); wire();
         };
@@ -771,7 +780,8 @@
           }
           Object.assign(S, keep);
           const carsUsual = plain(carRows);
-          if (draft.open && carsUsual && !changedNow && !draft.areas.length) { close(); return toast("Nothing changed: it's still a usual day."); }
+          const crewChanged = S.crew ? draft.cars.filter((c) => JSON.stringify(crewClean(c.crew)) !== JSON.stringify(crewClean(crewOn(d, c.id)))) : [];
+          if (draft.open && carsUsual && !changedNow && !draft.areas.length && !crewChanged.length) { close(); return toast("Nothing changed: it's still a usual day."); }
           const away = draft.areas.length && !areasSame ? visitsOn(d).filter((v) => ["new", "confirmed"].includes(v.status) && v.area_id && !draft.areas.includes(v.area_id)) : [];
           if (away.length && !confirm(`${away.length === 1 ? `${away[0].name} (${areaName(away[0].area_id)}) is from an area` : `${away.length} bookings on ${dayShort(d)} are from areas (${away.map((v) => areaName(v.area_id)).filter((x, i, l) => l.indexOf(x) === i).join(", ")})`} this day won't take. ${away.length === 1 ? "It stays" : "They stay"} booked; only new website bookings are limited. Save?`)) return;
           if (!draft.open && visitsOn(d).some((v) => ["new", "confirmed"].includes(v.status)) && dayInfo(d).open
@@ -788,12 +798,19 @@
             if (areaRows.length) { const { error } = await sb.from("dec_day_areas").insert(areaRows); if (error) return toast("Not saved: " + error.message); }
             S.dayAreas = S.dayAreas.filter((x) => x.day !== d).concat(areaRows);
           }
+          // Each car's crew for this day (the printed package): saved when it changed; emptied = removed.
+          for (const c of crewChanged) {
+            const row = { day: d, car_id: c.id, ...crewClean(c.crew) };
+            const { error } = crewFilled(row) ? await sb.from("dec_car_crew").upsert(row) : await sb.from("dec_car_crew").delete().eq("day", d).eq("car_id", c.id);
+            if (error) return toast("Not saved: " + error.message);
+            S.crew = S.crew.filter((x) => !(x.day === d && x.car_id === c.id)).concat(crewFilled(row) ? [row] : []);
+          }
           S.days = S.days.filter((x) => x.day !== d).concat(draft.open ? [] : [dayNew]);
           S.dayCars = S.dayCars.filter((x) => x.day !== d).concat(carsUsual ? [] : carRows);
           for (const [v, c] of moves) await update(v, { car_id: c }, true);
           close();
           const said = [moves.length ? `${plural(moves.length, "booking")} moved` : "", stretched.length ? `hours stretched to cover bookings: ${stretched.join(", ")}` : ""].filter(Boolean).join("; ");
-          toast(draft.open && carsUsual && !draft.areas.length ? `${dayShort(d)} is back to usual` : `Saved for ${dayShort(d)}${said ? `. ${said[0].toUpperCase()}${said.slice(1)}.` : ""}`);
+          toast(draft.open && carsUsual && !draft.areas.length && !crewChanged.length && changedNow ? `${dayShort(d)} is back to usual` : `Saved for ${dayShort(d)}${said ? `. ${said[0].toUpperCase()}${said.slice(1)}.` : ""}`);
           render();
         };
       });
@@ -976,6 +993,12 @@
   const sheetTitle = (d, car) => (car === "none" ? "No car yet" : sheetCar(d, car)?.name || "Santa visits");
   const stopsFor = (d, car) => sheetStops(d, car === "none" ? "none" : car?.id).map((v) => ({ time: whenText(v), name: v.name + (v.kind === "event" ? " (event)" : ""),
     phone: v.phone, area: areaName(v.area_id), details: v.address_details, url: mapsLink(v), paid: !paidText(v) ? "" : v.pay_method === "none" ? "Didn't pay" : `Paid ${paidText(v)}` }));
+  const crewClean = (c) => ({ vehicle: c?.vehicle || "", driver_role: c?.driver_role || "", people: (c?.people || []).filter((x) => x.name) });
+  const crewFilled = (c) => !!(c && (c.vehicle || c.driver_role || (c.people || []).some((x) => x.name)));
+  const crewOn = (d, carId) => (S.crew || []).find((x) => x.day === d && x.car_id === carId) || null;
+  // The same car's crew on its nearest other day (earlier first), to copy.
+  const crewNear = (d, carId) => (S.crew || []).filter((x) => x.car_id === carId && x.day !== d && ((x.people || []).length || x.vehicle || x.driver_role))
+    .sort((a, b) => (a.day > d) - (b.day > d) || Math.abs(dayNum(a.day) - dayNum(d)) - Math.abs(dayNum(b.day) - dayNum(d)))[0] || null;
   function sheetText(d, car) {
     const stops = stopsFor(d, car), c = sheetCar(d, car);
     return driverText({ title: `${sheetTitle(d, car)} · ${dayLong(d)}`, sub: [c?.driver ? `Driver: ${c.driver}` : "", `${stops.length} ${stops.length === 1 ? "stop" : "stops"}`].filter(Boolean).join(" · "), stops });
@@ -986,7 +1009,7 @@
     const d = S.sheetDay, cars = carsOn(d), multi = cars.length >= 2;
     const hasNone = multi && sheetStops(d, "none").length;
     if (multi && !(S.sheetCar === "none" && hasNone) && !cars.some((c) => c.id === S.sheetCar)) S.sheetCar = cars[0].id;
-    const car = multi ? (S.sheetCar === "none" ? "none" : carById(S.sheetCar)) : null;
+    const car = multi ? (S.sheetCar === "none" ? "none" : cars.find((c) => c.id === S.sheetCar)) : null;
     const text = sheetText(d, car);
     const phone = multi ? (car !== "none" ? car.phone : "") : cars[0]?.phone;
     const driver = multi ? (car !== "none" ? car.driver : "") : cars[0]?.driver;
@@ -1015,9 +1038,11 @@
   }
   function printSheets(d, cars) {
     logEvent("printed", `Printed the December sheet for ${dayShort(d)}`);
-    $("print-area").innerHTML = cars.map((car) => { const c = sheetCar(d, car);
-      return driverSheet({ title: sheetTitle(d, car), date: `${dayLong(d)} ${d.slice(0, 4)}`, driver: c?.driver, phone: c?.phone, team: S.settings.contact_phone, stops: stopsFor(d, car) }); }).join("");
-    window.print();
+    printPages(cars.map((car) => { const c = sheetCar(d, car);
+      // Each car's package: the front sheet (car, crew, expenses), then its stops.
+      const date = `${dayLong(d)} ${d.slice(0, 4)}`, stops = stopsFor(d, car);
+      return carFront({ title: sheetTitle(d, car), date, team: S.settings.contact_phone, crew: c ? crewOn(d, c.id) : null, driver: c?.driver, stops })
+        + driverSheet({ title: sheetTitle(d, car), date, driver: c?.driver, phone: c?.phone, team: S.settings.contact_phone, stops }); }).join(""));
   }
 
   // ===== Excel =====
@@ -1209,6 +1234,7 @@
       case "december day": return `changed the settings for ${lbl}`;
       case "december day car": return `changed the cars for ${lbl}`;
       case "december day area": return r.action === "deleted" ? `removed an area from a day: ${lbl}` : `limited a day's areas: ${lbl}`;
+      case "december car crew": return `changed the crew for ${lbl}`;
       case "december expense": return r.action === "deleted" ? `cleared the expenses for ${lbl}` : `set the expenses for ${lbl} to <b>${esc(jd(Array.isArray(c.amount) ? c.amount[1] : c.amount))}</b>`;
       case "december time slot": return `changed a time slot: ${lbl}`;
       case "december car": return r.action === "created" ? `added ${lbl}` : r.action === "deleted" ? `removed ${lbl}` : `changed ${lbl}`;
