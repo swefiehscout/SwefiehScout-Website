@@ -294,13 +294,13 @@
       .toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })));
     renderGate();
     const more = document.querySelector("[data-more]");
-    if (more) more.setAttribute("aria-selected", ["routes", "print", "letters", "messages", "setup"].includes(S.tab));
+    if (more) more.setAttribute("aria-selected", ["routes", "print", "reports", "letters", "messages", "setup"].includes(S.tab));
     if (S.tab === "activity" && !S.isOwner) S.tab = "bookings";
     if (S.map && S.tab !== "routes") { S.map.remove(); S.map = null; }
     const focusId = document.activeElement?.id;
     const scroll = document.querySelector(".grid-wrap")?.scrollTop;
     ({ bookings: viewBookings, schedule: viewSchedule, waitlist: viewWaitlist, routes: viewRoutes,
-       donations: viewDonations, print: viewPrint, letters: viewLetters, messages: viewMessages, setup: viewSetup, activity: viewActivity })[S.tab]();
+       donations: viewDonations, print: viewPrint, reports: viewReports, letters: viewLetters, messages: viewMessages, setup: viewSetup, activity: viewActivity })[S.tab]();
     // Phones: a swipeable row of buttons scrolls to show the one that's pressed.
     document.querySelectorAll(".chips").forEach((c) => { const on = c.querySelector('[aria-pressed="true"]'); if (on && c.scrollWidth > c.clientWidth) c.scrollLeft = on.offsetLeft - c.offsetLeft - (c.clientWidth - on.offsetWidth) / 2; });
     if (scroll != null && document.querySelector(".grid-wrap")) document.querySelector(".grid-wrap").scrollTop = scroll;
@@ -944,6 +944,8 @@
     } catch (err) { console.error(err); toast("Couldn't make the PDF: " + err.message); }
     if (btn) { btn.disabled = false; b.textContent = label; }
   }
+  // Reports: the financial PDFs (reports.js, the same in both admins).
+  const viewReports = () => SantaReports.view($("main"), { sb, overlay, toast });
   // Excel export (from the side panel or More), with a confirmation, the same as December.
   function exportXls() {
     if (!window.XLSX) return toast("The Excel tool didn't load. Check your connection and refresh.");
@@ -1754,7 +1756,7 @@
   document.querySelectorAll(".js-xls").forEach((b) => (b.onclick = exportXls));
   // Phone: the "More" tab opens the remaining sections.
   document.querySelector("[data-more]").onclick = () => modal("More", `<div class="menu">
-      <button class="btn" data-m="routes">Route map</button><button class="btn" data-m="letters">Christmas letter</button><button class="btn" data-m="print">Driver packages</button>
+      <button class="btn" data-m="routes">Route map</button><button class="btn" data-m="letters">Christmas letter</button><button class="btn" data-m="print">Driver packages</button><button class="btn" data-m="reports">Reports</button>
       <button class="btn" data-m="messages">Messages${S.messages.filter((m) => !m.handled).length ? ` (${S.messages.filter((m) => !m.handled).length} new)` : ""}</button>
       <button class="btn js-xls2">Excel export</button>
       <button class="btn" data-m="setup">Setup</button>${S.isOwner ? `<button class="btn" data-m="activity">Activity log</button><button class="btn js-demo2">${Santa.demo ? "■ Exit demo" : "▶ Demo mode"}</button>` : ""}<button class="btn danger js-out2">Sign out</button></div>`, "", (close) => {

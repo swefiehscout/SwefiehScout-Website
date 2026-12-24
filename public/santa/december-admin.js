@@ -254,10 +254,10 @@
     document.querySelectorAll(".c-call").forEach((el) => { el.textContent = toCall; el.hidden = !toCall; });
     document.querySelectorAll(".bar-date").forEach((el) => (el.textContent = `1 to 31 December ${year()}`));
     const more = document.querySelector("[data-more]");
-    if (more) more.setAttribute("aria-selected", ["setup", "activity"].includes(S.tab));
+    if (more) more.setAttribute("aria-selected", ["setup", "activity", "reports"].includes(S.tab));
     renderGate();
     if (S.tab === "activity" && !S.isOwner) S.tab = "calendar";
-    (({ calendar: viewCalendar, day: viewDay, bookings: viewBookings, donations: viewDonations, sheets: viewSheets, setup: viewSetup, activity: viewActivity })[S.tab] || viewCalendar)();
+    (({ calendar: viewCalendar, day: viewDay, bookings: viewBookings, donations: viewDonations, sheets: viewSheets, reports: viewReports, setup: viewSetup, activity: viewActivity })[S.tab] || viewCalendar)();
     // Phones: a swipeable row of buttons scrolls to show the one that's pressed.
     document.querySelectorAll(".chips").forEach((c) => { const on = c.querySelector('[aria-pressed="true"]'); if (on && c.scrollWidth > c.clientWidth) c.scrollLeft = on.offsetLeft - c.offsetLeft - (c.clientWidth - on.offsetWidth) / 2; });
   }
@@ -1003,6 +1003,8 @@
     const stops = stopsFor(d, car), c = sheetCar(d, car);
     return driverText({ title: `${sheetTitle(d, car)} · ${dayLong(d)}`, sub: [c?.driver ? `Driver: ${c.driver}` : "", `${stops.length} ${stops.length === 1 ? "stop" : "stops"}`].filter(Boolean).join(" · "), stops });
   }
+  // Reports: the financial PDFs (reports.js, the same in both admins).
+  const viewReports = () => SantaReports.view($("main"), { sb, overlay, toast });
   function viewSheets() {
     const today = todayJo();
     if (!S.sheetDay || !inSeason(S.sheetDay)) S.sheetDay = inSeason(today) ? today : visitDays().find((d) => d >= today) || visitDays()[0];
@@ -1702,6 +1704,7 @@
   document.querySelectorAll(".js-logout").forEach((b) => (b.onclick = signOut));
   // Phone: the "More" tab opens the remaining sections.
   document.querySelector("[data-more]").onclick = () => modal("More", `<div class="menu">
+      <button class="btn" data-m="reports">Reports</button>
       <button class="btn js-xls2">Excel export</button>
       <button class="btn" data-m="setup">Setup</button>
       ${S.isOwner ? `<button class="btn" data-m="activity">Activity log</button>${demoLocal ? "" : `<button class="btn js-demo2">${demo ? "■ Exit demo" : "▶ Demo mode"}</button>`}` : ""}

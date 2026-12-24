@@ -67,3 +67,80 @@
 /* Off-screen pages for "Download each car": one A4 page's width (186mm inside 12mm margins). */
 .pdf-render { position: fixed; left: -10000px; top: 0; width: 703px; background: #fff; }
 .pdf-render .ds-page { background: #fff; padding-bottom: 2px; }
+
+/* Financial reports (reports.js): a plain, formal statement on A4. Drawn off-screen like the driver
+   packages. One page is 703px wide and up to ~1030px tall (A4 inside 12mm margins). */
+@media all {
+  .fr { --fr-red: #7d1a1a; --fr-ink: #1a1a1a; --fr-mute: #5c5c5c; --fr-rule: #1a1a1a; --fr-hair: #d4d4d4;
+    min-height: 1030px; display: flex; flex-direction: column; color: var(--fr-ink);
+    font: 12px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; font-variant-numeric: tabular-nums lining-nums; }
+  .fr h1, .fr h3, .fr-org { font-family: Georgia, "Times New Roman", serif; }
+  .fr-letter { display: grid; justify-items: center; gap: 2px; padding-bottom: 10px; border-bottom: 3px double var(--fr-red); }
+  .fr-logo { width: 50px; height: auto; margin-bottom: 4px; }
+  .fr-org { font-size: 16px; font-weight: 700; letter-spacing: .01em; }
+  .fr-dept { font-size: 11px; color: var(--fr-mute); letter-spacing: .08em; text-transform: uppercase; }
+  .fr-titleblock { text-align: center; padding: 14px 0 0; }
+  .fr-titleblock h1 { margin: 0; font-size: 21px; font-weight: 400; }
+  .fr-titleblock p { margin: 4px 0 0; color: var(--fr-mute); font-size: 12px; }
+  .fr-run { display: flex; justify-content: space-between; padding-bottom: 6px; border-bottom: 1px solid var(--fr-rule); font-size: 10.5px; color: var(--fr-mute); }
+  .fr-run span:first-child { font-family: Georgia, serif; font-size: 12px; color: var(--fr-ink); }
+  .fr-body { flex: 1; display: flex; flex-direction: column; padding-top: 6px; }
+  .fr-foot { display: flex; justify-content: space-between; margin-top: 14px; padding-top: 6px; border-top: 1px solid var(--fr-hair); color: var(--fr-mute); font-size: 9.5px; }
+
+  .fr-sec { margin: 16px 0 6px; }
+  .fr-sec h3 { margin: 0; font-variant-numeric: lining-nums; font-size: 14px; font-weight: 700; padding-bottom: 4px; border-bottom: 1px solid var(--fr-rule); }
+  .fr-sec h3 span { color: var(--fr-red); font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 13px; }
+  .fr-sec p { margin: 3px 0 0; color: var(--fr-mute); font-size: 11px; }
+
+  .fr table { width: 100%; border-collapse: collapse; }
+  .fr .n { text-align: right; white-space: nowrap; }
+
+  .fr-stmt { width: 74%; margin: 0 auto; font-size: 12.5px; }
+  .fr-stmt-h { display: flex; justify-content: space-between; font-size: 10px; font-weight: 700; color: var(--fr-mute); padding-bottom: 2px; }
+  .fr-grp { font-weight: 700; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--fr-mute); padding: 8px 0 2px; }
+  .fr-line { display: flex; align-items: baseline; gap: 6px; padding: 3px 0; }
+  .fr-line i { flex: 1; }
+  .fr-line .v { min-width: 90px; text-align: right; }
+  .fr-cur { font-family: "Geeza Pro", "Noto Naskh Arabic", "Segoe UI", Tahoma, sans-serif; font-weight: inherit; font-size: 1.2em; line-height: 1; }
+  .fr-line.in .l { padding-left: 14px; }
+  .fr-line.tot { font-weight: 700; }
+  .fr-line.tot .v { border-top: 1px solid var(--fr-rule); padding-top: 3px; }
+  .fr-line.tot i { border-bottom-color: transparent; }
+  .fr-line.net { margin-top: 8px; padding: 7px 10px; background: #f4f1ee; font-size: 14px; font-weight: 700; }
+  .fr-line.net i { border-bottom-color: transparent; }
+  .fr-line.net .v { border-bottom: 3px double var(--fr-rule); }
+  .fr-tbl { font-size: 11.5px; }
+  .fr-tbl th { text-align: left; font-weight: 700; font-size: 10.5px; padding: 5px 6px; border-bottom: 1px solid var(--fr-rule); }
+  .fr-tbl th.n { text-align: right; }
+  .fr-tbl td { padding: 3.5px 6px; border-bottom: 1px solid var(--fr-hair); vertical-align: top; }
+  .fr-tbl td.b { font-weight: 700; }
+  .fr-tbl tr.up td { color: var(--fr-mute); }
+  .fr-tbl .fr-up { font-style: italic; }
+  .fr-tbl tr.eve td { font-weight: 700; }
+  .fr-tbl tfoot td { font-weight: 700; padding-top: 6px; border-top: 1px solid var(--fr-rule); border-bottom: 3px double var(--fr-rule); }
+  .fr-ev { display: block; color: var(--fr-mute); font-size: 10px; font-weight: 400; font-style: italic; }
+  .fr-evtag { margin-left: 5px; font-size: 8.5px; font-style: italic; color: #8a8a8a; letter-spacing: .02em; }
+  .fr-empty { text-align: center; color: var(--fr-mute); padding: 16px !important; }
+
+  .fr-chart { display: grid; grid-template-columns: 40px 1fr; column-gap: 8px; padding-top: 8px; }
+  .fr-axis { position: relative; }
+  .fr-axis span { position: absolute; right: 0; transform: translateY(-50%); font-size: 9px; color: var(--fr-mute); }
+  .fr-plot { position: relative; border-left: 1px solid var(--fr-rule); }
+  .fr-grid { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dotted #bdbdbd; }
+  .fr-grid.zero { border-top: 1px solid var(--fr-rule); }
+  .fr-cols { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(31, 1fr); }
+  .fr-col { position: relative; }
+  .fr-b { position: absolute; left: 20%; right: 20%; background: #4a4a4a; }
+  .fr-b.neg { background: #fff; border: 1px solid #4a4a4a; box-sizing: border-box; }
+  .fr-b.eve { background: var(--fr-red); }
+  .fr-col.eve-off { background: #f2f2f2; }
+  .fr-evetag { position: absolute; top: 4px; left: 0; right: 0; text-align: center; font-size: 8.5px; color: var(--fr-mute); }
+  .fr-days { grid-column: 2; display: grid; grid-template-columns: repeat(31, 1fr); padding-top: 4px; }
+  .fr-days span { text-align: center; font-size: 8.5px; color: var(--fr-mute); }
+  .fr-caption { margin: 8px 0 0; font-size: 10px; font-style: italic; color: var(--fr-mute); }
+
+}
+/* The Reports tab's cards, on screen in both admins */
+.rp-figs { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 14px; color: var(--muted); }
+.rp-figs b { color: var(--ink, #1c1c1c); font-variant-numeric: tabular-nums; margin-inline-start: 4px; }
+.rp-figs b.neg { color: #b42318; }
