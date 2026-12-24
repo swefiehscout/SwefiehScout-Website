@@ -4,10 +4,11 @@
 -- Run once in the "Santa Booking" Supabase project › SQL Editor.
 -- Safe to run again: anything already there (same name) is skipped.
 --
--- 24 December goes in the CHRISTMAS EVE tool, on its own car "McDonald's"
--- (6:00 to 9:00 PM), so no family loses a place. Its empty slots in between
--- (7:00 and 8:00 PM) are blocked. Christmas Eve works in 30 minute slots, so
--- Gosheh (6:45 to 7:00 PM) sits in the 6:30 PM slot; its exact time is in the note.
+-- 24 December goes in the CHRISTMAS EVE tool, on Car 7 (it has the McDonald's
+-- crew and driver). Christmas Eve works in 30 minute slots, so Gosheh
+-- (6:45 to 7:00 PM) sits in the 6:30 PM slot; its exact time is in the note.
+-- (First run put them on a separate "McDonald's" car; they were then moved to
+-- Car 7 and that car removed. This file now matches the database.)
 --
 --   Swefieh   6:00 to 6:30 PM    Gosheh   6:45 to 7:00 PM
 --   Fuhais    7:30 to 8:15 PM    Khalda   8:30 to 9:00 PM
@@ -34,15 +35,8 @@ begin
   -- ---------- 24 December: Christmas Eve tool ----------
   v_phone := coalesce(nullif((select contact_phone from settings where id = 1), ''), '-');
 
-  select id into v_car from cars where name = 'McDonald''s';
-  if v_car is null then
-    insert into cars (name, active, sort, start_time, end_time)
-    values ('McDonald''s', true, coalesce((select max(sort) from cars), 0) + 1, '18:00', '21:00')
-    returning id into v_car;
-    raise notice 'Christmas Eve: added the car McDonald''s';
-  end if;
-  insert into slot_overrides (car_id, slot_time, blocked) values (v_car, '19:00', true), (v_car, '20:00', true)
-  on conflict (car_id, slot_time) do nothing;
+  select id into v_car from cars where name = 'Car 7';
+  if v_car is null then raise exception 'No car named "Car 7"'; end if;
 
   for e in select * from (values
       ('18:00'::time, 'McDonald''s Swefieh', 'Swefieh',    'McDonald''s, Sweifieh', 'Santa Tour, 6:00 to 6:30 PM'),
